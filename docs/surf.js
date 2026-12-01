@@ -225,4 +225,9 @@
       localStorage.setItem("socal-preset-v1", "1");
     }
   } catch (e) { }
+  // deep link: ?view=surf (or rain / flood) opens that mode, for sharing
+  try {
+    const qv = new URLSearchParams(location.search).get("view");
+    if (qv && PRESETS[qv]) setMode(qv);
+  } catch (e) { }
 })();
