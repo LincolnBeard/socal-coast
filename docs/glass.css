@@ -94,12 +94,45 @@
 .spot .runoff.show { display: block; }
 .surf-note { font-size: 11px; color: var(--text-2); line-height: 1.5; margin-top: 4px; }
 
-/* mobile: panel becomes a bottom sheet, capsule stays on top */
-@media (max-width: 720px) {
-  #modes { top: 62px; }
-  #modes button { padding: 7px 13px; font-size: 12.5px; }
-  #panel { top: 108px; left: 8px; right: 8px; bottom: 132px; width: auto; border-radius: 24px; }
-  #brand { left: 8px; top: 8px; }
-  #lever { left: 8px; right: 8px; bottom: 8px; }
-  body.panel-hidden #panel { transform: translateY(120%); }
+/* mobile: brand and modes stack at top, panel is a bottom sheet,
+   the time bar is full width and slides away while the sheet is open */
+@media (max-width: 760px) {
+  #brand { left: 8px; right: 8px; top: 8px; gap: 8px; padding: 6px 6px 6px 10px; }
+  #brand .logo svg { width: 17px; height: 17px; }
+  #brand .logo h1 { font-size: 14px; }
+  #brand .logo .sub { font-size: 10.5px; max-width: 34vw; }
+  .hdr-buttons { gap: 3px; }
+  .hdr-buttons button { min-width: 29px; height: 29px; padding: 0 6px; font-size: 11px; }
+
+  #modes { top: 60px; }
+  #modes button { padding: 6px 14px; font-size: 12.5px; }
+
+  .maplibregl-ctrl-top-right { top: 104px; right: 6px; }
+  .maplibregl-ctrl-bottom-right { bottom: 178px; right: 6px; }
+  .maplibregl-ctrl-attrib { font-size: 9px; max-width: 62vw; }
+
+  #lever {
+    left: 8px !important; right: 8px; width: auto !important;
+    transform: none; bottom: 8px; padding: 9px 12px 7px; border-radius: 22px;
+    transition: transform .25s ease, opacity .25s ease;
+  }
+  #lever .readout { flex-wrap: wrap; gap: 6px 8px; }
+  #lever .rtxt { flex: 1 1 calc(100% - 48px); min-width: 0; }
+  #win-title { font-size: 13.5px; }
+  #win-sub { font-size: 10.5px; }
+  #lever .seg.mode { order: 3; }
+  #lever .seg.mode button { padding: 4px 10px; font-size: 11px; }
+  #btn-season { order: 4; padding: 4px 10px; font-size: 11px; }
+  #pile-wrap { order: 5; }
+  #track { height: 40px; margin-top: 20px; }
+  #legend { font-size: 9px; overflow: hidden; white-space: nowrap; }
+
+  #panel {
+    top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 54dvh;
+    border-radius: 24px 24px 0 0; border-bottom: 0;
+  }
+  body.panel-hidden #panel { transform: translateY(102%); }
+  body:not(.panel-hidden) #lever { bottom: 8px; transform: translateY(135%); opacity: 0; pointer-events: none; }
+  .tabs { margin: 8px 8px 0; }
+  .tab { padding: 8px 12px 20px; }
 }

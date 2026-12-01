@@ -156,9 +156,14 @@
   }
   setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; loadSurf(); } }, 30 * 60 * 1000);
 
-  // restore last mode, without forcing layer changes on a plain first visit
+  // restore last mode; on the first v1 visit, apply the Rain preset once so
+  // the map opens decluttered instead of with every upstream layer on
   try {
     const m = localStorage.getItem("socal-mode");
     if (m && m !== "rain") setMode(m);
+    else if (!localStorage.getItem("socal-preset-v1")) {
+      applyPreset("rain");
+      localStorage.setItem("socal-preset-v1", "1");
+    }
   } catch (e) { }
 })();
