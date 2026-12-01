@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3C16 3 6 15 6 21a10 10 0 0 0 20 0C26 15 16 3 16 3z' fill='%23338ced'/></svg>">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="glass.css?v=3">
 </head>
 <body>
 <div id="map"></div>
@@ -58,7 +58,8 @@
 
   <section id="tab-surf" class="tab">
     <h3>Surf spots, ranked by conditions</h3>
-    <div id="spots"><p class="muted" style="font-size:12.5px">Loading swell, wind and tides…</p></div>
+    <div id="glance"></div>
+    <div id="spots"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <p class="surf-note">Swell is the offshore model swell (Open-Meteo Marine), not a breaking face height. Wind and tides are live. Rain runoff uses the nearest LA County / regional rain gauge to each spot. Always check conditions in person and follow lifeguard and OC Health guidance.</p>
   </section>
 
@@ -139,6 +140,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
-<script src="surf.js"></script>
+<script src="surf.js?v=3"></script>
 </body>
 </html>

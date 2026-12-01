@@ -108,7 +108,7 @@
       if (wind.mph > 22) { score -= 20; why.push("Strong wind overall."); }
     }
     score = Math.max(0, Math.min(100, score));
-    if (score >= 75) return { score, verdict: "Your size", cls: "good", why };
+    if (score >= 75) return { score, verdict: "Good to go", cls: "good", why };
     if (score >= 45) return { score, verdict: "Pick your window", cls: "ok", why };
     return { score, verdict: "Skip it", cls: "bad", why };
   }
@@ -159,6 +159,15 @@
     const scored = scoreSpot(swellFt, period, wind);
     return { spot, swellFt, period, swellDir, wind, tide, gauge, ...scored };
   }
+  // favorites, stored on this device only
+  let favs = [];
+  try { favs = JSON.parse(localStorage.getItem("socal-favs") || "[]"); } catch (e) { }
+  let lastAll = null;
+  function toggleFav(name) {
+    favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
+    try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
+    if (lastAll) paintSpots(lastAll);
+  }
   function renderSpot(d, isNearest) {
     const swell = d.swellFt == null ? "—" : d.swellFt.toFixed(1);
     const tideTxt = d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—";
@@ -169,22 +178,36 @@
       const g72 = d.gauge.in["72h"] || 0, g24 = d.gauge.in["24h"] || 0;
       if (g72 >= 0.25) runoff = `<div class="runoff show">Runoff watch: ${g72.toFixed(2)} in of rain in 72h at the nearest gauge (${esc(d.gauge.short || d.gauge.name)}), ${g24.toFixed(2)} in in 24h. Ocean water contact is typically avoided for 72 hours after rain. Check OC Health beach status before getting in.</div>`;
     }
-    return `<div class="spot">
-      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="verdict ${d.cls}">${esc(d.verdict)}</span></div>
+    const fav = favs.includes(d.spot.name);
+    return `<div class="spot${fav ? " fav" : ""}">
+      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
       <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${d.swellDir != null ? ` ${compass(d.swellDir)}` : ""}</small></div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span>${distTxt}</div>
       <div class="why">${d.why.map(esc).join(" ")}</div>
       ${runoff}
     </div>`;
   }
+  function paintSpots(all) {
+    const box = $("#spots"); if (!box) return;
+    const sorted = [...all].sort((a, b) => (favs.includes(b.spot.name) - favs.includes(a.spot.name)) || (b.score - a.score));
+    let nearest = null, nd = 1e9;
+    if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
+    box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest)}</div>`).join("");
+    $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
+    const g = $("#glance");
+    if (g && all.length) {
+      const best = [...all].sort((a, b) => b.score - a.score)[0];
+      const near = userPos ? [...all].sort((a, b) => distMi(userPos.lat, userPos.lon, a.spot.lat, a.spot.lon) - distMi(userPos.lat, userPos.lon, b.spot.lat, b.spot.lon))[0] : null;
+      const bg = best.gauge && best.gauge.in ? ` Rain 24h near ${esc(best.spot.name)}: ${best.gauge.in["24h"].toFixed(2)} in.` : "";
+      g.innerHTML = `<div class="glance-card"><div class="g-k">Quick check</div><div class="g-v">Best now: ${esc(best.spot.name)}, ${best.swellFt == null ? "—" : best.swellFt.toFixed(1)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div><div class="g-s">${near ? `Nearest: ${esc(near.spot.name)}, ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi away.` : ""}${bg}</div></div>`;
+    }
+  }
   async function loadSurf() {
     const box = $("#spots"); if (!box) return;
     try {
       const all = await Promise.all(SPOTS.map(loadSpot));
-      all.sort((a, b) => b.score - a.score);
-      let nearest = null, nd = 1e9;
-      if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
-      box.innerHTML = all.map(d => renderSpot(d, d.spot.name === nearest)).join("");
+      lastAll = all;
+      paintSpots(all);
     } catch (e) {
       box.innerHTML = `<p class="muted" style="font-size:12.5px">Surf data could not load. Check your connection and reopen the Surf tab.</p>`;
       surfLoaded = false;

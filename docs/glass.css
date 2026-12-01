@@ -94,6 +94,38 @@
 .spot .runoff.show { display: block; }
 .surf-note { font-size: 11px; color: var(--text-2); line-height: 1.5; margin-top: 4px; }
 
+/* favorites, glance, micro-interactions (v1.3) */
+.spot .top-r { display: inline-flex; align-items: center; gap: 7px; }
+.star {
+  border: 0; background: transparent; color: var(--text-2); cursor: pointer;
+  font-size: 17px; line-height: 1; padding: 2px; transition: transform .15s ease, color .15s ease;
+}
+.star:active { transform: scale(1.35); }
+.star.on { color: #fbb315; }
+.spot.fav { border-color: rgba(251,179,21,.45); }
+.glance-card {
+  background: var(--matte-card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 11px 13px; margin-bottom: 10px;
+}
+.glance-card .g-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); font-weight: 650; }
+.glance-card .g-v { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; margin-top: 3px; }
+.glance-card .g-s { font-size: 12px; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
+.skel {
+  height: 104px; border-radius: 16px; margin-bottom: 10px;
+  background: linear-gradient(100deg, var(--matte-card) 40%, rgba(255,255,255,.10) 50%, var(--matte-card) 60%);
+  background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
+}
+@keyframes shimmer { from { background-position: 180% 0; } to { background-position: -20% 0; } }
+.spot-wrap { animation: rise .32s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+.tab.active { animation: tabin .18s ease both; }
+@keyframes tabin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.tabs button, .hdr-buttons button, #modes button { transition: transform .12s ease, background .18s ease, color .18s ease; }
+.tabs button:active, .hdr-buttons button:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) {
+  .spot-wrap, .tab.active, .skel { animation: none; }
+}
+
 /* mobile: brand and modes stack at top, panel is a bottom sheet,
    the time bar is full width and slides away while the sheet is open */
 @media (max-width: 760px) {
