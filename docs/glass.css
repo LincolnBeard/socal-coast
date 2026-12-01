@@ -71,7 +71,9 @@
 
 /* --- content layer: matte --- */
 #panel {
-  background: var(--matte);
+  /* fully opaque: at 94% the bright map controls (attribution, scale,
+     GitHub button) ghosted through the mobile sheet into the cards */
+  background: var(--surface-solid);
   -webkit-backdrop-filter: none; backdrop-filter: none;
   border-radius: 22px;
 }
