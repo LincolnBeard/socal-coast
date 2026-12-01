@@ -367,7 +367,14 @@ function setupCanvas() {
   const rows = new Float32Array(Hh), cols = new Float32Array(W);
   for (let y = 0; y < Hh; y++) rows[y] = Math.max(0, Math.min(g.ny - 1.001, (g.north - invMercY(yN + (yS - yN) * (y + 0.5) / Hh)) / g.res - 0.5));
   for (let x = 0; x < W; x++) cols[x] = Math.max(0, Math.min(g.nx - 1.001, (x + 0.5) / UP - 0.5));
-  sampleIdx = { rows, cols };
+  // SoCal Coast: feather the grid edges so the data box melts into the basemap
+  // instead of ending at a hard rectangle when zoomed out.
+  const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const fx = Math.max(10, (W * 0.08) | 0), fy = Math.max(10, (Hh * 0.08) | 0);
+  const colF = new Float32Array(W), rowF = new Float32Array(Hh);
+  for (let x = 0; x < W; x++) colF[x] = ss(Math.min(x, W - 1 - x) / fx);
+  for (let y = 0; y < Hh; y++) rowF[y] = ss(Math.min(y, Hh - 1 - y) / fy);
+  sampleIdx = { rows, cols, colF, rowF };
 }
 function smooth(v) {
   const g = S.grid, nx = g.nx, ny = g.ny;
@@ -391,7 +398,7 @@ function smooth(v) {
 function paint(v, mapper, lut) {
   if (!rainImg) return;
   if (v) v = smooth(v);
-  const g = S.grid, d = rainImg.data, W = rainCanvas.width, Hh = rainCanvas.height, { rows, cols } = sampleIdx, nx = g.nx;
+  const g = S.grid, d = rainImg.data, W = rainCanvas.width, Hh = rainCanvas.height, { rows, cols, colF, rowF } = sampleIdx, nx = g.nx;
   if (!v) d.fill(0);
   else for (let y = 0; y < Hh; y++) {
     const fj = rows[y], j0 = fj | 0, wy = fj - j0, r0 = j0 * nx, r1 = r0 + nx;
@@ -407,7 +414,7 @@ function paint(v, mapper, lut) {
         fade = 0.5 * Math.min(1, t2 / 0.06); t = 0;
       }
       const li = (t * 255 | 0) * 4;
-      d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade;
+      d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade * (colF && rowF ? colF[x] * rowF[y] : 1);
     }
   }
   rainCtx.putImageData(rainImg, 0, 0);
@@ -606,7 +613,8 @@ function stopPlay() {
 // Map
 // ---------------------------------------------------------------------------
 const map = new maplibregl.Map({
-  container: "map", style: STYLES[S.theme], center: [-117.98, 33.72], zoom: 9.4, minZoom: 6, maxZoom: 17,
+  container: "map", style: STYLES[S.theme], center: [-117.98, 33.72], zoom: 9.4, minZoom: 7.2, maxZoom: 17,
+  maxBounds: [[-123.2, 31.9], [-112.8, 36.1]],
   attributionControl: { compact: true }, hash: true,
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -712,6 +720,22 @@ function addLayers() {
   render();
 }
 map.on("style.load", addLayers);
+// SoCal Coast: zoom-aware density. Zoomed out, the job is pattern, not points:
+// gauges fade to a texture, station condition icons hide, alert fills calm
+// down, and the rain field softens. Everything restores as you zoom in.
+function applyZoomDensity() {
+  if (!map.getLayer("gauges-c")) return;
+  const low = map.getZoom() < 8.6;
+  const set = (id, prop, v) => { if (map.getLayer(id)) try { map.setPaintProperty(id, prop, v); } catch (e) { } };
+  set("gauges-c", "circle-opacity", low ? 0.28 : 1);
+  set("gauges-c", "circle-stroke-opacity", low ? 0.28 : 1);
+  set("asos-c", "circle-opacity", low ? 0 : 1);
+  set("asos-t", "text-opacity", low ? 0 : 1);
+  set("alerts-f", "fill-opacity", low ? 0.07 : ["get", "fo"]);
+  set("rain", "raster-opacity", low ? 0.78 : 0.92);
+}
+map.on("zoomend", applyZoomDensity);
+map.on("style.load", () => setTimeout(applyZoomDensity, 50));
 function ensureRainLayer() {
   if (!styleReady || !S.grid || map.getLayer("rain")) return;
   const g = S.grid;
