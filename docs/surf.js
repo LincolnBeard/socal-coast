@@ -1,0 +1,164 @@
+/* SoCal Coast: Surf mode + Rain / Surf / Flood mode capsule.
+   Standalone layer on top of the upstream LA Rain frontend. It talks to the
+   layer checkboxes and panel tabs through the DOM, so upstream app.js stays
+   untouched. Data: Open-Meteo Marine + Forecast (no key, CORS open), NOAA
+   tides (station 9410580, Newport), and the LA Rain API gauges for runoff. */
+(() => {
+  "use strict";
+  const API = (window.LARAIN_API || "https://api.larain.info").replace(/\/$/, "");
+  const M2FT = 3.28084;
+  const SPOTS = [
+    { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
+    { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
+    { name: "Huntington Pier", lat: 33.655, lon: -118.003 },
+    { name: "Crystal Cove", lat: 33.575, lon: -117.842 },
+    { name: "San Clemente Pier", lat: 33.418, lon: -117.622 },
+  ];
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------------- modes ----------------
+  const PRESETS = {
+    rain: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
+    flood: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
+    surf: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
+  };
+  function applyPreset(mode) {
+    const p = PRESETS[mode]; if (!p) return;
+    $$("[data-layer]").forEach(cb => {
+      const k = cb.dataset.layer;
+      if (!(k in p)) return;
+      const want = !!p[k];
+      if (cb.checked !== want) { cb.checked = want; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+  }
+  function showTab(name) {
+    const b = $(`.tabs button[data-tab="${name}"]`);
+    if (b) b.click();
+    document.body.classList.remove("panel-hidden");
+  }
+  let surfLoaded = false;
+  function setMode(mode) {
+    $$("#modes button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    applyPreset(mode);
+    if (mode === "surf") { showTab("surf"); if (!surfLoaded) { surfLoaded = true; loadSurf(); } }
+    else showTab("live");
+    try { localStorage.setItem("socal-mode", mode); } catch (e) { }
+  }
+  $$("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+  // ---------------- surf data ----------------
+  async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+  function windClass(dir, mph) {
+    // OC coast faces SW. Wind from NE/E quadrant blows offshore.
+    if (mph < 6) return { label: "Light", good: 1 };
+    if (dir >= 20 && dir <= 130) return { label: "Offshore", good: 1 };
+    if (dir >= 190 && dir <= 320) return { label: "Onshore", good: mph > 14 ? -2 : -1 };
+    return { label: "Cross-shore", good: 0 };
+  }
+  function scoreSpot(swellFt, period, wind) {
+    let score = 100; const why = [];
+    if (swellFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
+    if (swellFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
+    else if (swellFt <= 3) why.push("Swell is in the 1 to 3 ft longboard window.");
+    else if (swellFt <= 4.5) { score -= 30; why.push("Swell over 3 ft, getting big for a beginner longboard."); }
+    else { score -= 65; why.push("Swell over 4.5 ft offshore, too big for this board and level."); }
+    if (period != null) {
+      if (period >= 11) why.push(`Clean ${Math.round(period)}s period.`);
+      else if (period < 7) { score -= 18; why.push(`Short ${Math.round(period)}s period, choppy and weak.`); }
+    }
+    if (wind) {
+      if (wind.good === 1) why.push(`${wind.label.toLowerCase()} wind at ${Math.round(wind.mph)} mph.`);
+      else if (wind.good < 0) { score -= wind.good === -2 ? 30 : 15; why.push(`${wind.label} wind at ${Math.round(wind.mph)} mph will rough it up.`); }
+      if (wind.mph > 22) { score -= 20; why.push("Strong wind overall."); }
+    }
+    score = Math.max(0, Math.min(100, score));
+    if (score >= 75) return { score, verdict: "Your size", cls: "good", why };
+    if (score >= 45) return { score, verdict: "Pick your window", cls: "ok", why };
+    return { score, verdict: "Skip it", cls: "bad", why };
+  }
+  let gaugesCache = null;
+  async function nearestGauge(lat, lon) {
+    try {
+      if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
+      let best = null, bd = 1e9;
+      for (const g of gaugesCache) { const d = (g.lat - lat) ** 2 + (g.lon - lon) ** 2; if (d < bd) { bd = d; best = g; } }
+      return best;
+    } catch (e) { return null; }
+  }
+  let tideCache = null;
+  async function nextTide() {
+    try {
+      if (!tideCache) {
+        const now = new Date();
+        const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
+        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${ymd(now)}&range=48&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
+      }
+      const now = Date.now();
+      for (const p of tideCache) {
+        const t = new Date(p.t.replace(" ", "T")).getTime();
+        if (t > now) return { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: new Date(t) };
+      }
+    } catch (e) { }
+    return null;
+  }
+  async function loadSpot(spot) {
+    const [marine, wx, gauge, tide] = await Promise.all([
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=1&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&current=wind_speed_10m,wind_direction_10m&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
+      nearestGauge(spot.lat, spot.lon),
+      nextTide(),
+    ]);
+    let swellFt = null, period = null, swellDir = null;
+    if (marine && marine.hourly) {
+      const h = new Date().getHours();
+      const i = Math.min(h, marine.hourly.swell_wave_height.length - 1);
+      if (marine.hourly.swell_wave_height[i] != null) swellFt = marine.hourly.swell_wave_height[i] * M2FT;
+      period = marine.hourly.swell_wave_period[i];
+      swellDir = marine.hourly.swell_wave_direction[i];
+    } else if (marine && marine.current) {
+      swellFt = marine.current.wave_height * M2FT; period = marine.current.wave_period; swellDir = marine.current.wave_direction;
+    }
+    let wind = null;
+    if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
+    const scored = scoreSpot(swellFt, period, wind);
+    return { spot, swellFt, period, swellDir, wind, tide, gauge, ...scored };
+  }
+  function renderSpot(d) {
+    const swell = d.swellFt == null ? "—" : d.swellFt.toFixed(1);
+    const tideTxt = d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—";
+    const windTxt = d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—";
+    let runoff = "";
+    if (d.gauge && d.gauge.in) {
+      const g72 = d.gauge.in["72h"] || 0, g24 = d.gauge.in["24h"] || 0;
+      if (g72 >= 0.25) runoff = `<div class="runoff show">Runoff watch: ${g72.toFixed(2)} in of rain in 72h at the nearest gauge (${esc(d.gauge.short || d.gauge.name)}), ${g24.toFixed(2)} in in 24h. Ocean water contact is typically avoided for 72 hours after rain. Check OC Health beach status before getting in.</div>`;
+    }
+    return `<div class="spot">
+      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="verdict ${d.cls}">${esc(d.verdict)}</span></div>
+      <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${d.swellDir != null ? ` ${compass(d.swellDir)}` : ""}</small></div>
+      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span></div>
+      <div class="why">${d.why.map(esc).join(" ")}</div>
+      ${runoff}
+    </div>`;
+  }
+  async function loadSurf() {
+    const box = $("#spots"); if (!box) return;
+    try {
+      const all = await Promise.all(SPOTS.map(loadSpot));
+      all.sort((a, b) => b.score - a.score);
+      box.innerHTML = all.map(renderSpot).join("");
+    } catch (e) {
+      box.innerHTML = `<p class="muted" style="font-size:12.5px">Surf data could not load. Check your connection and reopen the Surf tab.</p>`;
+      surfLoaded = false;
+    }
+  }
+  setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; loadSurf(); } }, 30 * 60 * 1000);
+
+  // restore last mode, without forcing layer changes on a plain first visit
+  try {
+    const m = localStorage.getItem("socal-mode");
+    if (m && m !== "rain") setMode(m);
+  } catch (e) { }
+})();

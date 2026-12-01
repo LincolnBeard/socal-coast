@@ -2,7 +2,7 @@
 
 Live rain, floods and (soon) surf for the Orange County to Los Angeles coast.
 
-**Status: v0 prototype.** This is a rebranded starting point, published so the design and surf work can happen in the open. The map, rain field, gauges, flood layers and time slider are working upstream features. Surf is on the roadmap below, not live yet.
+**Status: v1.** Live at https://lincolnbeard.github.io/socal-coast/ . The map, rain field, gauges, flood layers and time slider are working upstream features. v1 adds the Liquid Glass UI pass and a working Surf mode (see below).
 
 ## Based on LA Rain
 
@@ -17,13 +17,18 @@ Not for life-safety decisions. Always follow official NWS warnings.
 - Coastal landmarks added: Newport Pier / Blackies, Huntington Pier, Crystal Cove, San Clemente Pier, Costa Mesa
 - Sources tab now credits both this repo and upstream
 
+## What is in v1
+
+- Liquid Glass UI, following Apple's rule and this project's design rule: glass only in the functional layer (brand capsule, Rain / Surf / Flood mode capsule, panel tab pill, time bar). Content surfaces (panel, tiles, spot cards) are matte and near-opaque. Tint only on the selected segment. No glass on glass.
+- Mode capsule: Rain, Surf and Flood each apply a layer preset, so the map shows one job at a time instead of every layer at once. Falling raindrops are off in every preset.
+- Surf mode: ranked spot cards for Blackies / Newport Pier, Newport low 30s, Huntington Pier, Crystal Cove and San Clemente Pier. Each card shows offshore swell (Open-Meteo Marine), live wind, next tide (NOAA, Newport station), and a go / no-go call scored for a beginner on a 9'6" longboard.
+- Rain to surf link, first version: when the nearest rain gauge to a spot shows 0.25 in or more in 72 hours, the card carries a runoff watch with the gauge totals and the standard 72 hour ocean advisory note.
+
 ## Roadmap
 
-1. Cleaner UI: three modes (Rain / Surf / Flood), fewer default layers, spot cards instead of only map pins, mobile bottom sheet instead of a side panel
-2. Surf mode: CDIP (Scripps) wave data, NOAA buoys and tides, NWS Surf Zone Forecast (surf height, rip current risk), forecast swell via Open-Meteo Marine
-3. Rain to surf link: rain totals by watershed turned into a runoff / water quality clock per spot (72 hour advisory), plus OC Health beach status
-4. Personal go / no-go filter for a beginner longboarder: swell size, period, wind and tide scored per spot
-5. Own data server: `server.py` on a US host, replacing the temporary use of the upstream API in `docs/config.js`
+1. CDIP (Scripps) wave data and NWS Surf Zone Forecast (surf height, rip current risk) in Surf mode
+2. Runoff clock per spot: hours remaining in the 72 hour window, plus OC Health beach status
+3. Own data server: `server.py` on a US host, replacing the temporary use of the upstream API in `docs/config.js`
 
 ## Run locally
 

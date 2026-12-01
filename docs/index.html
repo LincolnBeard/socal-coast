@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3C16 3 6 15 6 21a10 10 0 0 0 20 0C26 15 16 3 16 3z' fill='%23338ced'/></svg>">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="glass.css">
 </head>
 <body>
 <div id="map"></div>
@@ -29,10 +30,18 @@
   </div>
 </header>
 
+<!-- Primary mode capsule (glass, functional layer) -->
+<nav id="modes" aria-label="Mode">
+  <button data-mode="rain" class="active">Rain</button>
+  <button data-mode="surf">Surf</button>
+  <button data-mode="flood">Flood</button>
+</nav>
+
 <!-- Side panel -->
 <aside id="panel">
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="live" class="active">Live</button>
+    <button role="tab" data-tab="surf">Surf</button>
     <button role="tab" data-tab="layers">Layers</button>
     <button role="tab" data-tab="forecast">Forecaster</button>
     <button role="tab" data-tab="sources">Sources</button>
@@ -45,6 +54,12 @@
     <ol id="feed" class="feed"></ol>
     <h3>Airports</h3>
     <table id="asos" class="tbl"></table>
+  </section>
+
+  <section id="tab-surf" class="tab">
+    <h3>Surf spots, ranked for a beginner longboard</h3>
+    <div id="spots"><p class="muted" style="font-size:12.5px">Loading swell, wind and tides…</p></div>
+    <p class="surf-note">Swell is the offshore model swell (Open-Meteo Marine), not a breaking face height. Wind and tides are live. Rain runoff uses the nearest LA County / regional rain gauge to each spot. The call is scored for a beginner on a 9'6" longboard: 1 to 3 ft swell, longer period, light or offshore wind scores best. Always check conditions in person and follow lifeguard and OC Health guidance.</p>
   </section>
 
   <section id="tab-layers" class="tab">
@@ -124,5 +139,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="surf.js"></script>
 </body>
 </html>
