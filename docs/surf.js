@@ -62,9 +62,9 @@
     let score = 100; const why = [];
     if (swellFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
     if (swellFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
-    else if (swellFt <= 3) why.push("Swell is in the 1 to 3 ft longboard window.");
-    else if (swellFt <= 4.5) { score -= 30; why.push("Swell over 3 ft, getting big for a beginner longboard."); }
-    else { score -= 65; why.push("Swell over 4.5 ft offshore, too big for this board and level."); }
+    else if (swellFt <= 3) why.push("Swell is in the 1 to 3 ft sweet spot.");
+    else if (swellFt <= 4.5) { score -= 30; why.push("Swell over 3 ft and building."); }
+    else { score -= 65; why.push("Swell over 4.5 ft offshore, serious size."); }
     if (period != null) {
       if (period >= 11) why.push(`Clean ${Math.round(period)}s period.`);
       else if (period < 7) { score -= 18; why.push(`Short ${Math.round(period)}s period, choppy and weak.`); }

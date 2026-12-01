@@ -21,7 +21,7 @@ Not for life-safety decisions. Always follow official NWS warnings.
 
 - Liquid Glass UI, following Apple's rule and this project's design rule: glass only in the functional layer (brand capsule, Rain / Surf / Flood mode capsule, panel tab pill, time bar). Content surfaces (panel, tiles, spot cards) are matte and near-opaque. Tint only on the selected segment. No glass on glass.
 - Mode capsule: Rain, Surf and Flood each apply a layer preset, so the map shows one job at a time instead of every layer at once. Falling raindrops are off in every preset.
-- Surf mode: ranked spot cards for Blackies / Newport Pier, Newport low 30s, Huntington Pier, Crystal Cove and San Clemente Pier. Each card shows offshore swell (Open-Meteo Marine), live wind, next tide (NOAA, Newport station), and a go / no-go call scored for a beginner on a 9'6" longboard.
+- Surf mode: ranked spot cards for Blackies / Newport Pier, Newport low 30s, Huntington Pier, Crystal Cove and San Clemente Pier. Each card shows offshore swell (Open-Meteo Marine), live wind, next tide (NOAA, Newport station), and a conditions call per spot.
 - Rain to surf link, first version: when the nearest rain gauge to a spot shows 0.25 in or more in 72 hours, the card carries a runoff watch with the gauge totals and the standard 72 hour ocean advisory note.
 
 ## Roadmap
