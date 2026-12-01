@@ -48,6 +48,39 @@
     try { localStorage.setItem("socal-mode", mode); } catch (e) { }
   }
   $$("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  // tapping the Surf tab directly must load the cards too, not only the capsule
+  const surfTabBtn = $('.tabs button[data-tab="surf"]');
+  if (surfTabBtn) surfTabBtn.addEventListener("click", () => { if (!surfLoaded) { surfLoaded = true; loadSurf(); } });
+
+  // ---------------- location ----------------
+  // Prompt once per session. With permission: the map centers on the user
+  // (via the built-in geolocate control) and surf cards gain distances.
+  let userPos = null;
+  try { const s = JSON.parse(localStorage.getItem("socal-geo") || "null"); if (s && Date.now() - s.t < 3600000) userPos = s; } catch (e) { }
+  function distMi(lat1, lon1, lat2, lon2) {
+    const R = 3958.8, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLa / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function askLocation() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(pos => {
+      userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude, t: Date.now() };
+      try { localStorage.setItem("socal-geo", JSON.stringify(userPos)); } catch (e) { }
+      const b = document.querySelector(".maplibregl-ctrl-geolocate button");
+      if (b) b.click();
+      if (surfLoaded) loadSurf();
+    }, () => { }, { timeout: 10000, maximumAge: 600000 });
+  }
+  try {
+    if (!sessionStorage.getItem("socal-geo-asked")) {
+      sessionStorage.setItem("socal-geo-asked", "1");
+      setTimeout(askLocation, 1200);
+    } else if (userPos) {
+      const b = document.querySelector(".maplibregl-ctrl-geolocate button");
+      if (b) setTimeout(() => b.click(), 1200);
+    }
+  } catch (e) { }
 
   // ---------------- surf data ----------------
   async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -126,10 +159,11 @@
     const scored = scoreSpot(swellFt, period, wind);
     return { spot, swellFt, period, swellDir, wind, tide, gauge, ...scored };
   }
-  function renderSpot(d) {
+  function renderSpot(d, isNearest) {
     const swell = d.swellFt == null ? "—" : d.swellFt.toFixed(1);
     const tideTxt = d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—";
     const windTxt = d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—";
+    const distTxt = userPos ? `<span>From you <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " · nearest" : ""}</b></span>` : "";
     let runoff = "";
     if (d.gauge && d.gauge.in) {
       const g72 = d.gauge.in["72h"] || 0, g24 = d.gauge.in["24h"] || 0;
@@ -138,7 +172,7 @@
     return `<div class="spot">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="verdict ${d.cls}">${esc(d.verdict)}</span></div>
       <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${d.swellDir != null ? ` ${compass(d.swellDir)}` : ""}</small></div>
-      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span></div>
+      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span>${distTxt}</div>
       <div class="why">${d.why.map(esc).join(" ")}</div>
       ${runoff}
     </div>`;
@@ -148,7 +182,9 @@
     try {
       const all = await Promise.all(SPOTS.map(loadSpot));
       all.sort((a, b) => b.score - a.score);
-      box.innerHTML = all.map(renderSpot).join("");
+      let nearest = null, nd = 1e9;
+      if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
+      box.innerHTML = all.map(d => renderSpot(d, d.spot.name === nearest)).join("");
     } catch (e) {
       box.innerHTML = `<p class="muted" style="font-size:12.5px">Surf data could not load. Check your connection and reopen the Surf tab.</p>`;
       surfLoaded = false;
