@@ -370,7 +370,7 @@ function setupCanvas() {
   // SoCal Coast: feather the grid edges so the data box melts into the basemap
   // instead of ending at a hard rectangle when zoomed out.
   const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-  const fx = Math.max(10, (W * 0.08) | 0), fy = Math.max(10, (Hh * 0.08) | 0);
+  const fx = Math.max(10, (W * 0.13) | 0), fy = Math.max(10, (Hh * 0.13) | 0);
   const colF = new Float32Array(W), rowF = new Float32Array(Hh);
   for (let x = 0; x < W; x++) colF[x] = ss(Math.min(x, W - 1 - x) / fx);
   for (let y = 0; y < Hh; y++) rowF[y] = ss(Math.min(y, Hh - 1 - y) / fy);
@@ -414,7 +414,11 @@ function paint(v, mapper, lut) {
         fade = 0.5 * Math.min(1, t2 / 0.06); t = 0;
       }
       const li = (t * 255 | 0) * 4;
-      d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade * (colF && rowF ? colF[x] * rowF[y] : 1);
+      // SoCal Coast: alpha follows intensity. Trace rain (t near 0, which in
+      // Total mode covers the whole box) renders faint so the basemap shows
+      // through; only real rain gets full opacity. Kills the milky sheet look.
+      const inten = 0.22 + 0.78 * Math.sqrt(Math.max(0, Math.min(1, t)));
+      d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade * inten * (colF && rowF ? colF[x] * rowF[y] : 1);
     }
   }
   rainCtx.putImageData(rainImg, 0, 0);
@@ -732,7 +736,9 @@ function applyZoomDensity() {
   set("asos-c", "circle-opacity", low ? 0 : 1);
   set("asos-t", "text-opacity", low ? 0 : 1);
   set("alerts-f", "fill-opacity", low ? 0.07 : ["get", "fo"]);
+  set("alerts-l", "line-opacity", low ? 0.35 : ["get", "lo"]);
   set("rain", "raster-opacity", low ? 0.78 : 0.92);
+  document.body.classList.toggle("zoom-low", low);
 }
 map.on("zoomend", applyZoomDensity);
 map.on("style.load", () => setTimeout(applyZoomDensity, 50));

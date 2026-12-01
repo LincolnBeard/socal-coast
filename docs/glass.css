@@ -126,6 +126,11 @@
   .spot-wrap, .tab.active, .skel { animation: none; }
 }
 
+/* zoomed out: landmark pills shrink back, they are reference, not content.
+   No transform here: MapLibre positions marker elements with transform. */
+body.zoom-low .lm { font-size: 9.5px; padding: 1px 5px 1px 3px; opacity: .75; }
+body.zoom-low .lm .e { font-size: 11px; }
+
 /* mobile: brand and modes stack at top, panel is a bottom sheet,
    the time bar is full width and slides away while the sheet is open */
 @media (max-width: 760px) {
