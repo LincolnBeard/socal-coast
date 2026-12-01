@@ -183,7 +183,7 @@
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
       <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${d.swellDir != null ? ` ${compass(d.swellDir)}` : ""}</small></div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span>${distTxt}</div>
-      <div class="why">${d.why.map(esc).join(" ")}</div>
+      <div class="why">${d.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${runoff}
     </div>`;
   }
