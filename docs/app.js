@@ -1420,14 +1420,18 @@ function updateStatus() {
 // ---------------------------------------------------------------------------
 function tvTargets() {
   const t = [];
-  const mc = TL.segs.length && maxCell(TL.past[0].v);
+  // SoCal Coast: the tour stays on the coast. Upstream toured the whole LA
+  // basin, so on an LA-heavy rain day it spent the whole loop inland.
+  const onCoast = (lon, lat) => lon >= -118.55 && lon <= -117.05 && lat >= 33.30 && lat <= 34.05;
+  const mc0 = TL.segs.length && maxCell(TL.past[0].v);
+  const mc = mc0 && onCoast(mc0.lon, mc0.lat) ? mc0 : null;
   if (mc && mc.v > 0.5) t.push(() => { setTime(0); map.flyTo({ center: [mc.lon, mc.lat], zoom: 11, speed: 0.6 }); setTimeout(() => popupPoint(new maplibregl.LngLat(mc.lon, mc.lat), "Heaviest rain right now"), 2500); });
-  (S.data.gauges?.gauges || []).filter(g => g.in["1h"] > 0).sort((a, b) => b.in["1h"] - a.in["1h"]).slice(0, 2)
+  (S.data.gauges?.gauges || []).filter(g => g.in["1h"] > 0 && onCoast(g.lon, g.lat)).sort((a, b) => b.in["1h"] - a.in["1h"]).slice(0, 2)
     .forEach(g => t.push(() => { setMode("total"); setTime(-60); map.flyTo({ center: [g.lon, g.lat], zoom: 12, speed: 0.6 }); setTimeout(() => popupGauge(g.id), 2500); }));
   if (TL.fut.length) t.push(() => { if (popup) popup.remove(); setMode("total"); setTime(Math.min(360, availFutMin())); map.flyTo({ center: [-117.98, 33.72], zoom: 9, speed: 0.5 }); });
-  (S.data.debrisHits || []).forEach(h => t.push(() => { const c = centroid(h.f.geometry); map.flyTo({ center: c, zoom: 11.5, speed: 0.6 }); }));
-  (S.data.nwps?.gauges || []).filter(g => FLOOD_CAT[g.category]).forEach(g => t.push(() => { map.flyTo({ center: [g.lon, g.lat], zoom: 12, speed: 0.6 }); setTimeout(() => popupNwps(g.id), 2500); }));
-  (S.data.chp?.features || []).filter(f => f.properties.flood && chpReal(f)).forEach(f => t.push(() => { map.flyTo({ center: f.geometry.coordinates, zoom: 13, speed: 0.6 }); setTimeout(() => popupChp(f), 2500); }));
+  (S.data.debrisHits || []).forEach(h => { const c = centroid(h.f.geometry); if (onCoast(c[0], c[1])) t.push(() => { map.flyTo({ center: c, zoom: 11.5, speed: 0.6 }); }); });
+  (S.data.nwps?.gauges || []).filter(g => FLOOD_CAT[g.category] && onCoast(g.lon, g.lat)).forEach(g => t.push(() => { map.flyTo({ center: [g.lon, g.lat], zoom: 12, speed: 0.6 }); setTimeout(() => popupNwps(g.id), 2500); }));
+  (S.data.chp?.features || []).filter(f => f.properties.flood && chpReal(f) && onCoast(f.geometry.coordinates[0], f.geometry.coordinates[1])).forEach(f => t.push(() => { map.flyTo({ center: f.geometry.coordinates, zoom: 13, speed: 0.6 }); setTimeout(() => popupChp(f), 2500); }));
   t.push(() => { if (popup) popup.remove(); setMode("total"); setTime(-1440); map.flyTo({ center: [-117.98, 33.72], zoom: 9.2, speed: 0.5 }); });
   return t;
 }
