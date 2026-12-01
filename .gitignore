@@ -1,0 +1,12 @@
+.venv/
+cache/
+server.log
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+stats.json
+stats.json.tmp
+stats.key
+archive/
+larain_pca.pdf
