@@ -755,6 +755,14 @@
       scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
     }
     updateChip(all); renderSheet();
+    // The live default modal: on load the sheet opens on the best spot,
+    // player on top, showing now with the whole forecast ahead of it.
+    // Once only per page load; closing it is respected, and a ?view
+    // deep link to the bare map skips it.
+    if (!autoOpened && all.length && !new URLSearchParams(location.search).get("view")) {
+      autoOpened = true;
+      openSpotSheet([...all].sort((a, b) => b.score - a.score)[0].spot.name);
+    }
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
@@ -799,10 +807,12 @@
   // place, previews it scored, and saves it from the same sheet. The
   // old Surf tab is retired (its button is hidden, its blocks moved
   // into the sheet); the drawer keeps Layers and Sources only.
-  let sheetName = null, previewData = null;
+  let sheetName = null, previewData = null, autoOpened = false;
   function moveTop() {
     const top = $("#sheet-top"); if (!top) return;
-    for (const id of ["#glance", "#nws", "#scrub"]) { const n = $(id); if (n && n.parentNode !== top) top.appendChild(n); }
+    // The player leads the sheet: current conditions first, then the
+    // glance and the NWS strip.
+    for (const id of ["#scrub", "#glance", "#nws"]) { const n = $(id); if (n && n.parentNode !== top) top.appendChild(n); }
   }
   function buildChrome() {
     if (!$("#sheet")) {
