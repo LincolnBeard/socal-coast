@@ -364,3 +364,7 @@ html[data-theme="light"] #bestchip { background: rgba(255,255,255,.55); }
 .so-msg:empty { display: none; }
 .so-results { display: grid; gap: 6px; margin-top: 8px; }
 .so-results button { text-align: left; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(140,150,170,.22); background: rgba(140,150,170,.08); color: var(--text); font: 400 13px -apple-system, system-ui, sans-serif; cursor: pointer; }
+
+/* Chip rotation crossfade */
+#bestchip { transition: opacity .36s ease; }
+#bestchip.fade { opacity: 0; }

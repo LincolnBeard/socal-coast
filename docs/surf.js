@@ -840,13 +840,27 @@
     }
     moveTop();
   }
+  let chipSpots = [], chipIdx = 0, chipTimer = null;
+  function chipText() {
+    const c = chipSpots[chipIdx % chipSpots.length];
+    return c ? `${esc(c.name)} · ${c.ft == null ? "—" : c.ft.toFixed(1)} ft` : "";
+  }
   function updateChip(all) {
     const chip = $("#bestchip"); if (!chip || !all || !all.length) return;
-    const best = [...all].sort((a, b) => b.score - a.score)[0];
-    const win = best.bestWin ? ` · ${hrLabel(best.bestWin.start)} to ${hrLabel(best.bestWin.end)}` : "";
-    chip.innerHTML = `<span class="bc-k">Best now</span> ${esc(best.spot.name)} · ${best.swellFt == null ? "—" : best.swellFt.toFixed(1)} ft · ${esc(best.verdict)}${win}`;
+    // Location + size only. The chip rotates through the spots, best
+    // first, crossfading every few seconds; tapping opens whichever
+    // spot is showing. (A scrolling ticker was the other option; the
+    // rotation keeps the map calm.)
+    chipSpots = [...all].sort((a, b) => b.score - a.score).map(d => ({ name: d.spot.name, ft: d.swellFt }));
+    chipIdx = 0;
+    chip.textContent = chipText();
     chip.hidden = false;
-    chip.onclick = () => openSpotSheet(best.spot.name);
+    chip.onclick = () => { const c = chipSpots[chipIdx % chipSpots.length]; if (c) openSpotSheet(c.name); };
+    if (chipTimer) clearInterval(chipTimer);
+    if (chipSpots.length > 1) chipTimer = setInterval(() => {
+      chip.classList.add("fade");
+      setTimeout(() => { chipIdx = (chipIdx + 1) % chipSpots.length; chip.textContent = chipText(); chip.classList.remove("fade"); }, 360);
+    }, 4200);
   }
   function openSpotSheet(name) {
     buildChrome();
