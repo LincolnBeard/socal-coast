@@ -289,3 +289,27 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
   .glance-card, .nws-card { padding: 11px 13px; }
   .glance-card .g-v, .nws-card .n-v { font-size: 15.5px; }
 }
+
+/* Sources tab: upstream rain credits out, surf sources in */
+#tab-sources > :not(.surf-sources) { display: none !important; }
+.src-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.src-list li { font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.src-list b { color: var(--text); }
+.src-note { font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+
+/* --- Apple glass, functional layer (brand, tabs, player, map controls) --- */
+#brand, .tabs, #scrub, .maplibregl-ctrl-group {
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 8px 28px rgba(0,0,0,.32);
+  border: 1px solid rgba(255,255,255,.13);
+}
+#scrub { background: rgba(18,22,32,.55); }
+html[data-theme="light"] #scrub { background: rgba(255,255,255,.55); }
+.maplibregl-popup-content {
+  background: rgba(21,23,29,.85);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.4);
+}

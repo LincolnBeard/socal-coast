@@ -408,25 +408,30 @@
         saveCustom();
         if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e2) { } }
         if (tapPopup) { tapPopup.remove(); tapPopup = null; }
+        document.body.classList.remove("panel-hidden");
         setMode("surf"); loadSurf();
       };
     });
   }
   // ---------------- spot pins on the map ----------------
   let pinMarkers = [];
+  let recNames = new Set(); // recommended right now, filled by paintSpots
   function paintPins() {
     const m = window.__socalMap;
     if (!m || !window.maplibregl) return;
     pinMarkers.forEach(mk => mk.remove()); pinMarkers = [];
     if (!pinsOn) return;
+    // Dots are earned: a spot gets one only if it is saved (favorite or
+    // your own) or recommended (best right now, or scoring 60+).
     for (const s of allSpots()) {
+      if (!favs.includes(s.name) && !s.custom && !recNames.has(s.name)) continue;
       const fav = favs.includes(s.name);
       const el = document.createElement("button");
       el.type = "button";
       el.className = "pin" + (fav ? " fav" : "");
       el.title = s.name; el.setAttribute("aria-label", `Show ${s.name}`);
       el.textContent = fav ? "★" : "";
-      el.onclick = () => setMode("surf");
+      el.onclick = () => { document.body.classList.remove("panel-hidden"); setMode("surf"); };
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
     }
   }
@@ -740,6 +745,10 @@
     const sorted = [...all].sort((a, b) => (favs.includes(b.spot.name) - favs.includes(a.spot.name)) || (b.score - a.score));
     let nearest = null, nd = 1e9;
     if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
+    if (all.length) {
+      const byScore = [...all].sort((a, b) => b.score - a.score);
+      recNames = new Set(byScore.filter((d, i) => i === 0 || d.score >= 60).map(d => d.spot.name));
+    }
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
@@ -795,8 +804,7 @@
       <h3>Map</h3>
       <label class="tog"><input type="checkbox" data-proxy="landmarks"> Landmarks</label>
       <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
-      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>
-      <div class="seg" id="pal-seg2"><button type="button" data-pal="blue">Blue</button><button type="button" data-pal="classic">Classic colors</button></div>`;
+      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>`;
     tab.appendChild(el);
     const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn };
     $$("[data-surf]", el).forEach(inp => {
@@ -813,7 +821,15 @@
       const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
       if (!up) { inp.disabled = true; return; }
       inp.checked = up.checked;
-      inp.onchange = () => { up.checked = inp.checked; up.dispatchEvent(new Event("change")); };
+      inp.onchange = () => {
+        up.checked = inp.checked; up.dispatchEvent(new Event("change"));
+        // Classic radar always uses the default (blue) model colors;
+        // the palette choice is retired.
+        if (inp.dataset.proxy === "rain" && inp.checked) {
+          const pb = document.querySelector('#palette-seg button[data-palette="blue"]');
+          if (pb) pb.click();
+        }
+      };
     });
     // keep the proxies honest: resync from upstream whenever the tab opens
     const layersBtn = document.querySelector('.tabs button[data-tab="layers"]');
@@ -821,17 +837,25 @@
       const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
       if (up) inp.checked = up.checked;
     }));
-    const palBtns = $$("[data-pal]", el);
-    const syncPal = () => palBtns.forEach(b => {
-      const up = document.querySelector(`#palette-seg button[data-palette="${b.dataset.pal}"]`);
-      b.classList.toggle("on", !!(up && up.classList.contains("on")));
-    });
-    palBtns.forEach(b => b.onclick = () => {
-      const up = document.querySelector(`#palette-seg button[data-palette="${b.dataset.pal}"]`);
-      if (up) up.click();
-      setTimeout(syncPal, 60);
-    });
-    syncPal();
+  }
+  // ---------------- Sources tab, rebuilt for surf ----------------
+  function buildSources() {
+    const tab = $("#tab-sources");
+    if (!tab || $(".surf-sources", tab)) return;
+    const el = document.createElement("div");
+    el.className = "surf-sources";
+    el.innerHTML = `<h3>Surf data</h3>
+      <ul class="src-list">
+        <li><b>NDBC buoys</b> 46222 San Pedro, 46224 Oceanside, 46086 San Clemente Basin. Measured swell height, period and direction, read by our own server.</li>
+        <li><b>Open-Meteo Marine</b> swell and wind-wave model, and <b>Open-Meteo Forecast</b> for wind. They feed the forecast hours, the player, and the flow field.</li>
+        <li><b>NOAA Tides</b> station 9410580, Newport. High and low predictions.</li>
+        <li><b>National Weather Service</b> Surf Zone Forecast, San Diego office. Rip current risk, surf height, water temperature, advisories.</li>
+        <li><b>Rain gauges</b> LA County and regional ALERT networks, via the LA Rain aggregation. The runoff engine's storm totals and 72 hour clock.</li>
+        <li><b>OpenStreetMap and Nominatim</b> address search for adding your own spot. Basemap © OpenStreetMap contributors, via OpenFreeMap.</li>
+      </ul>
+      <h3>About</h3>
+      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device.</p>`;
+    tab.appendChild(el);
   }
   // Surf-first: the app opens on surf. Old rain links (?view=rain, flood,
   // or map) land on the map view instead, where the rain layers still
@@ -851,4 +875,8 @@
     else setMode("surf");
   } catch (e) { setMode("surf"); }
   buildLayers(); // after the preset lands, so proxy states start in sync
+  buildSources();
+  // The drawer stays closed on load, on every screen. The hamburger
+  // (#btn-panel, wired upstream) is what opens it.
+  document.body.classList.add("panel-hidden");
 })();
