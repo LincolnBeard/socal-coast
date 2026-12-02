@@ -193,3 +193,18 @@ body.zoom-low .lm .e { font-size: 11px; }
   body:not(.panel-hidden) #lever { bottom: calc(46vh + 8px + env(safe-area-inset-bottom)); }
   .maplibregl-ctrl-top-right { top: calc(104px + env(safe-area-inset-top)); }
 }
+
+/* day timeline: one bar per hour, height and color from the hour's score.
+   The best window runs at full strength; the rest of the day recedes.
+   The dot marks the current hour. */
+.dayline { margin-top: 10px; }
+.dl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-2); }
+.dl-best { color: var(--text); font-weight: 650; text-align: right; }
+.dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 6px; }
+.dl-c { flex: 1; height: calc(var(--s) * .3px); min-height: 3px; border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .35; position: relative; }
+.dl-c.good { background: #3ddc68; }
+.dl-c.ok { background: #ffb340; }
+.dl-c.bad { background: #e5534b; }
+.dl-c.win { opacity: 1; }
+.dl-c.now::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.dl-hours { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-2); margin-top: 3px; }
