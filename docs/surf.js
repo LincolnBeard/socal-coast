@@ -565,6 +565,9 @@
     flowCanvas.id = "flow";
     mapEl.appendChild(flowCanvas);
     flowCtx = flowCanvas.getContext("2d");
+    // trails are screen-space: a pan or zoom would smear them, so a map
+    // move hard-clears and the drag rebuilds from the new view
+    window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
     fetchFlow().then(() => syncFlow());
   }
   function startFlow() {
@@ -589,7 +592,14 @@
     const W = mapEl.clientWidth, H = mapEl.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    // Drag: instead of clearing, fade last frame's pixels toward
+    // transparent so every streak leaves a short comet tail and the
+    // motion itself becomes visible. (destination-out fades alpha
+    // without veiling the map under the canvas.)
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "rgba(0,0,0,0.20)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
     for (const p of flowParts) {
@@ -607,7 +617,7 @@
         const h = f.swH || 0;
         sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
         col = `rgba(56,148,235,${0.18 + Math.min(0.42, h * 0.10)})`;
-        wd = 1.7; len = 14 + Math.min(12, h * 3);
+        wd = 1.7; len = 56 + Math.min(48, h * 12);
         ctx.setLineDash([]);
       } else {
         const mph = f.wS || 0;
