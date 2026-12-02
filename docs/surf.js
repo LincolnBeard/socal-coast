@@ -415,6 +415,7 @@
     const m = window.__socalMap;
     if (!m || !window.maplibregl) return;
     pinMarkers.forEach(mk => mk.remove()); pinMarkers = [];
+    if (!pinsOn) return;
     for (const s of allSpots()) {
       const fav = favs.includes(s.name);
       const el = document.createElement("button");
@@ -538,8 +539,16 @@
     if (!swV && !wV) return null;
     return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
   }
-  let flowOn = true;
-  try { flowOn = localStorage.getItem("socal-flow") !== "off"; } catch (e) { }
+  // Swell and wind are independent layers with independent switches
+  // (Layers tab). Defaults inherit the old single Flow setting.
+  let flowSwell = true, flowWind = true, pinsOn = true;
+  try {
+    const old = localStorage.getItem("socal-flow");
+    flowSwell = localStorage.getItem("socal-lyr-swell") ? localStorage.getItem("socal-lyr-swell") === "on" : old !== "off";
+    flowWind = localStorage.getItem("socal-lyr-wind") ? localStorage.getItem("socal-lyr-wind") === "on" : old !== "off";
+    pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
+  } catch (e) { }
+  function syncFlow() { if ((flowSwell || flowWind) && flowGrid) startFlow(); else if (!flowSwell && !flowWind) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
   function spawnPart() {
     for (let tries = 0; tries < 14; tries++) {
@@ -556,20 +565,14 @@
     flowCanvas.id = "flow";
     mapEl.appendChild(flowCanvas);
     flowCtx = flowCanvas.getContext("2d");
-    const chip = document.createElement("button");
-    chip.id = "flowbtn"; chip.type = "button";
-    chip.textContent = flowOn ? "Flow on" : "Flow off";
-    chip.setAttribute("aria-label", "Toggle the animated swell and wind flow");
-    chip.onclick = () => { flowOn = !flowOn; try { localStorage.setItem("socal-flow", flowOn ? "on" : "off"); } catch (e) { } chip.textContent = flowOn ? "Flow on" : "Flow off"; if (flowOn) startFlow(); else stopFlow(); };
-    document.body.appendChild(chip);
-    fetchFlow().then(() => { if (flowOn) startFlow(); });
+    fetchFlow().then(() => syncFlow());
   }
   function startFlow() {
-    if (flowRAF || !flowGrid) return;
+    if (flowRAF || !flowGrid || (!flowSwell && !flowWind)) return;
     if (!flowParts.length) {
       flowParts = [];
-      for (let i = 0; i < 150; i++) flowParts.push({ kind: "swell", ...spawnPart() });
-      for (let i = 0; i < 110; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      for (let i = 0; i < 170; i++) flowParts.push({ kind: "swell", ...spawnPart() });
+      for (let i = 0; i < 90; i++) flowParts.push({ kind: "wind", ...spawnPart() });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
@@ -590,21 +593,28 @@
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
     for (const p of flowParts) {
+      if (p.kind === "swell" && !flowSwell) continue;
+      if (p.kind === "wind" && !flowWind) continue;
       const f = flowAt(p.lon, p.lat, idx);
       const v = f && (p.kind === "swell" ? f.swV : f.wV);
       if (!v) { Object.assign(p, spawnPart()); continue; }
       const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
       let sp, col, wd, len;
+      // Two visual languages, deliberately unlike: swell is a solid blue
+      // streak (water), wind is a short dashed pale tick (air). Both run
+      // at about half the speed of the first cut.
       if (p.kind === "swell") {
         const h = f.swH || 0;
-        sp = 0.0011 * (0.45 + Math.min(2.2, h) * 0.5);
+        sp = 0.00048 * (0.45 + Math.min(2.2, h) * 0.5);
         col = `rgba(96,186,255,${0.22 + Math.min(0.55, h * 0.13)})`;
         wd = 1.7; len = 9 + Math.min(9, h * 2.4);
+        ctx.setLineDash([]);
       } else {
         const mph = f.wS || 0;
-        sp = 0.0016 * (0.35 + mph * 0.075);
-        col = "rgba(235,240,248,0.32)";
-        wd = 1.1; len = 6 + Math.min(5, mph * 0.3);
+        sp = 0.0008 * (0.35 + mph * 0.075);
+        col = "rgba(240,244,250,0.5)";
+        wd = 1.2; len = 7 + Math.min(4, mph * 0.25);
+        ctx.setLineDash([2.5, 3.5]);
       }
       p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
       const cur = m.project([p.lon, p.lat]);
@@ -754,6 +764,55 @@
   }
   setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
 
+  // ---------------- Layers tab, rebuilt for surf ----------------
+  // The upstream rain layer list is hidden (CSS) and replaced with surf
+  // layers. Legacy map layers we keep (landmarks, alerts, the rain field
+  // as "Classic radar") are proxied to their upstream checkboxes, and
+  // the rain palette choice (Blue / Classic colors) rides along.
+  function buildLayers() {
+    const tab = $("#tab-layers");
+    if (!tab || $(".surf-layers", tab)) return;
+    const el = document.createElement("div");
+    el.className = "surf-layers";
+    el.innerHTML = `<h3>Surf</h3>
+      <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
+      <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>dashed pale ticks</small></label>
+      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>your spots on the map</small></label>
+      <h3>Map</h3>
+      <label class="tog"><input type="checkbox" data-proxy="landmarks"> Landmarks</label>
+      <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
+      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>
+      <div class="seg" id="pal-seg2"><button type="button" data-pal="blue">Blue</button><button type="button" data-pal="classic">Classic colors</button></div>`;
+    tab.appendChild(el);
+    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn };
+    $$("[data-surf]", el).forEach(inp => {
+      inp.checked = !!surfState[inp.dataset.surf];
+      inp.onchange = () => {
+        const k = inp.dataset.surf;
+        try { localStorage.setItem(`socal-lyr-${k}`, inp.checked ? "on" : "off"); } catch (e) { }
+        if (k === "swell") { flowSwell = inp.checked; syncFlow(); }
+        if (k === "wind") { flowWind = inp.checked; syncFlow(); }
+        if (k === "pins") { pinsOn = inp.checked; paintPins(); }
+      };
+    });
+    $$("[data-proxy]", el).forEach(inp => {
+      const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
+      if (!up) { inp.disabled = true; return; }
+      inp.checked = up.checked;
+      inp.onchange = () => { up.checked = inp.checked; up.dispatchEvent(new Event("change")); };
+    });
+    const palBtns = $$("[data-pal]", el);
+    const syncPal = () => palBtns.forEach(b => {
+      const up = document.querySelector(`#palette-seg button[data-palette="${b.dataset.pal}"]`);
+      b.classList.toggle("on", !!(up && up.classList.contains("on")));
+    });
+    palBtns.forEach(b => b.onclick = () => {
+      const up = document.querySelector(`#palette-seg button[data-palette="${b.dataset.pal}"]`);
+      if (up) up.click();
+      setTimeout(syncPal, 60);
+    });
+    syncPal();
+  }
   // Surf-first: the app opens on surf. Old rain links (?view=rain, flood,
   // or map) land on the map view instead, where the rain layers still
   // live behind the Layers tab, off the home screen.
@@ -766,6 +825,7 @@
   // spot pins and the map tap once the map exists
   let pinTries = 0;
   const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
+  buildLayers();
   try {
     const qv = new URLSearchParams(location.search).get("view");
     if (qv === "map" || qv === "rain" || qv === "flood") { applyPreset("surf"); showTab("live"); }
