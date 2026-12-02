@@ -379,10 +379,10 @@
     if (tidePathFor !== tideCache) {
       tidePathFor = tideCache;
       const pts = [];
-      for (let i = 0; i <= 48; i++) { const td = tideAt(new Date(base.getTime() + (i * 3) * 3600000)); if (td) pts.push({ i, ft: td.ft }); }
+      for (let i = 0; i <= 143; i++) { const td = tideAt(new Date(base.getTime() + i * 3600000)); if (td) pts.push({ i, ft: td.ft }); }
       if (pts.length > 2) {
         const lo = Math.min(...pts.map(p => p.ft)) - 0.3, hi = Math.max(...pts.map(p => p.ft)) + 0.3;
-        const X = i => (i / 48) * 300, Y = ft => 29 - ((ft - lo) / (hi - lo)) * 26;
+        const X = i => (i / 143) * 300, Y = ft => 29 - ((ft - lo) / (hi - lo)) * 26;
         const d = pts.map((p, k) => `${k ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.ft).toFixed(1)}`).join(" ");
         path.setAttribute("d", d);
         fill.setAttribute("d", d + ` L${X(pts[pts.length - 1].i).toFixed(1)},32 L${X(pts[0].i).toFixed(1)},32 Z`);
