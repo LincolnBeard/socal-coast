@@ -276,11 +276,11 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
   #panel { height: 60dvh; }
   #tab-surf.active { display: flex; flex-direction: column; }
   #tab-surf > h3 { order: 0; }
-  #glance { order: 1; }
-  #nws { order: 2; }
-  #scrub { order: 3; padding: 7px 10px; }
-  #spots { order: 4; }
-  #addspot { order: 5; margin-top: 10px; }
+  #tab-surf #glance { order: 1; }
+  #tab-surf #nws { order: 2; }
+  #tab-surf #scrub { order: 3; padding: 7px 10px; }
+  #tab-surf #spots { order: 4; }
+  #tab-surf #addspot { order: 5; margin-top: 10px; }
   #tab-surf .surf-note { order: 6; }
   #sc-now { display: none; }
   #sc-label { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
