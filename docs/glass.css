@@ -208,3 +208,17 @@ body.zoom-low .lm .e { font-size: 11px; }
 .dl-c.win { opacity: 1; }
 .dl-c.now::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
 .dl-hours { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-2); margin-top: 3px; }
+
+/* add your own spot */
+#addspot { margin-bottom: 10px; }
+.as-open { width: 100%; padding: 10px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.as-form { margin-top: 8px; display: grid; gap: 6px; }
+.as-form[hidden] { display: none; }
+.as-form input { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--matte-card); color: var(--text); font-size: 13.5px; width: 100%; box-sizing: border-box; }
+.as-row { display: flex; gap: 6px; }
+.as-find { flex: 1; padding: 9px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 650; cursor: pointer; }
+.as-cancel { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text-2); cursor: pointer; }
+.as-msg { font-size: 12px; color: var(--text-2); }
+.as-results { display: grid; gap: 6px; }
+.as-results button { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--matte-card); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.spot .del { background: none; border: 0; color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }

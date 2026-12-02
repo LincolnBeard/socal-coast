@@ -314,6 +314,58 @@
     }
     return null;
   }
+  // ---------------- custom spots ----------------
+  // A user's own spot is often not a named break: a beach access, a street
+  // end, an address. They add it by address, geocoded once through
+  // OpenStreetMap Nominatim (keyless), stored on this device only, then
+  // scored through the same pipeline as the built-in spots.
+  let customSpots = [];
+  try { customSpots = JSON.parse(localStorage.getItem("socal-custom-spots") || "[]"); } catch (e) { }
+  const allSpots = () => [...SPOTS, ...customSpots];
+  function saveCustom() { try { localStorage.setItem("socal-custom-spots", JSON.stringify(customSpots)); } catch (e) { } }
+  function removeCustomSpot(name) {
+    customSpots = customSpots.filter(s => s.name !== name); saveCustom();
+    favs = favs.filter(f => f !== name);
+    try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
+    loadSurf();
+  }
+  function addSpotUI() {
+    const box = $("#spots"); if (!box || $("#addspot")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "addspot";
+    wrap.innerHTML = `<button class="as-open" type="button">+ Add your own spot</button>
+      <div class="as-form" hidden>
+        <input class="as-addr" type="text" placeholder="Beach, street address, or place" autocomplete="off">
+        <input class="as-name" type="text" placeholder="Name for it (optional)" autocomplete="off">
+        <div class="as-row"><button class="as-find" type="button">Find it</button><button class="as-cancel" type="button">Cancel</button></div>
+        <div class="as-msg"></div>
+        <div class="as-results"></div>
+      </div>`;
+    box.parentNode.insertBefore(wrap, box);
+    const form = $(".as-form", wrap), addr = $(".as-addr", wrap), nameIn = $(".as-name", wrap),
+      msg = $(".as-msg", wrap), results = $(".as-results", wrap);
+    $(".as-open", wrap).onclick = () => { form.hidden = false; $(".as-open", wrap).hidden = true; addr.focus(); };
+    $(".as-cancel", wrap).onclick = () => { form.hidden = true; $(".as-open", wrap).hidden = false; msg.textContent = ""; results.innerHTML = ""; };
+    $(".as-find", wrap).onclick = async () => {
+      const q = addr.value.trim();
+      if (!q) { msg.textContent = "Type an address or beach name first."; return; }
+      msg.textContent = "Looking…"; results.innerHTML = "";
+      try {
+        const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
+        if (!rs.length) { msg.textContent = "Could not find that. Try adding the city, like “Salt Creek Beach, Dana Point”."; return; }
+        msg.textContent = "Tap the right one:";
+        results.innerHTML = rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
+        $$("[data-ri]", results).forEach(b => b.onclick = () => {
+          const r = rs[+b.dataset.ri];
+          const name = nameIn.value.trim() || r.display_name.split(",")[0];
+          customSpots = [...customSpots, { name, lat: parseFloat(r.lat), lon: parseFloat(r.lon), custom: true }];
+          saveCustom();
+          if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+          loadSurf();
+        });
+      } catch (e) { msg.textContent = "The address lookup did not answer. Try again in a moment."; }
+    };
+  }
   // favorites, stored on this device only
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem("socal-favs") || "[]"); } catch (e) { }
@@ -354,7 +406,7 @@
     const fav = favs.includes(d.spot.name);
     const dirTxt = d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : "");
     return `<div class="spot${fav ? " fav" : ""}">
-      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
+      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
       <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${dirTxt}</small></div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(d.source || "Offshore model")}</b></span>${distTxt}</div>
       <div class="why">${d.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
@@ -369,6 +421,7 @@
     if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest)}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
+    $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
     const g = $("#glance");
     if (g && all.length) {
       const best = [...all].sort((a, b) => b.score - a.score)[0];
@@ -381,10 +434,11 @@
   }
   async function loadSurf() {
     const box = $("#spots"); if (!box) return;
+    addSpotUI();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     try {
-      const all = await Promise.all(SPOTS.map(loadSpot));
+      const all = await Promise.all(allSpots().map(loadSpot));
       lastAll = all;
       paintSpots(all);
     } catch (e) {
