@@ -356,7 +356,17 @@
   }
   function syncScrub() {
     const l = $("#sc-label"); if (l) l.textContent = selLabel();
-    const r = $("#sc-range"); if (r && selIdx != null) r.value = selIdx;
+    const r = $("#sc-range");
+    if (r) {
+      if (selIdx != null) r.value = selIdx;
+      const p = (r.value / 143) * 100;
+      r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
+      if (l) l.style.left = p + "%";
+    }
+    const t = $("#sc-title");
+    if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
+    const s = $("#sc-sub");
+    if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
   }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
@@ -373,11 +383,19 @@
     }, 650);
   }
   function scrubUI() {
-    const nws = $("#nws"); if (!nws || $("#scrub")) return;
+    if ($("#scrub")) return;
+    // The player is the map's lever now, styled after the original rain
+    // lever: a floating glass card docked at the bottom of the map with
+    // the big round play button, a title, and a labeled timeline.
     const el = document.createElement("div");
     el.id = "scrub";
-    el.innerHTML = `<button id="sc-play" type="button" aria-label="Play the forecast">▶</button><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><span id="sc-label">Now</span><button id="sc-now" type="button">Now</button>`;
-    nws.parentNode.insertBefore(el, nws.nextSibling);
+    const ticks = [0, 24, 48, 72, 96, 120, 143].map(i => {
+      const d = new Date(); d.setHours(0, 0, 0, 0); d.setTime(d.getTime() + i * 3600000);
+      const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
+      return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
+    }).join("");
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div>`;
+    document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
     $("#sc-now", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
@@ -755,14 +773,6 @@
       scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
     }
     updateChip(all); renderSheet();
-    // The live default modal: on load the sheet opens on the best spot,
-    // player on top, showing now with the whole forecast ahead of it.
-    // Once only per page load; closing it is respected, and a ?view
-    // deep link to the bare map skips it.
-    if (!autoOpened && all.length && !new URLSearchParams(location.search).get("view")) {
-      autoOpened = true;
-      openSpotSheet([...all].sort((a, b) => b.score - a.score)[0].spot.name);
-    }
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
@@ -810,9 +820,7 @@
   let sheetName = null, previewData = null, autoOpened = false;
   function moveTop() {
     const top = $("#sheet-top"); if (!top) return;
-    // The player leads the sheet: current conditions first, then the
-    // glance and the NWS strip.
-    for (const id of ["#scrub", "#glance", "#nws"]) { const n = $(id); if (n) top.appendChild(n); }
+    for (const id of ["#glance", "#nws"]) { const n = $(id); if (n) top.appendChild(n); }
   }
   function buildChrome() {
     if (!$("#sheet")) {
@@ -875,6 +883,7 @@
   function openSpotSheet(name) {
     buildChrome();
     sheetName = name; previewData = null;
+    document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
     const s = allSpots().find(x => x.name === name);
@@ -884,6 +893,7 @@
   function openPreviewSheet(d) {
     buildChrome();
     previewData = d; sheetName = null;
+    document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
     const m = window.__socalMap;
@@ -892,6 +902,7 @@
   function closeSheet() {
     const el = $("#sheet"); if (el) el.classList.remove("open");
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
+    document.body.classList.remove("sheet-open");
     sheetName = null; previewData = null;
   }
   function renderSheet() {
