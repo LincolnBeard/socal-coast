@@ -571,6 +571,16 @@
   let flowGrid = null;
   async function fetchFlow() {
     if (flowGrid) return flowGrid;
+    // Our server caches the grid for every visitor (30 min edge cache);
+    // two multi-location calls from every phone at every load used to
+    // trip Open-Meteo rate limits and leave the map fieldless. Direct
+    // calls remain as the fallback if the server is unreachable.
+    if (window.SOCAL_API) {
+      try {
+        const g = await getJSON(window.SOCAL_API + "/api/grid");
+        if (g && g.mar && g.wx) { flowGrid = { mar: Array.isArray(g.mar) ? g.mar : [g.mar], wx: Array.isArray(g.wx) ? g.wx : [g.wx] }; return flowGrid; }
+      } catch (e) { }
+    }
     const lats = [], lons = [];
     for (let y = 0; y < FLOW_NY; y++) for (let x = 0; x < FLOW_NX; x++) { lats.push((FLOW_BOX.lat0 + y * FLOW_BOX.dLat).toFixed(4)); lons.push((FLOW_BOX.lon0 + x * FLOW_BOX.dLon).toFixed(4)); }
     const qs = `latitude=${lats.join(",")}&longitude=${lons.join(",")}`;
