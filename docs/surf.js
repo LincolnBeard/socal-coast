@@ -744,7 +744,16 @@
           wc.fillRect(px, py, 1, 1);
         }
         if (washMode === "contour" && hg) {
-          wc.fillStyle = "rgba(216,238,255,0.95)";
+          // Blur the height field first: raw model noise at a band
+          // threshold otherwise clusters boundary pixels into a smear.
+          const blur = new Float32Array(hg);
+          for (let py = 1; py < HH - 1; py++) for (let px = 1; px < WW - 1; px++) {
+            let sum = 0, n = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = hg[(py + dy) * WW + px + dx]; if (!isNaN(v)) { sum += v; n++; } }
+            if (n) blur[py * WW + px] = sum / n;
+          }
+          hg.set(blur);
+          wc.fillStyle = "rgba(216,238,255,0.8)";
           for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
             const h = hg[py * WW + px];
             if (isNaN(h)) continue;
@@ -767,8 +776,8 @@
         if (!isWater(ll.lng, ll.lat)) continue;
         const f = flowAt(ll.lng, ll.lat, idx);
         if (!f || f.swH == null) continue;
-        ctx.fillStyle = swellRGBA(f.swH, 1);
-        ctx.beginPath(); ctx.arc(x, y, 1.6 + Math.min(9, f.swH * 1.7), 0, 6.2832); ctx.fill();
+        ctx.fillStyle = swellRGBA(f.swH, 0.9);
+        ctx.beginPath(); ctx.arc(x, y, 1.2 + Math.min(4.6, f.swH * 0.85), 0, 6.2832); ctx.fill();
       }
     }
     for (const p of flowParts) {
