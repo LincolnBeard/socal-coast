@@ -765,7 +765,7 @@
     // crest, colored by the same size ramp, and fading as they reach
     // the beach. Where streaks show energy, fronts show arrival.
     if (frontsOn && flowGrid) {
-      if (!frontParts.length) { const n = W < 700 ? 42 : 64; for (let i = 0; i < n; i++) frontParts.push(spawnPart()); }
+      if (!frontParts.length) { const n = W < 700 ? 60 : 92; for (let i = 0; i < n; i++) frontParts.push(spawnPart()); }
       ctx.setLineDash([]);
       ctx.lineWidth = 2;
       for (const p of frontParts) {
@@ -778,18 +778,18 @@
         const dist = coastDist(p.lon, p.lat);
         if (!isWater(p.lon, p.lat) || dist < 0.006 || p.age > 1200) { Object.assign(p, spawnPart()); continue; }
         const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
-        const half = 0.028 + Math.min(0.03, h * 0.006);
+        const half = 0.015 + Math.min(0.018, h * 0.0035);
         const perp = { x: -f.swV.y, y: f.swV.x };
         ctx.strokeStyle = swellRGBA(h, fade);
         ctx.beginPath();
-        for (let k = -2; k <= 2; k++) {
-          const o = k / 2;
+        for (let k = -3; k <= 3; k++) {
+          const o = k / 3;
           const lx = p.lon + perp.x * o * half / cosLat, ly = p.lat + perp.y * o * half;
           const lf = flowAt(lx, ly, idx);
           const lv = lf && lf.swV ? lf.swV : f.swV;
-          const bow = (1 - Math.abs(o)) * 0.010;
+          const bow = (1 - o * o) * 0.013;
           const pt = m.project([lx + lv.x * bow / cosLat, ly + lv.y * bow]);
-          if (k === -2) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          if (k === -3) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         }
         ctx.stroke();
       }
