@@ -31,7 +31,7 @@
   const PRESETS = {
     rain: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
     flood: { rain: 1, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
-    surf: { rain: 0, gauges: 0, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
+    surf: { rain: 0, gauges: 0, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 0 },
   };
   function applyPreset(mode) {
     const p = PRESETS[mode]; if (!p) return;
@@ -605,9 +605,9 @@
       // at about half the speed of the first cut.
       if (p.kind === "swell") {
         const h = f.swH || 0;
-        sp = 0.00048 * (0.45 + Math.min(2.2, h) * 0.5);
-        col = `rgba(96,186,255,${0.22 + Math.min(0.55, h * 0.13)})`;
-        wd = 1.7; len = 9 + Math.min(9, h * 2.4);
+        sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
+        col = `rgba(56,148,235,${0.18 + Math.min(0.42, h * 0.10)})`;
+        wd = 1.7; len = 14 + Math.min(12, h * 3);
         ctx.setLineDash([]);
       } else {
         const mph = f.wS || 0;
