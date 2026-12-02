@@ -408,30 +408,34 @@
         saveCustom();
         if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e2) { } }
         if (tapPopup) { tapPopup.remove(); tapPopup = null; }
-        document.body.classList.remove("panel-hidden");
-        setMode("surf"); loadSurf();
+        sheetName = name; previewData = null;
+        loadSurf();
       };
     });
   }
   // ---------------- spot pins on the map ----------------
   let pinMarkers = [];
   let recNames = new Set(); // recommended right now, filled by paintSpots
+  let scoreByName = {}; // name -> {score, cls}, filled by paintSpots
   function paintPins() {
     const m = window.__socalMap;
     if (!m || !window.maplibregl) return;
     pinMarkers.forEach(mk => mk.remove()); pinMarkers = [];
     if (!pinsOn) return;
     // Dots are earned: a spot gets one only if it is saved (favorite or
-    // your own) or recommended (best right now, or scoring 60+).
+    // your own) or recommended (best right now, or scoring 60+). The dot
+    // is colored by verdict, so the map itself says where it is good.
+    // Saved spots keep a gold ring and star.
     for (const s of allSpots()) {
       if (!favs.includes(s.name) && !s.custom && !recNames.has(s.name)) continue;
       const fav = favs.includes(s.name);
+      const sc = scoreByName[s.name];
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "pin" + (fav ? " fav" : "");
+      el.className = "pin" + (fav ? " fav" : "") + (sc ? " " + sc.cls : "");
       el.title = s.name; el.setAttribute("aria-label", `Show ${s.name}`);
       el.textContent = fav ? "★" : "";
-      el.onclick = () => { document.body.classList.remove("panel-hidden"); setMode("surf"); };
+      el.onclick = () => openSpotSheet(s.name);
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
     }
   }
@@ -748,7 +752,9 @@
     if (all.length) {
       const byScore = [...all].sort((a, b) => b.score - a.score);
       recNames = new Set(byScore.filter((d, i) => i === 0 || d.score >= 60).map(d => d.spot.name));
+      scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
     }
+    updateChip(all); renderSheet();
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
@@ -785,7 +791,150 @@
       surfLoaded = false;
     }
   }
-  setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
+
+  // ---------------- map-first chrome: chip, spot sheet, search -------
+  // The map is the product now. Dots open a spot sheet with the full
+  // card; a chip over the map answers "where is best"; search finds a
+  // place, previews it scored, and saves it from the same sheet. The
+  // old Surf tab is retired (its button is hidden, its blocks moved
+  // into the sheet); the drawer keeps Layers and Sources only.
+  let sheetName = null, previewData = null;
+  function moveTop() {
+    const top = $("#sheet-top"); if (!top) return;
+    for (const id of ["#glance", "#nws", "#scrub"]) { const n = $(id); if (n && n.parentNode !== top) top.appendChild(n); }
+  }
+  function buildChrome() {
+    if (!$("#sheet")) {
+      const scrim = document.createElement("div");
+      scrim.id = "sheet-scrim";
+      scrim.onclick = () => closeSheet();
+      document.body.appendChild(scrim);
+      const el = document.createElement("section");
+      el.id = "sheet";
+      el.innerHTML = `<div class="sheet-handle"></div><button class="sheet-x" type="button" aria-label="Close">×</button><div id="sheet-top"></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-all"></div>`;
+      document.body.appendChild(el);
+      $(".sheet-x", el).onclick = () => closeSheet();
+    }
+    if (!$("#bestchip")) {
+      const chip = document.createElement("button");
+      chip.id = "bestchip"; chip.type = "button"; chip.hidden = true;
+      document.body.appendChild(chip);
+    }
+    const hdr = $(".hdr-buttons");
+    if (hdr && !$("#btn-search")) {
+      const b = document.createElement("button");
+      b.id = "btn-search"; b.type = "button"; b.title = "Find a spot";
+      b.setAttribute("aria-label", "Find a spot");
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      b.onclick = () => openSearch();
+      hdr.insertBefore(b, hdr.firstChild);
+    }
+    if (!$("#searchov")) {
+      const ov = document.createElement("div");
+      ov.id = "searchov"; ov.hidden = true;
+      ov.innerHTML = `<div class="so-bar"><input class="so-in" type="text" placeholder="Beach, street address, or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button></div><div class="so-msg"></div><div class="so-results"></div>`;
+      document.body.appendChild(ov);
+      $(".so-cancel", ov).onclick = () => { ov.hidden = true; };
+      $(".so-in", ov).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+    }
+    moveTop();
+  }
+  function updateChip(all) {
+    const chip = $("#bestchip"); if (!chip || !all || !all.length) return;
+    const best = [...all].sort((a, b) => b.score - a.score)[0];
+    const win = best.bestWin ? ` · ${hrLabel(best.bestWin.start)} to ${hrLabel(best.bestWin.end)}` : "";
+    chip.innerHTML = `<span class="bc-k">Best now</span> ${esc(best.spot.name)} · ${best.swellFt == null ? "—" : best.swellFt.toFixed(1)} ft · ${esc(best.verdict)}${win}`;
+    chip.hidden = false;
+    chip.onclick = () => openSpotSheet(best.spot.name);
+  }
+  function openSpotSheet(name) {
+    buildChrome();
+    sheetName = name; previewData = null;
+    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    renderSheet();
+    const s = allSpots().find(x => x.name === name);
+    const m = window.__socalMap;
+    if (s && m) m.easeTo({ center: [s.lon, s.lat], offset: [0, -110], duration: 700 });
+  }
+  function openPreviewSheet(d) {
+    buildChrome();
+    previewData = d; sheetName = null;
+    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    renderSheet();
+    const m = window.__socalMap;
+    if (m) m.easeTo({ center: [d.spot.lon, d.spot.lat], offset: [0, -110], duration: 700 });
+  }
+  function closeSheet() {
+    const el = $("#sheet"); if (el) el.classList.remove("open");
+    const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
+    sheetName = null; previewData = null;
+  }
+  function renderSheet() {
+    const cardBox = $("#sheet-card"); if (!cardBox) return;
+    if (!sheetName && !previewData) { return; }
+    moveTop();
+    let d = previewData;
+    if (!d && lastAll) d = lastAll.find(x => x.spot.name === sheetName) || null;
+    let nearest = null, nd = 1e9;
+    if (userPos && lastAll) for (const x of lastAll) { const dd = distMi(userPos.lat, userPos.lon, x.spot.lat, x.spot.lon); if (dd < nd) { nd = dd; nearest = x.spot.name; } }
+    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d)) : `<p class="muted" style="font-size:12.5px">Loading this spot…</p>`;
+    $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
+    $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
+    const saveBox = $("#sheet-save");
+    if (previewData) {
+      const nm = previewData.spot.name;
+      const exists = allSpots().some(s => s.name === nm);
+      saveBox.innerHTML = exists ? "" : `<button class="save-btn" type="button">☆ Save this spot</button>`;
+      const sb = $(".save-btn", saveBox);
+      if (sb) sb.onclick = () => {
+        customSpots = [...customSpots, { name: nm, lat: previewData.spot.lat, lon: previewData.spot.lon, custom: true }];
+        saveCustom();
+        if (!favs.includes(nm)) { favs = [...favs, nm]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+        previewData = null; sheetName = nm;
+        loadSurf();
+      };
+    } else saveBox.innerHTML = "";
+    const allBox = $("#sheet-all");
+    if (lastAll && lastAll.length > 1) {
+      const rows = [...lastAll].sort((a, b) => b.score - a.score).map(x => {
+        const v = selIdx != null ? scoreForHour(x, selIdx) : null;
+        const sc = v ? v.score : x.score, cls = v ? v.cls : x.cls, sw = v ? v.sw : x.swellFt;
+        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}</span><span class="a-v">${sw == null ? "—" : sw.toFixed(1)} ft · ${sc}</span></button>`;
+      }).join("");
+      allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
+      $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
+    } else allBox.innerHTML = "";
+  }
+  function openSearch() {
+    buildChrome();
+    const ov = $("#searchov"); if (!ov) return;
+    ov.hidden = false;
+    const inp = $(".so-in", ov); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
+    setTimeout(() => inp.focus(), 60);
+  }
+  async function runSearch() {
+    const ov = $("#searchov"); if (!ov) return;
+    const q = $(".so-in", ov).value.trim();
+    const msg = $(".so-msg", ov), results = $(".so-results", ov);
+    if (!q) { msg.textContent = "Type a beach, address, or place first."; return; }
+    msg.textContent = "Looking…"; results.innerHTML = "";
+    try {
+      const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
+      if (!rs.length) { msg.textContent = "Could not find that. Try adding the city."; return; }
+      msg.textContent = "Tap the right one:";
+      results.innerHTML = rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
+      $$("[data-sr]", results).forEach(b => b.onclick = async () => {
+        const r = rs[+b.dataset.sr];
+        ov.hidden = true;
+        const spot = { name: r.display_name.split(",")[0], lat: parseFloat(r.lat), lon: parseFloat(r.lon) };
+        const existing = allSpots().find(s => Math.abs(s.lat - spot.lat) < 0.01 && Math.abs(s.lon - spot.lon) < 0.01);
+        if (existing) { openSpotSheet(existing.name); return; }
+        openPreviewSheet({ spot, swellFt: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
+        try { openPreviewSheet(await loadSpot(spot)); } catch (e) { closeSheet(); }
+      });
+    } catch (e) { msg.textContent = "The lookup did not answer. Try again in a moment."; }
+  }
 
   // ---------------- Layers tab, rebuilt for surf ----------------
   // The upstream rain layer list is hidden (CSS) and replaced with surf
@@ -869,6 +1018,7 @@
   // spot pins and the map tap once the map exists
   let pinTries = 0;
   const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
+  buildChrome(); // sheet, chip, search exist before anything can open them
   try {
     const qv = new URLSearchParams(location.search).get("view");
     if (qv === "map" || qv === "rain" || qv === "flood") { applyPreset("surf"); showTab("live"); }
@@ -876,6 +1026,7 @@
   } catch (e) { setMode("surf"); }
   buildLayers(); // after the preset lands, so proxy states start in sync
   buildSources();
+  showTab("layers"); // the drawer is settings now: Layers first, Sources second
   // The drawer stays closed on load, on every screen. The hamburger
   // (#btn-panel, wired upstream) is what opens it.
   document.body.classList.add("panel-hidden");
