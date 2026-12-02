@@ -638,7 +638,9 @@
   } catch (e) { }
   function syncFlow() { if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
-  let washCanvas = null, washFor = -1;
+  let washCanvas = null, washFor = -1, washModeFor = "";
+  let washMode = "bands";
+  try { washMode = localStorage.getItem("socal-wash") || "bands"; } catch (e) { }
   let frontParts = [];
   function spawnPart() {
     for (let tries = 0; tries < 14; tries++) {
@@ -715,34 +717,59 @@
     ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
-    // The wash: the ocean itself tinted by swell height at the selected
-    // hour. It is rendered once per hour into a small offscreen canvas
-    // in lon/lat space (land left transparent), then blitted scaled
-    // with smoothing, so the field reads continuous like a model layer
-    // instead of a grid of blocks. Redrawn each frame under the
-    // streaks; the fade above keeps it from accumulating.
-    if ((flowSwell || frontsOn) && flowGrid) {
+    // Wave size on the ocean, four renderers (Layers > Wave size):
+    // smooth is the original continuous field (reads as fog, kept for
+    // comparison), bands quantizes it into stepped chart bands,
+    // contour draws the band edges as lines over a faint fill, and
+    // dots is a halftone grid whose dots grow with the height. All are
+    // rendered from the same field at the selected hour.
+    if ((flowSwell || frontsOn) && flowGrid && washMode !== "dots") {
       if (!washCanvas) { washCanvas = document.createElement("canvas"); washCanvas.width = 120; washCanvas.height = 76; }
-      if (washFor !== idx) {
-        washFor = idx;
+      if (washFor !== idx || washModeFor !== washMode) {
+        washFor = idx; washModeFor = washMode;
         const wc = washCanvas.getContext("2d");
-        wc.clearRect(0, 0, washCanvas.width, washCanvas.height);
-        for (let py = 0; py < washCanvas.height; py++) for (let px = 0; px < washCanvas.width; px++) {
-          const lon = FLOW_BOX.lon0 + ((px + 0.5) / washCanvas.width) * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
-          const lat = FLOW_BOX.lat1 - ((py + 0.5) / washCanvas.height) * (FLOW_BOX.lat1 - FLOW_BOX.lat0);
+        const WW = washCanvas.width, HH = washCanvas.height;
+        wc.clearRect(0, 0, WW, HH);
+        const level = h => h < 1.5 ? 0 : h < 3 ? 1 : h < 4.5 ? 2 : h < 6.5 ? 3 : 4;
+        const bandMid = [0.8, 2.2, 3.7, 5.5, 7.5];
+        const hg = washMode === "smooth" ? null : new Float32Array(WW * HH).fill(NaN);
+        for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
+          const lon = FLOW_BOX.lon0 + ((px + 0.5) / WW) * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
+          const lat = FLOW_BOX.lat1 - ((py + 0.5) / HH) * (FLOW_BOX.lat1 - FLOW_BOX.lat0);
           if (!isWater(lon, lat)) continue;
           const f = flowAt(lon, lat, idx);
           if (!f || f.swH == null) continue;
-          wc.fillStyle = swellRGBA(f.swH, 0.85);
+          if (hg) { hg[py * WW + px] = f.swH; wc.fillStyle = swellRGBA(bandMid[level(f.swH)], washMode === "contour" ? 0.45 : 0.9); }
+          else wc.fillStyle = swellRGBA(f.swH, 0.85);
           wc.fillRect(px, py, 1, 1);
+        }
+        if (washMode === "contour" && hg) {
+          wc.fillStyle = "rgba(216,238,255,0.95)";
+          for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
+            const h = hg[py * WW + px];
+            if (isNaN(h)) continue;
+            const r = px + 1 < WW ? hg[py * WW + px + 1] : NaN, d = py + 1 < HH ? hg[(py + 1) * WW + px] : NaN;
+            if ((!isNaN(r) && level(r) !== level(h)) || (!isNaN(d) && level(d) !== level(h))) wc.fillRect(px, py, 1, 1);
+          }
         }
       }
       const tl = m.project([FLOW_BOX.lon0, FLOW_BOX.lat1]), br = m.project([FLOW_BOX.lon1, FLOW_BOX.lat0]);
       ctx.save();
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = washMode === "smooth" ? 0.5 : washMode === "bands" ? 0.55 : 0.65;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(washCanvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
       ctx.restore();
+    }
+    if (washMode === "dots" && (flowSwell || frontsOn) && flowGrid) {
+      const step = W < 700 ? 26 : 30;
+      for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
+        const ll = m.unproject([x, y]);
+        if (!isWater(ll.lng, ll.lat)) continue;
+        const f = flowAt(ll.lng, ll.lat, idx);
+        if (!f || f.swH == null) continue;
+        ctx.fillStyle = swellRGBA(f.swH, 1);
+        ctx.beginPath(); ctx.arc(x, y, 1.6 + Math.min(9, f.swH * 1.7), 0, 6.2832); ctx.fill();
+      }
     }
     for (const p of flowParts) {
       if (p.kind === "swell" && !flowSwell) continue;
@@ -1132,6 +1159,10 @@
       <label class="tog"><input type="checkbox" data-surf="fronts"> Wave fronts <small>crest lines marching in, spacing from the period</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>dashed pale ticks</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>your spots on the map</small></label>
+      <h3>Wave size</h3>
+      <div class="wash-seg" role="group" aria-label="Wave size display">
+        <button type="button" data-wash="smooth">Smooth</button><button type="button" data-wash="bands">Bands</button><button type="button" data-wash="contour">Contours</button><button type="button" data-wash="dots">Dots</button>
+      </div>
       <h3>Map</h3>
       <label class="tog"><input type="checkbox" data-proxy="landmarks"> Landmarks</label>
       <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
@@ -1147,6 +1178,14 @@
         if (k === "fronts") { frontsOn = inp.checked; syncFlow(); }
         if (k === "wind") { flowWind = inp.checked; syncFlow(); }
         if (k === "pins") { pinsOn = inp.checked; paintPins(); }
+      };
+    });
+    $$("[data-wash]", el).forEach(b => {
+      b.classList.toggle("on", b.dataset.wash === washMode);
+      b.onclick = () => {
+        washMode = b.dataset.wash; washFor = -1;
+        try { localStorage.setItem("socal-wash", washMode); } catch (e) { }
+        $$("[data-wash]", el).forEach(x => x.classList.toggle("on", x === b));
       };
     });
     $$("[data-proxy]", el).forEach(inp => {
