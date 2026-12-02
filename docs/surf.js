@@ -361,7 +361,7 @@
       if (selIdx != null) r.value = selIdx;
       const p = (r.value / 143) * 100;
       r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
-      if (l) l.style.left = p + "%";
+      if (l) l.style.left = Math.min(93, Math.max(7, p)) + "%";
     }
     const t = $("#sc-title");
     if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
