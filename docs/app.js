@@ -355,30 +355,39 @@ function currentView() {
 // Rain canvas (equirectangular grid resampled to Web-Mercator rows)
 // ---------------------------------------------------------------------------
 const rainCanvas = document.createElement("canvas");
-let rainCtx, rainImg, sampleIdx, smoothBuf = null, rainBox = null;
+let rainCtx, rainImg, sampleIdx, smoothBuf = null;
 const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const invMercY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
+// SoCal Coast: a coarse backdrop canvas spanning the map's maxBounds,
+// painted from the same grid with edge-clamped sampling. The detailed
+// rain canvas only covers the data box; the backdrop carries its edge
+// values to every reachable corner of the map, so the rain background
+// is edge to edge wherever the user pans. The main canvas feather
+// blends into it.
+const BG_BOUNDS = { west: -123.2, east: -112.8, south: 31.9, north: 36.1 };
+const bgCanvas = document.createElement("canvas");
+let bgCtx, bgImg, bgSample = null;
+function setupBackdrop() {
+  const g = S.grid;
+  bgCanvas.width = 288; bgCanvas.height = 168;
+  bgCtx = bgCanvas.getContext("2d");
+  bgImg = bgCtx.createImageData(bgCanvas.width, bgCanvas.height);
+  const yN = mercY(BG_BOUNDS.north), yS = mercY(BG_BOUNDS.south), W = bgCanvas.width, Hh = bgCanvas.height;
+  const fi = new Float32Array(W), fj = new Float32Array(Hh);
+  for (let x = 0; x < W; x++) { const lon = BG_BOUNDS.west + (BG_BOUNDS.east - BG_BOUNDS.west) * (x + 0.5) / W; fi[x] = Math.max(0, Math.min(g.nx - 1.001, (lon - g.west) / g.res - 0.5)); }
+  for (let y = 0; y < Hh; y++) { const lat = invMercY(yN + (yS - yN) * (y + 0.5) / Hh); fj[y] = Math.max(0, Math.min(g.ny - 1.001, (g.north - lat) / g.res - 0.5)); }
+  bgSample = { fi, fj };
+}
 function setupCanvas() {
   const g = S.grid;
-  // SoCal Coast: paint past the data box. The canvas is placed on bounds
-  // extended 0.6 deg in latitude and 0.9 in longitude, with sampling
-  // clamped to the grid's edge rows and columns, so the rain background
-  // runs the full height of a phone screen instead of ending at the data
-  // rectangle mid-screen. The feather below now lives at the extended
-  // edges, off the usual viewport.
-  const EXT_LAT = 0.6, EXT_LON = 0.9;
-  const n2 = g.north + EXT_LAT, s2 = g.south - EXT_LAT, w2 = g.west - EXT_LON, e2 = g.east + EXT_LON;
-  rainBox = { west: w2, east: e2, north: n2, south: s2 };
-  const pxX = (g.nx * UP) / (g.east - g.west);
-  const pxM = (g.ny * UP) / (mercY(g.north) - mercY(g.south));
-  rainCanvas.width = Math.round(pxX * (e2 - w2));
-  rainCanvas.height = Math.round(pxM * (mercY(n2) - mercY(s2)));
+  rainCanvas.width = g.nx * UP; rainCanvas.height = g.ny * UP;
   rainCtx = rainCanvas.getContext("2d");
   rainImg = rainCtx.createImageData(rainCanvas.width, rainCanvas.height);
-  const yN = mercY(n2), yS = mercY(s2), Hh = rainCanvas.height, W = rainCanvas.width;
+  const yN = mercY(g.north), yS = mercY(g.south), Hh = rainCanvas.height, W = rainCanvas.width;
   const rows = new Float32Array(Hh), cols = new Float32Array(W);
   for (let y = 0; y < Hh; y++) rows[y] = Math.max(0, Math.min(g.ny - 1.001, (g.north - invMercY(yN + (yS - yN) * (y + 0.5) / Hh)) / g.res - 0.5));
-  for (let x = 0; x < W; x++) cols[x] = Math.max(0, Math.min(g.nx - 1.001, (w2 + (e2 - w2) * (x + 0.5) / W - g.west) / g.res - 0.5));
+  for (let x = 0; x < W; x++) cols[x] = Math.max(0, Math.min(g.nx - 1.001, (x + 0.5) / UP - 0.5));
+  setupBackdrop();
   // SoCal Coast: feather the grid edges so the data box melts into the basemap
   // instead of ending at a hard rectangle when zoomed out.
   const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -433,9 +442,36 @@ function paint(v, mapper, lut) {
       d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade * inten * (colF && rowF ? colF[x] * rowF[y] : 1);
     }
   }
+  paintBackdrop(v, mapper, lut);
   rainCtx.putImageData(rainImg, 0, 0);
   const src = map && map.getSource("rain");
   if (src) { src.play(); map.triggerRepaint(); requestAnimationFrame(() => requestAnimationFrame(() => src.pause())); }
+  const bgs = map && map.getSource("rainbg");
+  if (bgs) { bgs.play(); requestAnimationFrame(() => requestAnimationFrame(() => bgs.pause())); }
+}
+function paintBackdrop(v, mapper, lut) {
+  if (!bgImg || !bgSample) return;
+  const d = bgImg.data, W = bgCanvas.width, Hh = bgCanvas.height, { fi, fj } = bgSample, nx = S.grid.nx;
+  if (!v) d.fill(0);
+  else for (let y = 0; y < Hh; y++) {
+    const fjj = fj[y], j0 = fjj | 0, wy = fjj - j0, r0 = j0 * nx, r1 = r0 + nx;
+    for (let x = 0; x < W; x++) {
+      const fii = fi[x], i0 = fii | 0, wx = fii - i0;
+      const a = v[r0 + i0], b = v[r0 + i0 + 1], c = v[r1 + i0], e = v[r1 + i0 + 1];
+      const val = (a * (1 - wx) + b * wx) * (1 - wy) + (c * (1 - wx) + e * wx) * wy;
+      const o = (y * W + x) * 4;
+      let t = mapper(val), fade = 1;
+      if (t < 0) {
+        const t2 = mapper(val * 2);
+        if (t2 < 0) { d[o + 3] = 0; continue; }
+        fade = 0.5 * Math.min(1, t2 / 0.06); t = 0;
+      }
+      const li = (t * 255 | 0) * 4;
+      const inten = 0.22 + 0.78 * Math.sqrt(Math.max(0, Math.min(1, t)));
+      d[o] = lut[li]; d[o + 1] = lut[li + 1]; d[o + 2] = lut[li + 2]; d[o + 3] = lut[li + 3] * fade * inten;
+    }
+  }
+  bgCtx.putImageData(bgImg, 0, 0);
 }
 
 let renderQueued = false;
@@ -750,17 +786,21 @@ function applyZoomDensity() {
   set("alerts-f", "fill-opacity", low ? 0.07 : ["get", "fo"]);
   set("alerts-l", "line-opacity", low ? 0.35 : ["get", "lo"]);
   set("rain", "raster-opacity", low ? 0.78 : 0.92);
+  set("rainbg", "raster-opacity", low ? 0.78 : 0.92);
   document.body.classList.toggle("zoom-low", low);
 }
 map.on("zoomend", applyZoomDensity);
 map.on("style.load", () => setTimeout(applyZoomDensity, 50));
 function ensureRainLayer() {
   if (!styleReady || !S.grid || map.getLayer("rain")) return;
-  const g = S.grid, b = rainBox || g;
+  const g = S.grid;
+  const before = map.getLayer("burn-f") ? "burn-f" : firstSymbolId();
+  if (!map.getSource("rainbg")) map.addSource("rainbg", { type: "canvas", canvas: bgCanvas, animate: false,
+    coordinates: [[BG_BOUNDS.west, BG_BOUNDS.north], [BG_BOUNDS.east, BG_BOUNDS.north], [BG_BOUNDS.east, BG_BOUNDS.south], [BG_BOUNDS.west, BG_BOUNDS.south]] });
+  if (!map.getLayer("rainbg")) map.addLayer({ id: "rainbg", type: "raster", source: "rainbg", paint: { "raster-opacity": 0.92, "raster-resampling": "linear", "raster-fade-duration": 0 } }, before);
   if (!map.getSource("rain")) map.addSource("rain", { type: "canvas", canvas: rainCanvas, animate: false,
-    coordinates: [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]] });
-  map.addLayer({ id: "rain", type: "raster", source: "rain", paint: { "raster-opacity": 0.92, "raster-resampling": "linear", "raster-fade-duration": 0 } },
-    map.getLayer("burn-f") ? "burn-f" : firstSymbolId());
+    coordinates: [[g.west, g.north], [g.east, g.north], [g.east, g.south], [g.west, g.south]] });
+  map.addLayer({ id: "rain", type: "raster", source: "rain", paint: { "raster-opacity": 0.92, "raster-resampling": "linear", "raster-fade-duration": 0 } }, before);
 }
 function setVis(ids, on) { ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none")); }
 function applyVisibility() {
@@ -1504,6 +1544,8 @@ async function loadManifest() {
       FR.clear(); S.manifestVer = ""; S.products = {}; smoothBuf = null;
       if (map.getLayer("rain")) map.removeLayer("rain");
       if (map.getSource("rain")) map.removeSource("rain");
+      if (map.getLayer("rainbg")) map.removeLayer("rainbg");
+      if (map.getSource("rainbg")) map.removeSource("rainbg");
       if (S.data.burn) { delete S.data.burn._cells; S.data.burn.features.forEach(f => delete f._cells); }
     }
     if (first || reshaped) { setupCanvas(); ensureRainLayer(); }
