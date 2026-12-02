@@ -812,7 +812,7 @@
     const top = $("#sheet-top"); if (!top) return;
     // The player leads the sheet: current conditions first, then the
     // glance and the NWS strip.
-    for (const id of ["#scrub", "#glance", "#nws"]) { const n = $(id); if (n && n.parentNode !== top) top.appendChild(n); }
+    for (const id of ["#scrub", "#glance", "#nws"]) { const n = $(id); if (n) top.appendChild(n); }
   }
   function buildChrome() {
     if (!$("#sheet")) {
