@@ -669,6 +669,7 @@ const map = new maplibregl.Map({
   maxBounds: [[-123.2, 31.9], [-112.8, 36.1]],
   attributionControl: { compact: true }, hash: true,
 });
+window.__socalMap = map; // SoCal Coast surf layer: spot pins
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
 map.addControl({

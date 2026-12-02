@@ -31,7 +31,7 @@
   const PRESETS = {
     rain: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
     flood: { rain: 1, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
-    surf: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
+    surf: { rain: 0, gauges: 0, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
   };
   function applyPreset(mode) {
     const p = PRESETS[mode]; if (!p) return;
@@ -236,7 +236,7 @@
       if (!tideCache) {
         const now = new Date();
         const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
-        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${ymd(now)}&range=48&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
+        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${ymd(now)}&range=156&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
       }
       const now = Date.now();
       for (const p of tideCache) {
@@ -248,8 +248,8 @@
   }
   async function loadSpot(spot) {
     const [marine, wx, gauge, tide] = await Promise.all([
-      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=1&timezone=America%2FLos_Angeles`).catch(() => null),
-      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m,wind_direction_10m&forecast_days=1&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m,wind_direction_10m&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
       pickGauge(spot.lat, spot.lon),
       nextTide(),
     ]);
@@ -280,26 +280,53 @@
     let wind = null;
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
     const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
-    // ---- day timeline: the same scoring run hour by hour over today's
-    // forecast, 5 AM to 8 PM, plus the best 3-hour window. Hourly total
-    // height is the energy sum of swell and wind waves.
-    let timeline = null, bestWin = null;
+    // ---- hourly series, today + 5 days of forecast. Index = hours since
+    // today midnight local. The day timelines and the forecast scrubber
+    // both read from this; hourly total height is the energy sum of
+    // swell and wind waves.
+    let series = null;
     if (marine && marine.hourly && wx && wx.hourly) {
-      timeline = [];
-      for (let h = 5; h <= 20; h++) {
-        const sw = marine.hourly.swell_wave_height[h] != null ? marine.hourly.swell_wave_height[h] * M2FT : null;
-        const ww = marine.hourly.wind_wave_height && marine.hourly.wind_wave_height[h] != null ? marine.hourly.wind_wave_height[h] * M2FT : null;
-        const tot = sw == null ? null : (ww == null ? sw : Math.sqrt(sw * sw + ww * ww));
-        let w = null;
-        if (wx.hourly.wind_speed_10m[h] != null) { const c = windClass(wx.hourly.wind_direction_10m[h], wx.hourly.wind_speed_10m[h]); w = { ...c, mph: wx.hourly.wind_speed_10m[h], dir: wx.hourly.wind_direction_10m[h] }; }
-        const s = scoreSpot(tot, marine.hourly.swell_wave_period[h], w, ww, sw);
-        timeline.push({ h, score: s.score, cls: s.cls });
-      }
-      let bi = 0, ba = -1;
-      for (let i = 0; i + 2 < timeline.length; i++) { const a = (timeline[i].score + timeline[i + 1].score + timeline[i + 2].score) / 3; if (a > ba) { ba = a; bi = i; } }
-      bestWin = { start: timeline[bi].h, end: timeline[bi + 2].h + 1, avg: ba };
+      const n = Math.min(marine.hourly.swell_wave_height.length, wx.hourly.wind_speed_10m.length);
+      series = [];
+      for (let i = 0; i < n; i++) series.push({
+        sw: marine.hourly.swell_wave_height[i] != null ? marine.hourly.swell_wave_height[i] * M2FT : null,
+        per: marine.hourly.swell_wave_period[i],
+        sd: marine.hourly.swell_wave_direction ? marine.hourly.swell_wave_direction[i] : null,
+        ww: marine.hourly.wind_wave_height && marine.hourly.wind_wave_height[i] != null ? marine.hourly.wind_wave_height[i] * M2FT : null,
+        ws: wx.hourly.wind_speed_10m[i], wd: wx.hourly.wind_direction_10m[i],
+      });
     }
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, timeline, bestWin, ...scored };
+    const timeline = dayTimeline({ series }, 0);
+    const bestWin = timeline ? bestWinFor(timeline) : null;
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, ...scored };
+  }
+  function scoreForHour(d, idx) {
+    const s = d.series && d.series[idx];
+    if (!s || s.sw == null) return null;
+    const tot = s.ww == null ? s.sw : Math.sqrt(s.sw * s.sw + s.ww * s.ww);
+    let w = null;
+    if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
+    return { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, per: s.per, sd: s.sd, wind: w };
+  }
+  function dayTimeline(d, dayIdx) {
+    if (!d.series) return null;
+    const tl = [];
+    for (let h = 5; h <= 20; h++) { const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null; tl.push({ h, score: s.score, cls: s.cls }); }
+    return tl;
+  }
+  function bestWinFor(tl) {
+    let bi = 0, ba = -1;
+    for (let i = 0; i + 2 < tl.length; i++) { const a = (tl[i].score + tl[i + 1].score + tl[i + 2].score) / 3; if (a > ba) { ba = a; bi = i; } }
+    return { start: tl[bi].h, end: tl[bi + 2].h + 1, avg: ba };
+  }
+  function tideNextAt(date) {
+    if (!tideCache) return null;
+    const t0 = date.getTime();
+    for (const p of tideCache) {
+      const t = new Date(p.t.replace(" ", "T")).getTime();
+      if (t > t0) return { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: new Date(t) };
+    }
+    return null;
   }
   function tideAt(date) {
     // Cosine interpolation between the day's high/low predictions.
@@ -313,6 +340,65 @@
       }
     }
     return null;
+  }
+  // ---------------- forecast scrubber ----------------
+  // One selection for the whole Surf tab: null is "now" (live, buoy-fed).
+  // Any other value is an hour index into the 6-day series. Dragging or
+  // pressing play re-scores every card for that hour.
+  let selIdx = null, playTimer = null;
+  const nowIdx = () => new Date().getHours();
+  const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
+  function selLabel() {
+    if (selIdx == null) return "Now";
+    const d = selDate();
+    const day = d.toDateString() === new Date().toDateString() ? "Today" : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    return `${day} ${hrLabel(d.getHours())}`;
+  }
+  function syncScrub() {
+    const l = $("#sc-label"); if (l) l.textContent = selLabel();
+    const r = $("#sc-range"); if (r && selIdx != null) r.value = selIdx;
+  }
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    const b = $("#sc-play"); if (b) b.textContent = "▶";
+  }
+  function startPlay() {
+    const b = $("#sc-play"); if (b) b.textContent = "❚❚";
+    if (selIdx == null) { selIdx = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); }
+    playTimer = setInterval(() => {
+      selIdx++;
+      if (selIdx > 143) { selIdx = 143; stopPlay(); }
+      syncScrub(); if (lastAll) paintSpots(lastAll);
+      if (selIdx >= 143) stopPlay();
+    }, 650);
+  }
+  function scrubUI() {
+    const nws = $("#nws"); if (!nws || $("#scrub")) return;
+    const el = document.createElement("div");
+    el.id = "scrub";
+    el.innerHTML = `<button id="sc-play" type="button" aria-label="Play the forecast">▶</button><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><span id="sc-label">Now</span><button id="sc-now" type="button">Now</button>`;
+    nws.parentNode.insertBefore(el, nws.nextSibling);
+    const range = $("#sc-range", el);
+    range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
+    $("#sc-now", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
+    $("#sc-play", el).onclick = () => { playTimer ? stopPlay() : startPlay(); };
+  }
+  // ---------------- spot pins on the map ----------------
+  let pinMarkers = [];
+  function paintPins() {
+    const m = window.__socalMap;
+    if (!m || !window.maplibregl) return;
+    pinMarkers.forEach(mk => mk.remove()); pinMarkers = [];
+    for (const s of allSpots()) {
+      const fav = favs.includes(s.name);
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "pin" + (fav ? " fav" : "");
+      el.title = s.name; el.setAttribute("aria-label", `Show ${s.name}`);
+      el.textContent = fav ? "★" : "";
+      el.onclick = () => setMode("surf");
+      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
+    }
   }
   // ---------------- custom spots ----------------
   // A user's own spot is often not a named break: a beach access, a street
@@ -375,43 +461,75 @@
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
     if (lastAll) paintSpots(lastAll);
   }
-  function renderSpot(d, isNearest) {
-    const swell = d.swellFt == null ? "—" : d.swellFt.toFixed(1);
-    const tideTxt = d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—";
-    const windTxt = d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—";
+  function spotView(d) {
+    // Everything a card shows, for the current selection: live (buoy-fed)
+    // when selIdx is null, the forecast hour otherwise.
+    if (selIdx != null) {
+      const fc = scoreForHour(d, selIdx);
+      if (fc) {
+        const dayIdx = Math.floor(selIdx / 24), hour = selIdx % 24;
+        const tl = dayTimeline(d, dayIdx);
+        const nt = tideNextAt(selDate());
+        return {
+          big: fc.sw, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
+          windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
+          tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft at ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+          verdict: fc.verdict, cls: fc.cls, why: fc.why, source: "Offshore model (forecast)",
+          timeline: tl, bestWin: tl ? bestWinFor(tl) : null, selHour: hour,
+        };
+      }
+    }
+    return {
+      big: d.swellFt, per: d.period,
+      dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
+      windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
+      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+      verdict: d.verdict, cls: d.cls, why: d.why, source: d.source,
+      timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
+    };
+  }
+  function renderSpot(d, isNearest, view) {
+    const swell = view.big == null ? "—" : view.big.toFixed(1);
+    const tideTxt = view.tideTxt;
+    const windTxt = view.windTxt;
     const distTxt = userPos ? `<span>From you <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " · nearest" : ""}</b></span>` : "";
-    let runoff = "";
+    // Water conditions: the rain story, told as what it means for getting
+    // in. Runoff state, the rain behind it, and the water temperature.
+    let water = "";
     if (d.gauge && d.gauge.in) {
       const rs = runoffStatus(d.gauge.in);
       const gname = esc(d.gauge.short || d.gauge.name);
-      if (rs.state === "raining") runoff = `<div class="runoff show">Runoff: still raining near ${gname}, ${rs.g72.toFixed(2)} in this storm. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.</div>`;
+      let line;
+      if (rs.state === "raining") line = `still raining near ${gname}. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.`;
       else if (rs.state === "dirty") {
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
-        runoff = `<div class="runoff show">Runoff: dirty water, clears around ${when} (about ${rs.hoursLeft}h left). ${rs.g72.toFixed(2)} in of rain at ${gname}. Check OC Health beach status before getting in.</div>`;
-      }
+        line = `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). Check OC Health beach status before getting in.`;
+      } else line = `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.25 in runoff threshold.`;
+      const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
+      const temp = nwsCache && nwsCache.temp ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
+      water = `<div class="water"><div class="w-k">Water</div><div class="w-line">Runoff: ${line}</div><div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>${temp}</div>`;
     }
     let dayline = "";
-    if (d.timeline && d.bestWin) {
-      const nowH = new Date().getHours();
-      const cells = d.timeline.map(c => {
-        const inWin = c.h >= d.bestWin.start && c.h < d.bestWin.end;
-        return `<span class="dl-c ${c.cls}${inWin ? " win" : ""}${c.h === nowH ? " now" : ""}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}"></span>`;
+    if (view.timeline && view.bestWin) {
+      const cells = view.timeline.map(c => {
+        const inWin = c.h >= view.bestWin.start && c.h < view.bestWin.end;
+        return `<span class="dl-c ${c.cls}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}"></span>`;
       }).join("");
-      const mid = new Date(); mid.setHours(d.bestWin.start + 1, 0, 0, 0);
+      const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
       const tm = tideAt(mid);
       const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
-      const winWord = d.bestWin.avg >= 45 ? "Best window" : "Least bad window";
-      dayline = `<div class="dayline"><div class="dl-head"><span>Today, hour by hour</span><span class="dl-best">${winWord} ${hrLabel(d.bestWin.start)} to ${hrLabel(d.bestWin.end)}${tideTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
+      const winWord = view.bestWin.avg >= 45 ? "Best window" : "Least bad window";
+      const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : selDate().toLocaleDateString([], { weekday: "short" });
+      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
-    const dirTxt = d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : "");
     return `<div class="spot${fav ? " fav" : ""}">
-      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
-      <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${dirTxt}</small></div>
-      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(d.source || "Offshore model")}</b></span>${distTxt}</div>
-      <div class="why">${d.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
+      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
+      <div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>
+      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(view.source || "Offshore model")}</b></span>${distTxt}</div>
+      <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
-      ${runoff}
+      ${water}
     </div>`;
   }
   function paintSpots(all) {
@@ -419,11 +537,20 @@
     const sorted = [...all].sort((a, b) => (favs.includes(b.spot.name) - favs.includes(a.spot.name)) || (b.score - a.score));
     let nearest = null, nd = 1e9;
     if (userPos) for (const d of all) { const dd = distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon); if (dd < nd) { nd = dd; nearest = d.spot.name; } }
-    box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest)}</div>`).join("");
+    box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
+    paintPins();
     const g = $("#glance");
-    if (g && all.length) {
+    if (g && all.length && selIdx != null) {
+      let fb = null;
+      for (const d of all) { const fc = scoreForHour(d, selIdx); if (fc && (!fb || fc.score > fb.fc.score)) fb = { d, fc }; }
+      if (fb) {
+        const tl = dayTimeline(fb.d, Math.floor(selIdx / 24));
+        const bw2 = tl ? bestWinFor(tl) : null;
+        g.innerHTML = `<div class="glance-card"><div class="g-k">Forecast · ${esc(selLabel())}</div><div class="g-v">Best then: ${esc(fb.d.spot.name)}, ${fb.fc.sw == null ? "—" : fb.fc.sw.toFixed(1)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best window that day: ${esc(fb.d.spot.name)}, ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}.</div>` : ""}</div>`;
+      }
+    } else if (g && all.length) {
       const best = [...all].sort((a, b) => b.score - a.score)[0];
       const near = userPos ? [...all].sort((a, b) => distMi(userPos.lat, userPos.lon, a.spot.lat, a.spot.lon) - distMi(userPos.lat, userPos.lon, b.spot.lat, b.spot.lon))[0] : null;
       const bg = best.gauge && best.gauge.in ? ` Rain 24h near ${esc(best.spot.name)}: ${best.gauge.in["24h"].toFixed(2)} in.` : "";
@@ -434,7 +561,7 @@
   }
   async function loadSurf() {
     const box = $("#spots"); if (!box) return;
-    addSpotUI();
+    addSpotUI(); scrubUI();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     try {
@@ -448,19 +575,21 @@
   }
   setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
 
-  // restore last mode; on the first v1 visit, apply the Rain preset once so
-  // the map opens decluttered instead of with every upstream layer on
-  try {
-    const m = localStorage.getItem("socal-mode");
-    if (m && m !== "rain") setMode(m);
-    else if (!localStorage.getItem("socal-preset-v1")) {
-      applyPreset("rain");
-      localStorage.setItem("socal-preset-v1", "1");
-    }
-  } catch (e) { }
-  // deep link: ?view=surf (or rain / flood) opens that mode, for sharing
+  // Surf-first: the app opens on surf. Old rain links (?view=rain, flood,
+  // or map) land on the map view instead, where the rain layers still
+  // live behind the Layers tab, off the home screen.
+  const surfSec = $("#tab-surf");
+  if (surfSec && "MutationObserver" in window) {
+    const syncSurfOn = () => document.body.classList.toggle("surf-on", surfSec.classList.contains("active"));
+    new MutationObserver(syncSurfOn).observe(surfSec, { attributes: true, attributeFilter: ["class"] });
+    syncSurfOn();
+  }
+  // spot pins once the map exists
+  let pinTries = 0;
+  const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
   try {
     const qv = new URLSearchParams(location.search).get("view");
-    if (qv && PRESETS[qv]) setMode(qv);
-  } catch (e) { }
+    if (qv === "map" || qv === "rain" || qv === "flood") { applyPreset("surf"); showTab("live"); }
+    else setMode("surf");
+  } catch (e) { setMode("surf"); }
 })();

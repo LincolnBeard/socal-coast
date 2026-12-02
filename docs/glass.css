@@ -206,7 +206,7 @@ body.zoom-low .lm .e { font-size: 11px; }
 .dl-c.ok { background: #ffb340; }
 .dl-c.bad { background: #e5534b; }
 .dl-c.win { opacity: 1; }
-.dl-c.now::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
 .dl-hours { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-2); margin-top: 3px; }
 
 /* add your own spot */
@@ -222,3 +222,24 @@ body.zoom-low .lm .e { font-size: 11px; }
 .as-results { display: grid; gap: 6px; }
 .as-results button { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--matte-card); color: var(--text); font-size: 12.5px; cursor: pointer; }
 .spot .del { background: none; border: 0; color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+/* --- surf-first restructure: rain leaves the home screen --- */
+#modes { display: none !important; }
+.tabs button[data-tab="live"], .tabs button[data-tab="forecaster"] { display: none; }
+body.surf-on #lever { opacity: 0; pointer-events: none; }
+
+/* forecast scrubber */
+#scrub { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border-radius: 16px; background: var(--matte-card); border: 1px solid var(--line); }
+#sc-play { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 12px; cursor: pointer; }
+#sc-range { flex: 1; accent-color: var(--accent); min-width: 0; }
+#sc-label { flex: none; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sc-now { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+
+/* water conditions block */
+.water { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.w-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); font-weight: 650; }
+.w-line { font-size: 12px; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
+
+/* spot pins on the map */
+.pin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #338ce9; box-shadow: 0 1px 5px rgba(0,0,0,.45); cursor: pointer; padding: 0; color: #7a5b00; font-size: 9px; line-height: 1; display: grid; place-items: center; }
+.pin.fav { background: #f5c542; }
