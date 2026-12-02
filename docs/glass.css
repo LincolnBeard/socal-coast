@@ -423,5 +423,5 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 #td-fill { fill: rgba(109,179,255,.14); stroke: none; }
 #td-dot { fill: #fff; stroke: #3b9eff; stroke-width: 2; }
 .lv-scale { margin-top: 9px; }
-.lv-grad { height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, rgba(90,165,245,.22), #3894eb 55%, #cfe8ff); }
+.lv-grad { height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, rgba(90,165,245,.35), #3894eb 45%, #8cc8ff 78%, #e8f6ff); }
 .lv-slabels { display: flex; justify-content: space-between; margin-top: 4px; font: 500 10.5px -apple-system, system-ui, sans-serif; opacity: .55; }

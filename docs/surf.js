@@ -652,6 +652,19 @@
     if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
     if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
   }
+  // One color language for size, shared by the lever scale, the map
+  // wash, and every streak: pale at 1 ft, full blue at 4, bright at 6,
+  // near white at 8+. If the scale says it, the map shows it.
+  const SW_STOPS = [[0, [90, 165, 245, 0.14]], [2, [56, 148, 235, 0.42]], [4, [56, 148, 235, 0.72]], [6, [140, 200, 255, 0.88]], [8, [232, 246, 255, 0.95]]];
+  function swellRGBA(h, mul = 1) {
+    h = Math.max(0, h || 0);
+    let a = SW_STOPS[0], b = SW_STOPS[SW_STOPS.length - 1];
+    if (h < 8) for (let i = 0; i + 1 < SW_STOPS.length; i++) if (h >= SW_STOPS[i][0] && h <= SW_STOPS[i + 1][0]) { a = SW_STOPS[i]; b = SW_STOPS[i + 1]; break; }
+    if (h >= 8) { a = b = SW_STOPS[SW_STOPS.length - 1]; }
+    const t = b[0] === a[0] ? 0 : (h - a[0]) / (b[0] - a[0]);
+    const r = Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), g = Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), bl = Math.round(a[1][2] + (b[1][2] - a[1][2]) * t);
+    return `rgba(${r},${g},${bl},${(a[1][3] + (b[1][3] - a[1][3]) * t) * mul})`;
+  }
   function drawFlow() {
     const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
     if (!m || !c || !ctx) return;
@@ -669,6 +682,22 @@
     ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
+    // The wash: the ocean itself tinted by swell height at the selected
+    // hour, redrawn each frame under the streaks (the fade above keeps
+    // it from accumulating). This is what makes size readable at a
+    // glance, and it moves with the scrub like everything else.
+    if (flowSwell && flowGrid) {
+      for (let gy = 0; gy < FLOW_NY; gy++) for (let gx = 0; gx < FLOW_NX; gx++) {
+        const lon = FLOW_BOX.lon0 + (gx + 0.5) * FLOW_BOX.dLon, lat = FLOW_BOX.lat0 + (gy + 0.5) * FLOW_BOX.dLat;
+        if (!isWater(lon, lat)) continue;
+        const f = flowAt(lon, lat, idx);
+        if (!f || f.swH == null) continue;
+        const c0 = m.project([FLOW_BOX.lon0 + gx * FLOW_BOX.dLon, FLOW_BOX.lat0 + (gy + 1) * FLOW_BOX.dLat]);
+        const c1 = m.project([FLOW_BOX.lon0 + (gx + 1) * FLOW_BOX.dLon, FLOW_BOX.lat0 + gy * FLOW_BOX.dLat]);
+        ctx.fillStyle = swellRGBA(f.swH, 0.30);
+        ctx.fillRect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y);
+      }
+    }
     for (const p of flowParts) {
       if (p.kind === "swell" && !flowSwell) continue;
       if (p.kind === "wind" && !flowWind) continue;
@@ -683,7 +712,7 @@
       if (p.kind === "swell") {
         const h = f.swH || 0;
         sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
-        col = `rgba(56,148,235,${0.18 + Math.min(0.42, h * 0.10)})`;
+        col = swellRGBA(h);
         wd = 1.7; len = (56 + Math.min(48, h * 12)) * (W < 700 ? 0.55 : 1);
         ctx.setLineDash([]);
       } else {
