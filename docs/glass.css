@@ -462,3 +462,8 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 .wash-seg { display: flex; gap: 6px; margin: 2px 0 4px; }
 .wash-seg button { flex: 1; padding: 9px 0; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font: 600 0.75rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .wash-seg button.on { background: var(--accent); color: #fff; border-color: transparent; }
+
+/* Tide dot: HTML over the tide SVG so it stays a true circle */
+.td-wrap { position: relative; margin-top: 3px; }
+.td-wrap #td-svg { margin-top: 0; }
+#td-dot { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; transform: translate(-50%, -50%); pointer-events: none; box-sizing: border-box; }

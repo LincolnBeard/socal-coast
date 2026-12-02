@@ -395,11 +395,14 @@
     }
     const when = selIdx == null ? new Date() : selDate();
     const td = tideAt(when);
-    if (!td || !path.dataset.lo) { txt.textContent = ""; dot.setAttribute("cx", -10); return; }
+    if (!td || !path.dataset.lo) { txt.textContent = ""; dot.style.display = "none"; return; }
     const lo = +path.dataset.lo, hi = +path.dataset.hi;
     const idx = selIdx == null ? nowIdx() : selIdx;
-    dot.setAttribute("cx", (idx / 143) * 300);
-    dot.setAttribute("cy", 29 - ((td.ft - lo) / (hi - lo)) * 26);
+    // The dot is an HTML element over the stretched SVG: an SVG circle
+    // under preserveAspectRatio="none" renders as an ellipse.
+    dot.style.display = "";
+    dot.style.left = (idx / 143) * 100 + "%";
+    dot.style.top = ((29 - ((td.ft - lo) / (hi - lo)) * 26) / 32) * 100 + "%";
     if (selIdx == null) {
       let nx = null;
       for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
@@ -439,7 +442,7 @@
       const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
       return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/><circle id="td-dot" r="3.4" cx="-10" cy="-10"/></svg></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><div class="td-wrap"><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/></svg><div id="td-dot"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -787,30 +790,36 @@
       const v = f && (p.kind === "swell" ? f.swV : f.wV);
       if (!v) { Object.assign(p, spawnPart()); continue; }
       const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
-      let sp, col, wd, len;
+      let sp, col, wd, len, under = null, uwd = 0;
       // Two visual languages, deliberately unlike: swell is a solid blue
       // streak (water), wind is a short dashed pale tick (air). Both run
-      // at about half the speed of the first cut.
+      // at about half the speed of the first cut. Both are drawn over a
+      // dark under-stroke: on the bright band fills the bare colors had
+      // no contrast and the directionals all but disappeared.
       if (p.kind === "swell") {
         const h = f.swH || 0;
         sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
         col = swellRGBA(h);
         wd = 1.7; len = (56 + Math.min(48, h * 12)) * (W < 700 ? 0.55 : 1);
+        under = "rgba(6,26,54,0.30)"; uwd = wd + 1.7;
         ctx.setLineDash([]);
       } else {
         const mph = f.wS || 0;
         sp = 0.0008 * (0.35 + mph * 0.075);
-        col = "rgba(240,244,250,0.5)";
-        wd = 1.2; len = 7 + Math.min(4, mph * 0.25);
-        ctx.setLineDash([2.5, 3.5]);
+        col = "rgba(245,248,252,0.92)";
+        wd = 1.3; len = 9 + Math.min(6, mph * 0.3);
+        under = "rgba(8,20,40,0.45)"; uwd = wd + 1.3;
+        ctx.setLineDash([3, 3.6]);
       }
       p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
       const cur = m.project([p.lon, p.lat]);
       const ahead = m.project([p.lon + v.x * 0.012 / cosLat, p.lat + v.y * 0.012]);
       let dx = ahead.x - cur.x, dy = ahead.y - cur.y;
       const dm = Math.hypot(dx, dy) || 1; dx /= dm; dy /= dm;
+      const x1 = cur.x - dx * len, y1 = cur.y - dy * len;
+      if (under) { ctx.strokeStyle = under; ctx.lineWidth = uwd; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke(); }
       ctx.strokeStyle = col; ctx.lineWidth = wd;
-      ctx.beginPath(); ctx.moveTo(cur.x - dx * len, cur.y - dy * len); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke();
       if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart());
     }
     // Wave fronts (prototype layer): crest lines perpendicular to the
