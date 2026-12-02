@@ -142,7 +142,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
   #brand .logo h1 { font-size: 0.875rem; }
   #brand .logo .sub { font-size: 0.65625rem; max-width: 34vw; }
   .hdr-buttons { gap: 3px; }
-  .hdr-buttons button { min-width: 29px; height: 29px; padding: 0 6px; font-size: 0.6875rem; }
+  .hdr-buttons button { min-width: 40px; height: 40px; padding: 0 8px; font-size: 0.6875rem; }
 
   #modes { top: 60px; }
   #modes button { padding: 6px 14px; font-size: 0.78125rem; }
