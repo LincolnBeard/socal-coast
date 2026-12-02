@@ -25,10 +25,12 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ---------------- modes ----------------
+  // drops is deliberately absent from the presets: the raindrops layer is
+  // governed by the rain rule below, not by mode switches.
   const PRESETS = {
-    rain: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
-    flood: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
-    surf: { rain: 1, drops: 0, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
+    rain: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
+    flood: { rain: 1, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
+    surf: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 1 },
   };
   function applyPreset(mode) {
     const p = PRESETS[mode]; if (!p) return;
@@ -56,6 +58,27 @@
   // tapping the Surf tab directly must load the cards too, not only the capsule
   const surfTabBtn = $('.tabs button[data-tab="surf"]');
   if (surfTabBtn) surfTabBtn.addEventListener("click", () => { if (!surfLoaded) { surfLoaded = true; loadSurf(); } });
+
+  // ---------------- raindrops: on by default when it is raining ----------------
+  // The falling-raindrops layer follows the weather, not a fixed default:
+  // on load, if any gauge in the coastal box (Long Beach to San Clemente)
+  // is recording rain, drops start on; dry, they start off. A manual
+  // toggle in Layers always wins for the rest of the session.
+  let dropsTouched = false;
+  const dropsBox = $('[data-layer="drops"]');
+  if (dropsBox) dropsBox.addEventListener("click", () => { dropsTouched = true; });
+  async function autoDrops() {
+    if (dropsTouched || !dropsBox) return;
+    try {
+      if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
+      if (!gaugesCache.length) return;
+      const raining = gaugesCache.some(g => g.lon >= -118.55 && g.lon <= -117.05 && g.lat >= 33.3 && g.lat <= 34.05
+        && (((g.in || {})["1h"] || 0) >= 0.02 || ((g.in || {})["15m"] || 0) > 0));
+      if (dropsBox.checked !== raining) { dropsBox.checked = raining; dropsBox.dispatchEvent(new Event("change", { bubbles: true })); }
+    } catch (e) { }
+  }
+  setTimeout(autoDrops, 2500);
+  setTimeout(autoDrops, 25000);
 
   // ---------------- location ----------------
   // Prompt once per session. With permission: the map centers on the user
