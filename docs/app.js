@@ -1210,6 +1210,9 @@ function popupLsr(f) {
     ${p.remark ? `<div class="desc">${esc(p.remark)}</div>` : ""}`);
 }
 function popupPoint(ll, title, alertIdx = []) {
+  // SoCal Coast surf-first: the rain cell popup is removed. Map taps are a
+  // surf touchpoint now (the surf layer adds its own spot popup).
+  return;
   const lat = ll.lat, lon = ll.lng, c = cellOf(lat, lon), have = c >= 0 && TL.segs.length;
   const now = TL.now;
   const past = [["15m", 15], ["1h", 60], ["3h", 180], ["6h", 360], ["1d", 1440], ["3d", 4320], ["7d", 10080]];

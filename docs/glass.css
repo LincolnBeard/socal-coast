@@ -243,3 +243,26 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 /* spot pins on the map */
 .pin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #338ce9; box-shadow: 0 1px 5px rgba(0,0,0,.45); cursor: pointer; padding: 0; color: #7a5b00; font-size: 9px; line-height: 1; display: grid; place-items: center; }
 .pin.fav { background: #f5c542; }
+
+/* --- deletion pass: TV tour, rain lever, radar header line --- */
+#btn-tv { display: none !important; }
+#lever { display: none !important; }
+#live-text, #live-dot { display: none !important; }
+
+/* tap-to-add popup */
+.maplibregl-popup-content { background: #15171d; border-radius: 14px; }
+.tappop .tp-t { font-weight: 700; font-size: 14px; color: #eef1f6; }
+.tappop .tp-s { font-size: 11.5px; color: #9aa3b2; margin: 2px 0 8px; }
+.tappop .tp-name { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 9px; border: 1px solid #2a2f3a; background: #10131a; color: #eef1f6; margin-bottom: 8px; }
+.tappop .tp-add { width: 100%; padding: 8px; border-radius: 9px; border: 0; background: #338ce9; color: #fff; font-weight: 650; cursor: pointer; }
+
+/* card compass dial */
+.bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dial { width: 46px; height: 46px; flex: none; }
+.dial-r { fill: none; stroke: var(--line); stroke-width: 1; }
+.dial-n { fill: var(--text-2); font-size: 7px; font-weight: 700; text-anchor: middle; }
+.dial-c { fill: var(--text-2); }
+
+/* animated flow layer */
+#flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 12px; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }

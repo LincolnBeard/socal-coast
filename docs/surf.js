@@ -383,6 +383,32 @@
     $("#sc-now", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
     $("#sc-play", el).onclick = () => { playTimer ? stopPlay() : startPlay(); };
   }
+  // ---------------- map tap: the surf touchpoint ----------------
+  // The rain cell popup is gone (popupPoint is a no-op in app.js). A tap
+  // on the map now offers the surf action: make this your spot.
+  let tapPopup = null;
+  function wireMapTap() {
+    const m = window.__socalMap;
+    if (!m || wireMapTap.done) return; wireMapTap.done = true;
+    m.on("click", e => {
+      const t = e.originalEvent && e.originalEvent.target;
+      if (t && t.closest && t.closest(".pin")) return;
+      const { lat, lng } = e.lngLat;
+      if (tapPopup) tapPopup.remove();
+      const wrap = document.createElement("div");
+      wrap.className = "tappop";
+      wrap.innerHTML = `<div class="tp-t">Surf spot here?</div><div class="tp-s">${lat.toFixed(3)}°, ${lng.toFixed(3)}°</div><input class="tp-name" type="text" value="My spot" aria-label="Name for this spot"><button class="tp-add" type="button">Add this spot</button>`;
+      tapPopup = new maplibregl.Popup({ closeButton: true, maxWidth: "240px" }).setLngLat([lng, lat]).setDOMContent(wrap).addTo(m);
+      $(".tp-add", wrap).onclick = () => {
+        const name = ($(".tp-name", wrap).value || "").trim() || "My spot";
+        customSpots = [...customSpots, { name, lat, lon: lng, custom: true }];
+        saveCustom();
+        if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e2) { } }
+        if (tapPopup) { tapPopup.remove(); tapPopup = null; }
+        setMode("surf"); loadSurf();
+      };
+    });
+  }
   // ---------------- spot pins on the map ----------------
   let pinMarkers = [];
   function paintPins() {
@@ -456,6 +482,140 @@
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem("socal-favs") || "[]"); } catch (e) { }
   let lastAll = null;
+  // ---------------- animated flow: swell and wind over the ocean ------
+  // The rain had its raindrops; the surf gets a current. Two particle
+  // sets ride a forecast grid (Open-Meteo, 9 by 6 over the coastal box):
+  // blue swell streaks whose speed, length and brightness grow with the
+  // swell, and faint wind streaks. Both follow the scrubber's hour.
+  const FLOW_BOX = { lon0: -118.62, lon1: -117.22, lat0: 33.12, lat1: 33.88, dLon: 0.16, dLat: 0.14 };
+  const FLOW_NX = 9, FLOW_NY = 6;
+  const COAST = [[-118.45, 33.78], [-118.20, 33.74], [-118.08, 33.70], [-118.02, 33.66], [-117.97, 33.63], [-117.92, 33.60], [-117.87, 33.57], [-117.83, 33.53], [-117.79, 33.50], [-117.74, 33.47], [-117.69, 33.44], [-117.64, 33.41], [-117.59, 33.38], [-117.53, 33.34], [-117.46, 33.30]];
+  function isWater(lon, lat) {
+    let best = 1e12, cross = 0;
+    for (let i = 0; i + 1 < COAST.length; i++) {
+      const ax = COAST[i][0], ay = COAST[i][1], dx = COAST[i + 1][0] - ax, dy = COAST[i + 1][1] - ay;
+      const t = Math.max(0, Math.min(1, ((lon - ax) * dx + (lat - ay) * dy) / (dx * dx + dy * dy)));
+      const px = ax + dx * t, py = ay + dy * t;
+      const d2 = (lon - px) * (lon - px) + (lat - py) * (lat - py);
+      if (d2 < best) { best = d2; cross = dx * (lat - ay) - dy * (lon - ax); }
+    }
+    return cross < 0;
+  }
+  let flowGrid = null;
+  async function fetchFlow() {
+    if (flowGrid) return flowGrid;
+    const lats = [], lons = [];
+    for (let y = 0; y < FLOW_NY; y++) for (let x = 0; x < FLOW_NX; x++) { lats.push((FLOW_BOX.lat0 + y * FLOW_BOX.dLat).toFixed(4)); lons.push((FLOW_BOX.lon0 + x * FLOW_BOX.dLon).toFixed(4)); }
+    const qs = `latitude=${lats.join(",")}&longitude=${lons.join(",")}`;
+    const [mar, wx] = await Promise.all([
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?${qs}&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://api.open-meteo.com/v1/forecast?${qs}&hourly=wind_speed_10m,wind_direction_10m&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
+    ]);
+    if (!mar || !wx) return null;
+    flowGrid = { mar: Array.isArray(mar) ? mar : [mar], wx: Array.isArray(wx) ? wx : [wx] };
+    return flowGrid;
+  }
+  function flowAt(lon, lat, idx) {
+    const g = flowGrid; if (!g) return null;
+    const fx = Math.max(0, Math.min(FLOW_NX - 1.001, (lon - FLOW_BOX.lon0) / FLOW_BOX.dLon));
+    const fy = Math.max(0, Math.min(FLOW_NY - 1.001, (lat - FLOW_BOX.lat0) / FLOW_BOX.dLat));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const corner = (dx, dy) => (y0 + dy) * FLOW_NX + (x0 + dx);
+    const bil = f => {
+      const v00 = f(corner(0, 0)), v10 = f(corner(1, 0)), v01 = f(corner(0, 1)), v11 = f(corner(1, 1));
+      if (v00 == null || v10 == null || v01 == null || v11 == null) return null;
+      return (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty;
+    };
+    const scalar = (src, key, conv) => bil(p => { const r = g[src][p]; const v = r && r.hourly && r.hourly[key] ? r.hourly[key][idx] : null; return v == null ? null : conv(v); });
+    const vec = (src, key) => {
+      const sx = bil(p => { const r = g[src][p]; const v = r && r.hourly && r.hourly[key] ? r.hourly[key][idx] : null; return v == null ? null : Math.sin((v + 180) * Math.PI / 180); });
+      const sy = bil(p => { const r = g[src][p]; const v = r && r.hourly && r.hourly[key] ? r.hourly[key][idx] : null; return v == null ? null : Math.cos((v + 180) * Math.PI / 180); });
+      if (sx == null || sy == null) return null;
+      const m2 = Math.hypot(sx, sy) || 1;
+      return { x: sx / m2, y: sy / m2 };
+    };
+    const swV = vec("mar", "swell_wave_direction"), wV = vec("wx", "wind_direction_10m");
+    if (!swV && !wV) return null;
+    return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
+  }
+  let flowOn = true;
+  try { flowOn = localStorage.getItem("socal-flow") !== "off"; } catch (e) { }
+  let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
+  function spawnPart() {
+    for (let tries = 0; tries < 14; tries++) {
+      const lon = FLOW_BOX.lon0 + Math.random() * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
+      const lat = FLOW_BOX.lat0 + Math.random() * (FLOW_BOX.lat1 - FLOW_BOX.lat0);
+      if (isWater(lon, lat)) return { lon, lat, age: 0, max: 100 + Math.random() * 140 };
+    }
+    return { lon: -117.95, lat: 33.42, age: 0, max: 80 };
+  }
+  function initFlow() {
+    const mapEl = document.getElementById("map");
+    if (!mapEl || !window.__socalMap || flowCanvas) return;
+    flowCanvas = document.createElement("canvas");
+    flowCanvas.id = "flow";
+    mapEl.appendChild(flowCanvas);
+    flowCtx = flowCanvas.getContext("2d");
+    const chip = document.createElement("button");
+    chip.id = "flowbtn"; chip.type = "button";
+    chip.textContent = flowOn ? "Flow on" : "Flow off";
+    chip.setAttribute("aria-label", "Toggle the animated swell and wind flow");
+    chip.onclick = () => { flowOn = !flowOn; try { localStorage.setItem("socal-flow", flowOn ? "on" : "off"); } catch (e) { } chip.textContent = flowOn ? "Flow on" : "Flow off"; if (flowOn) startFlow(); else stopFlow(); };
+    document.body.appendChild(chip);
+    fetchFlow().then(() => { if (flowOn) startFlow(); });
+  }
+  function startFlow() {
+    if (flowRAF || !flowGrid) return;
+    if (!flowParts.length) {
+      flowParts = [];
+      for (let i = 0; i < 150; i++) flowParts.push({ kind: "swell", ...spawnPart() });
+      for (let i = 0; i < 110; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
+    }
+    const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
+    flowRAF = requestAnimationFrame(step);
+  }
+  function stopFlow() {
+    if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
+    if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
+  }
+  function drawFlow() {
+    const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
+    if (!m || !c || !ctx) return;
+    const mapEl = document.getElementById("map");
+    const W = mapEl.clientWidth, H = mapEl.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = "round";
+    const idx = selIdx != null ? selIdx : nowIdx();
+    for (const p of flowParts) {
+      const f = flowAt(p.lon, p.lat, idx);
+      const v = f && (p.kind === "swell" ? f.swV : f.wV);
+      if (!v) { Object.assign(p, spawnPart()); continue; }
+      const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
+      let sp, col, wd, len;
+      if (p.kind === "swell") {
+        const h = f.swH || 0;
+        sp = 0.0011 * (0.45 + Math.min(2.2, h) * 0.5);
+        col = `rgba(96,186,255,${0.22 + Math.min(0.55, h * 0.13)})`;
+        wd = 1.7; len = 9 + Math.min(9, h * 2.4);
+      } else {
+        const mph = f.wS || 0;
+        sp = 0.0016 * (0.35 + mph * 0.075);
+        col = "rgba(235,240,248,0.32)";
+        wd = 1.1; len = 6 + Math.min(5, mph * 0.3);
+      }
+      p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
+      const cur = m.project([p.lon, p.lat]);
+      const ahead = m.project([p.lon + v.x * 0.012 / cosLat, p.lat + v.y * 0.012]);
+      let dx = ahead.x - cur.x, dy = ahead.y - cur.y;
+      const dm = Math.hypot(dx, dy) || 1; dx /= dm; dy /= dm;
+      ctx.strokeStyle = col; ctx.lineWidth = wd;
+      ctx.beginPath(); ctx.moveTo(cur.x - dx * len, cur.y - dy * len); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart());
+    }
+  }
   function toggleFav(name) {
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
@@ -476,6 +636,8 @@
           tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft at ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
           verdict: fc.verdict, cls: fc.cls, why: fc.why, source: "Offshore model (forecast)",
           timeline: tl, bestWin: tl ? bestWinFor(tl) : null, selHour: hour,
+          dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
+          dialW: fc.wind ? { deg: (fc.wind.dir + 180) % 360, mph: fc.wind.mph, label: fc.wind.label } : null,
         };
       }
     }
@@ -486,7 +648,24 @@
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
       verdict: d.verdict, cls: d.cls, why: d.why, source: d.source,
       timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
+      dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : null,
+      dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
     };
+  }
+  function dialSVG(view) {
+    // One glance: where the swell is heading (blue) and where the wind is
+    // blowing (green offshore, red onshore, amber sideshore). Arrows point
+    // the way the water and air actually move; length grows with size.
+    if (!view.dialS && !view.dialW) return "";
+    const arrow = (a, color, maxLen) => {
+      if (!a) return "";
+      const len = Math.max(6, Math.min(maxLen, a.len));
+      return `<g transform="rotate(${a.deg} 23 23)"><line x1="23" y1="23" x2="23" y2="${23 - len}" stroke="${color}" stroke-width="2" stroke-linecap="round"/><path d="M23 ${23 - len - 4} l-3.4 6 h6.8 z" fill="${color}"/></g>`;
+    };
+    const s = view.dialS ? { deg: view.dialS.deg, len: 7 + (view.dialS.ft || 0) * 2.2 } : null;
+    const wcol = !view.dialW ? null : view.dialW.label === "Offshore" ? "#3ddc68" : view.dialW.label === "Onshore" ? "#e5534b" : view.dialW.label === "Sideshore" ? "#ffb340" : "#9aa3b2";
+    const w = view.dialW ? { deg: view.dialW.deg, len: 6 + view.dialW.mph * 0.55 } : null;
+    return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions"><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="9.5" class="dial-n">N</text>${arrow(w, wcol, 15)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
   }
   function renderSpot(d, isNearest, view) {
     const swell = view.big == null ? "—" : view.big.toFixed(1);
@@ -525,7 +704,7 @@
     const fav = favs.includes(d.spot.name);
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
-      <div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>
+      <div class="bigrow"><div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(view.source || "Offshore model")}</b></span>${distTxt}</div>
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
@@ -584,9 +763,9 @@
     new MutationObserver(syncSurfOn).observe(surfSec, { attributes: true, attributeFilter: ["class"] });
     syncSurfOn();
   }
-  // spot pins once the map exists
+  // spot pins and the map tap once the map exists
   let pinTries = 0;
-  const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
+  const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
   try {
     const qv = new URLSearchParams(location.search).get("view");
     if (qv === "map" || qv === "rain" || qv === "flood") { applyPreset("surf"); showTab("live"); }
