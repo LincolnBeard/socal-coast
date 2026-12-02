@@ -680,7 +680,7 @@
       const mob = (document.getElementById("map") || {}).clientWidth < 700;
       flowParts = [];
       for (let i = 0, n = mob ? 110 : 170; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart() });
-      for (let i = 0, n = mob ? 60 : 90; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      for (let i = 0, n = mob ? 85 : 120; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
@@ -807,7 +807,7 @@
         const mph = f.wS || 0;
         sp = 0.0008 * (0.35 + mph * 0.075);
         col = "rgba(245,248,252,0.92)";
-        wd = 1.3; len = 9 + Math.min(6, mph * 0.3);
+        wd = 1.3; len = 11 + Math.min(6, mph * 0.3);
         under = "rgba(8,20,40,0.45)"; uwd = wd + 1.3;
         ctx.setLineDash([3, 3.6]);
       }
