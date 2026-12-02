@@ -225,7 +225,7 @@ body.zoom-low .lm .e { font-size: 11px; }
 
 /* --- surf-first restructure: rain leaves the home screen --- */
 #modes { display: none !important; }
-.tabs button[data-tab="live"], .tabs button[data-tab="forecaster"] { display: none; }
+.tabs button[data-tab="live"], .tabs button[data-tab="forecast"] { display: none; }
 body.surf-on #lever { opacity: 0; pointer-events: none; }
 
 /* forecast scrubber */
