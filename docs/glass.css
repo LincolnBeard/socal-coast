@@ -245,7 +245,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .pin.fav { background: #f5c542; }
 
 /* --- deletion pass: TV tour, rain lever, radar header line --- */
-#btn-tv { display: none !important; }
+#btn-tv, #btn-units { display: none !important; }
 #lever { display: none !important; }
 #live-text, #live-dot { display: none !important; }
 
