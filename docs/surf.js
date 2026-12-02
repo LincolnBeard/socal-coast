@@ -2,10 +2,15 @@
    Standalone layer on top of the upstream LA Rain frontend. It talks to the
    layer checkboxes and panel tabs through the DOM, so upstream app.js stays
    untouched. Data: Open-Meteo Marine + Forecast (no key, CORS open), NOAA
-   tides (station 9410580, Newport), and the LA Rain API gauges for runoff. */
+   tides (station 9410580, Newport), the NWS Surf Zone Forecast for Orange
+   County, and rain gauges for our runoff engine (72 hour clock, see
+   runoffStatus). When window.SOCAL_API points at our own data server
+   (server/coast_server.py), measured NDBC buoy swell replaces the model
+   swell and each card labels its source. */
 (() => {
   "use strict";
   const API = (window.LARAIN_API || "https://api.larain.info").replace(/\/$/, "");
+  const SOCAL_API = (window.SOCAL_API || "").replace(/\/$/, "");
   const M2FT = 3.28084;
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
@@ -91,13 +96,16 @@
     if (dir >= 190 && dir <= 320) return { label: "Onshore", good: mph > 14 ? -2 : -1 };
     return { label: "Cross-shore", good: 0 };
   }
-  function scoreSpot(swellFt, period, wind) {
+  function scoreSpot(sizeFt, period, wind, windwaveFt, swellFt) {
+    // Size is scored on total height (swell plus wind waves, what a surfer
+    // actually meets), not the swell component alone.
     let score = 100; const why = [];
-    if (swellFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
-    if (swellFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
-    else if (swellFt <= 3) why.push("Swell is in the 1 to 3 ft sweet spot.");
-    else if (swellFt <= 4.5) { score -= 30; why.push("Swell over 3 ft and building."); }
+    if (sizeFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
+    if (sizeFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
+    else if (sizeFt <= 3) why.push("Swell is in the 1 to 3 ft sweet spot.");
+    else if (sizeFt <= 4.5) { score -= 30; why.push("Swell over 3 ft and building."); }
     else { score -= 65; why.push("Swell over 4.5 ft offshore, serious size."); }
+    if (windwaveFt != null && windwaveFt >= 3 && swellFt != null && windwaveFt > swellFt) why.push(`Wind waves ${windwaveFt.toFixed(0)} ft stacked on the swell, mixed up and rough.`);
     if (period != null) {
       if (period >= 11) why.push(`Clean ${Math.round(period)}s period.`);
       else if (period < 7) { score -= 18; why.push(`Short ${Math.round(period)}s period, choppy and weak.`); }
@@ -113,12 +121,89 @@
     return { score, verdict: "Skip it", cls: "bad", why };
   }
   let gaugesCache = null;
-  async function nearestGauge(lat, lon) {
+  const pres = (g, k) => (g && typeof g[k] === "number" ? g[k] : null);
+  function stormTotal(g) {
+    // Some networks omit the 72h window (null); cumulative totals must be
+    // non-decreasing, so the max of the published 24h/48h/72h values is the
+    // honest storm total. The 7d window is not used (a feed publishes
+    // garbage there).
+    const vs = ["24h", "48h", "72h"].map(k => pres(g, k)).filter(v => v != null);
+    return vs.length ? Math.max(...vs) : 0;
+  }
+  async function pickGauge(lat, lon) {
+    // Of the three nearest gauges, the wettest reports for the spot.
+    // Strictly-nearest is fragile in this feed: the closest gauge to
+    // Newport reads all zeros (a water-level station), and several
+    // networks omit windows. Wettest-of-near is robust, and conservative
+    // is the right bias for a runoff call.
     try {
       if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
-      let best = null, bd = 1e9;
-      for (const g of gaugesCache) { const d = (g.lat - lat) ** 2 + (g.lon - lon) ** 2; if (d < bd) { bd = d; best = g; } }
-      return best;
+      const near = gaugesCache
+        .map(g => ({ g, d: (g.lat - lat) ** 2 + (g.lon - lon) ** 2 }))
+        .sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.g);
+      if (!near.length) return null;
+      return near.reduce((a, b) => (stormTotal(b.in || {}) > stormTotal(a.in || {}) ? b : a));
+    } catch (e) { return null; }
+  }
+  // ---------------- runoff engine (ours) ----------------
+  // Standard guidance: avoid ocean contact for 72 hours after rain. A spot
+  // is dirty when its gauge recorded >= 0.25 in across the storm. The feed
+  // gives cumulative window totals, not an hourly series, so the engine
+  // bounds the rain end: the longest window already dry (<= 0.01 in) is
+  // how long ago the rain ended at the latest, and the clock runs 72h
+  // from there. It clears late, never early, on purpose. Same model as
+  // server/coast_server.py.
+  const RUNOFF_WINDOWS = [[1, "1h"], [3, "3h"], [6, "6h"], [12, "12h"], [24, "24h"], [48, "48h"], [72, "72h"]];
+  function runoffStatus(g) {
+    if (!g) return { state: "unknown" };
+    const g72 = stormTotal(g);
+    if (g72 < 0.25) return { state: "clean", g72 };
+    if ((pres(g, "1h") || 0) >= 0.02) return { state: "raining", g72 };
+    let dry = null;
+    for (const [h, k] of RUNOFF_WINDOWS) { const v = pres(g, k); if (v != null && v <= 0.01) dry = h; }
+    const left = 72 - (dry || 0);
+    return { state: "dirty", g72, hoursLeft: left, clears: new Date(Date.now() + left * 3600000) };
+  }
+  // ---------------- NWS surf zone forecast ----------------
+  let nwsCache = null;
+  async function loadNWS() {
+    if (nwsCache) return nwsCache;
+    try {
+      const lst = await getJSON("https://api.weather.gov/products/types/SRF/locations/SGX");
+      const id = lst["@graph"][0].id;
+      const prod = await getJSON("https://api.weather.gov/products/" + id);
+      const m = (prod.productText || "").match(/Orange County Coastal Areas-([\s\S]*?)(?=\nCAZ\d|\$\$)/);
+      if (!m) return null;
+      const z = m[1];
+      const pick = re => { const mm = z.match(re); return mm ? mm[1].replace(/\s+/g, " ").trim() : null; };
+      nwsCache = {
+        rip: pick(/Rip Current Risk\*?\.*\s*(Low|Moderate|High)/i),
+        surf: pick(/Surf Height\.*\s*([0-9]+(?:\s*to\s*[0-9]+)?\s*feet)/i),
+        temp: pick(/Water Temperature\.*\s*([0-9]+(?:\s*to\s*[0-9]+)?\s*degrees)/i),
+        adv: pick(/\.\.\.([A-Z][A-Z ]+?ADVISORY[^.]*)\.\.\./),
+      };
+      return nwsCache;
+    } catch (e) { return null; }
+  }
+  function paintNWS(n) {
+    const el = $("#nws"); if (!el) return;
+    if (!n || (!n.rip && !n.surf)) { el.innerHTML = ""; return; }
+    const bits = [];
+    if (n.rip) bits.push(`Rip current risk <b>${esc(n.rip)}</b>`);
+    if (n.surf) bits.push(`Surf <b>${esc(n.surf)}</b>`);
+    if (n.temp) bits.push(`Water <b>${esc(n.temp)}</b>`);
+    const adv = n.adv ? `<div class="g-s">${esc(n.adv.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()))}</div>` : "";
+    el.innerHTML = `<div class="glance-card nws"><div class="g-k">NWS · Orange County coast</div><div class="g-v" style="font-size:13.5px">${bits.join(" · ")}</div>${adv}</div>`;
+  }
+  // ---------------- our data server (buoys), when configured ----------------
+  let serverSpots = null, serverTried = false;
+  async function loadServerSpots() {
+    if (!SOCAL_API) return null;
+    try {
+      const d = await getJSON(SOCAL_API + "/api/spots");
+      const map = {};
+      (d.spots || []).forEach(s => { map[s.name] = s; });
+      return map;
     } catch (e) { return null; }
   }
   let tideCache = null;
@@ -139,25 +224,39 @@
   }
   async function loadSpot(spot) {
     const [marine, wx, gauge, tide] = await Promise.all([
-      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=1&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=1&timezone=America%2FLos_Angeles`).catch(() => null),
       getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&current=wind_speed_10m,wind_direction_10m&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
-      nearestGauge(spot.lat, spot.lon),
+      pickGauge(spot.lat, spot.lon),
       nextTide(),
     ]);
-    let swellFt = null, period = null, swellDir = null;
+    let swellFt = null, period = null, swellDir = null, sizeFt = null, windwaveFt = null, source = "Offshore model";
     if (marine && marine.hourly) {
       const h = new Date().getHours();
       const i = Math.min(h, marine.hourly.swell_wave_height.length - 1);
       if (marine.hourly.swell_wave_height[i] != null) swellFt = marine.hourly.swell_wave_height[i] * M2FT;
       period = marine.hourly.swell_wave_period[i];
       swellDir = marine.hourly.swell_wave_direction[i];
-    } else if (marine && marine.current) {
-      swellFt = marine.current.wave_height * M2FT; period = marine.current.wave_period; swellDir = marine.current.wave_direction;
+      if (marine.hourly.wind_wave_height && marine.hourly.wind_wave_height[i] != null) windwaveFt = marine.hourly.wind_wave_height[i] * M2FT;
+    }
+    if (marine && marine.current && marine.current.wave_height != null) sizeFt = marine.current.wave_height * M2FT;
+    if (sizeFt == null) sizeFt = swellFt;
+    // Our server, when configured, replaces model swell with the measured
+    // buoy reading and labels it. The card always says where its number
+    // came from.
+    const srv = serverSpots && serverSpots[spot.name];
+    if (srv && srv.buoy && srv.buoy.swell_ft != null) {
+      swellFt = srv.buoy.swell_ft;
+      period = srv.buoy.swell_period;
+      swellDir = null;
+      sizeFt = srv.buoy.wvht_ft != null ? srv.buoy.wvht_ft : swellFt;
+      windwaveFt = srv.buoy.windwave_ft;
+      source = `Buoy ${srv.buoy.station} (NDBC)`;
+      var swellDirLabel = srv.buoy.swell_dir || null;
     }
     let wind = null;
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
-    const scored = scoreSpot(swellFt, period, wind);
-    return { spot, swellFt, period, swellDir, wind, tide, gauge, ...scored };
+    const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, ...scored };
   }
   // favorites, stored on this device only
   let favs = [];
@@ -175,14 +274,20 @@
     const distTxt = userPos ? `<span>From you <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " · nearest" : ""}</b></span>` : "";
     let runoff = "";
     if (d.gauge && d.gauge.in) {
-      const g72 = d.gauge.in["72h"] || 0, g24 = d.gauge.in["24h"] || 0;
-      if (g72 >= 0.25) runoff = `<div class="runoff show">Runoff watch: ${g72.toFixed(2)} in of rain in 72h at the nearest gauge (${esc(d.gauge.short || d.gauge.name)}), ${g24.toFixed(2)} in in 24h. Ocean water contact is typically avoided for 72 hours after rain. Check OC Health beach status before getting in.</div>`;
+      const rs = runoffStatus(d.gauge.in);
+      const gname = esc(d.gauge.short || d.gauge.name);
+      if (rs.state === "raining") runoff = `<div class="runoff show">Runoff: still raining near ${gname}, ${rs.g72.toFixed(2)} in this storm. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.</div>`;
+      else if (rs.state === "dirty") {
+        const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
+        runoff = `<div class="runoff show">Runoff: dirty water, clears around ${when} (about ${rs.hoursLeft}h left). ${rs.g72.toFixed(2)} in of rain at ${gname}. Check OC Health beach status before getting in.</div>`;
+      }
     }
     const fav = favs.includes(d.spot.name);
+    const dirTxt = d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : "");
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${d.cls}">${esc(d.verdict)}</span></span></div>
-      <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${d.swellDir != null ? ` ${compass(d.swellDir)}` : ""}</small></div>
-      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span>${distTxt}</div>
+      <div class="big">${swell} ft <small>swell${d.period ? ` @ ${Math.round(d.period)}s` : ""}${dirTxt}</small></div>
+      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(d.source || "Offshore model")}</b></span>${distTxt}</div>
       <div class="why">${d.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${runoff}
     </div>`;
@@ -204,6 +309,8 @@
   }
   async function loadSurf() {
     const box = $("#spots"); if (!box) return;
+    loadNWS().then(paintNWS);
+    if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     try {
       const all = await Promise.all(SPOTS.map(loadSpot));
       lastAll = all;
@@ -213,7 +320,7 @@
       surfLoaded = false;
     }
   }
-  setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if ($("#tab-surf") && $("#tab-surf").classList.contains("active")) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
 
   // restore last mode; on the first v1 visit, apply the Rain preset once so
   // the map opens decluttered instead of with every upstream layer on

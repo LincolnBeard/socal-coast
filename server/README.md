@@ -1,0 +1,54 @@
+# SoCal Coast data server
+
+Our own data layer, written from scratch (Python stdlib only, no
+dependencies). It turns public coastal data into per-spot surf decisions
+for the five spots the frontend ranks.
+
+## What it serves
+
+`GET /api/spots` returns one JSON document:
+
+- `nws`: the National Weather Service Surf Zone Forecast summary for
+  Orange County Coastal Areas (rip current risk, surf height, water
+  temperature, advisories), parsed from SRFSGX.
+- `spots[]`: for each spot, the measured buoy swell (NOAA NDBC, split
+  from wind waves), spot wind, next Newport tide, the nearest rain
+  gauge, the runoff status from our runoff engine, and a score with a
+  plain verdict (Good to go / Pick your window / Skip it).
+- `basin_buoy`: NDBC 46086, San Clemente Basin, as regional context.
+
+`GET /api/health` returns `{"ok": true}`.
+
+Responses are cached for 10 minutes. If an upstream source fails, the
+last good response is served stale instead of an error.
+
+## The runoff engine
+
+Standard guidance is to avoid ocean contact for 72 hours after rain.
+A spot is dirty when its nearest gauge recorded 0.25 in or more in
+72 hours. The gauge feed publishes cumulative window totals (1h to 7d),
+not an hourly series, so the engine bounds the rain end time: the
+longest window that is already dry (0.01 in or less) is how long ago
+the rain ended at the latest, and the 72 hour clock runs from there.
+It clears late, never early, on purpose.
+
+## Sources
+
+All public, no keys: NOAA NDBC buoys 46222 / 46224 / 46086, NOAA tides
+station 9410580, Open-Meteo forecast wind, NWS api.weather.gov.
+
+Transitional: rain gauges are currently read through the LA Rain
+aggregation of the LA County and regional ALERT networks. Reading those
+public networks directly is the next step; the constant is marked in
+`coast_server.py`.
+
+## Run it
+
+```
+PORT=8791 python3 coast_server.py
+```
+
+Any host that runs Python 3 works (a small VPS, Render, Fly.io,
+Railway). Once it is deployed, set `window.SOCAL_API` to its base URL
+in the frontend config and the Surf tab will prefer buoy data from
+this server, labeled by source on each card.

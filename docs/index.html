@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="glass.css?v=9">
+<link rel="stylesheet" href="glass.css?v=10">
 </head>
 <body>
 <div id="map"></div>
@@ -79,8 +79,9 @@
   <section id="tab-surf" class="tab">
     <h3>Surf spots, ranked by conditions</h3>
     <div id="glance"></div>
+    <div id="nws"></div>
     <div id="spots"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-    <p class="surf-note">Swell is the offshore model swell (Open-Meteo Marine), not a breaking face height. Wind and tides are live. Rain runoff uses the nearest LA County / regional rain gauge to each spot. Always check conditions in person and follow lifeguard and OC Health guidance.</p>
+    <p class="surf-note">Swell is the offshore swell (Open-Meteo Marine model, or the NDBC buoy reading when our data server is connected), not a breaking face height. Each card labels its source. Scores use total wave height, swell plus wind waves. Runoff status and the countdown come from our own model: the wettest of the three nearest rain gauges, and a 72 hour clock from when the rain ended. Always check conditions in person and follow lifeguard and OC Health guidance.</p>
   </section>
 
   <section id="tab-layers" class="tab">
@@ -125,6 +126,7 @@
     <p class="muted">Everything here is public data, refreshed automatically. Rain fields come from NOAA's Multi-Radar Multi-Sensor system (2-minute rain rate; radar-only accumulations). Gauges are ground truth.</p>
     <table id="status" class="tbl"></table>
     <p class="muted small">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors · tiles <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a>. Rain: NOAA MRMS. Gauges & flow: LA County Public Works; regional gauges (Ventura, San Bernardino, Santa Barbara…) via Ventura County Watershed Protection (provisional). Rivers: NOAA NWPS, USGS. Alerts & forecast: National Weather Service. Storm reports & airports: Iowa Environmental Mesonet. Roads: CHP. Power outages: Cal OES statewide outage feed (from utility outage maps; LADWP not included). Burn scars: NIFC WFIGS. Flood zones: FEMA NFHL. Radar: RainViewer. Not for life-safety decisions — follow official warnings.</p>
+    <p class="muted small">Surf tab adds: swell from NOAA NDBC buoys 46222 / 46224 via our own data server (model swell from Open-Meteo Marine otherwise), the NWS Surf Zone Forecast for Orange County, NOAA tides (Newport 9410580), and our runoff countdown model (72 hours from rain end, from the wettest of the three nearest gauges).</p>
     <p class="muted small">SoCal Coast is a fork of LA Rain, open source (BSD-2): <a href="https://github.com/LincolnBeard/socal-coast" target="_blank" rel="noopener">github.com/LincolnBeard/socal-coast</a> · Upstream: <a href="https://github.com/pachterlab/larain" target="_blank" rel="noopener">github.com/pachterlab/larain</a> · Shaka hand in the icon adapted from Twemoji (CC-BY 4.0).</p>
   </section>
 </aside>
@@ -160,6 +162,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js?v=9"></script>
-<script src="surf.js?v=9"></script>
+<script src="surf.js?v=10"></script>
 </body>
 </html>

@@ -175,3 +175,7 @@ body.zoom-low .lm .e { font-size: 11px; }
   .tabs { margin: 8px 8px 0; }
   .tab { padding: 8px 12px 20px; }
 }
+
+/* NWS surf zone strip (v2.0) */
+#nws .glance-card { margin-top: 8px; }
+#nws .glance-card .g-v b { font-weight: 700; }

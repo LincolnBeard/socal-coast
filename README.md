@@ -24,11 +24,21 @@ Not for life-safety decisions. Always follow official NWS warnings.
 - Surf mode: ranked spot cards for Blackies / Newport Pier, Newport low 30s, Huntington Pier, Crystal Cove and San Clemente Pier. Each card shows offshore swell (Open-Meteo Marine), live wind, next tide (NOAA, Newport station), and a conditions call per spot.
 - Rain to surf link, first version: when the nearest rain gauge to a spot shows 0.25 in or more in 72 hours, the card carries a runoff watch with the gauge totals and the standard 72 hour ocean advisory note.
 
+## Phase 1: our own brain (in progress)
+
+Done:
+
+- **Runoff engine** (`docs/surf.js`, mirrored in `server/coast_server.py`): per-spot water status with a countdown. Dirty when the wettest of the three nearest gauges recorded 0.25 in or more; the 72 hour clock runs from the rain end, bounded by the gauge window totals. Clears late, never early, on purpose.
+- **NWS Surf Zone Forecast** in the Surf tab: rip current risk, surf height, water temperature, advisories for Orange County, parsed live from SRFSGX.
+- **Honest scoring**: spot scores now use total wave height (swell plus wind waves), and every card labels its swell source.
+- **Our data server** (`server/`): from-scratch aggregator for NDBC buoy swell (46222 / 46224 / 46086), tides, wind, gauges, and the runoff engine. Tested locally; deployment is the remaining step. When it is live, set `window.SOCAL_API` in `docs/config.js` and buoy readings replace model swell on the cards.
+
 ## Roadmap
 
-1. CDIP (Scripps) wave data and NWS Surf Zone Forecast (surf height, rip current risk) in Surf mode
-2. Runoff clock per spot: hours remaining in the 72 hour window, plus OC Health beach status
-3. Own data server: `server.py` on a US host, replacing the temporary use of the upstream API in `docs/config.js`
+1. Deploy `server/coast_server.py` on a US host; point the frontend at it
+2. CDIP (Scripps) wave data alongside NDBC
+3. OC Health beach status in the runoff line
+4. Own rain data path, replacing the temporary use of the upstream API in `docs/config.js`
 
 ## Run locally
 
