@@ -346,6 +346,10 @@
   // Any other value is an hour index into the 6-day series. Dragging or
   // pressing play re-scores every card for that hour.
   let selIdx = null, playTimer = null;
+  // HIG: respect Reduce Motion. Auto-playing animation (the forecast
+  // play, the chip rotation, the flow loop) stands down when it is on;
+  // manual scrubbing and a single static field frame remain.
+  const REDUCED = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
   const nowIdx = () => new Date().getHours();
   const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
   function selLabel() {
@@ -409,6 +413,11 @@
     const b = $("#sc-play"); if (b) b.textContent = "▶";
   }
   function startPlay() {
+    if (REDUCED) { // one step per press instead of auto-play
+      selIdx = selIdx == null ? nowIdx() + 1 : Math.min(143, selIdx + 1);
+      syncScrub(); if (lastAll) paintSpots(lastAll);
+      return;
+    }
     const b = $("#sc-play"); if (b) b.textContent = "❚❚";
     if (selIdx == null) { selIdx = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); }
     playTimer = setInterval(() => {
@@ -487,7 +496,7 @@
       const el = document.createElement("button");
       el.type = "button";
       el.className = "pin" + (fav ? " fav" : "") + (sc ? " " + sc.cls : "");
-      el.title = s.name; el.setAttribute("aria-label", `Show ${s.name}`);
+      el.title = s.name; el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
       el.textContent = fav ? "★" : "";
       el.onclick = () => openSpotSheet(s.name);
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
@@ -653,6 +662,15 @@
   }
   function startFlow() {
     if (flowRAF || !flowGrid || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (REDUCED) { // one static frame of the field, no loop
+      if (!flowParts.length) {
+        const mob = (document.getElementById("map") || {}).clientWidth < 700;
+        for (let i = 0, n = mob ? 110 : 170; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart() });
+        for (let i = 0, n = mob ? 60 : 90; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      }
+      setTimeout(() => { try { drawFlow(); } catch (e) { } }, 350);
+      return;
+    }
     if (!flowParts.length) {
       const mob = (document.getElementById("map") || {}).clientWidth < 700;
       flowParts = [];
@@ -970,7 +988,7 @@
     const hdr = $(".hdr-buttons");
     if (hdr && !$("#btn-search")) {
       const b = document.createElement("button");
-      b.id = "btn-search"; b.type = "button"; b.title = "Find a spot";
+      b.id = "btn-search"; b.type = "button"; b.title = "Find a spot"; b.setAttribute("aria-label", "Find a spot");
       b.setAttribute("aria-label", "Find a spot");
       b.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
       b.onclick = () => openSearch();
@@ -1003,7 +1021,7 @@
     chip.hidden = false;
     chip.onclick = () => { const c = chipSpots[chipIdx % chipSpots.length]; if (c) openSpotSheet(c.name); };
     if (chipTimer) clearInterval(chipTimer);
-    if (chipSpots.length > 1) chipTimer = setInterval(() => {
+    if (chipSpots.length > 1 && !REDUCED) chipTimer = setInterval(() => {
       chip.classList.add("fade");
       setTimeout(() => { chipIdx = (chipIdx + 1) % chipSpots.length; chip.textContent = chipText(); chip.classList.remove("fade"); }, 360);
     }, 4200);
