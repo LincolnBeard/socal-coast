@@ -626,6 +626,7 @@
   } catch (e) { }
   function syncFlow() { if ((flowSwell || flowWind) && flowGrid) startFlow(); else if (!flowSwell && !flowWind) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
+  let washCanvas = null, washFor = -1;
   function spawnPart() {
     for (let tries = 0; tries < 14; tries++) {
       const lon = FLOW_BOX.lon0 + Math.random() * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
@@ -693,20 +694,33 @@
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
     // The wash: the ocean itself tinted by swell height at the selected
-    // hour, redrawn each frame under the streaks (the fade above keeps
-    // it from accumulating). This is what makes size readable at a
-    // glance, and it moves with the scrub like everything else.
+    // hour. It is rendered once per hour into a small offscreen canvas
+    // in lon/lat space (land left transparent), then blitted scaled
+    // with smoothing, so the field reads continuous like a model layer
+    // instead of a grid of blocks. Redrawn each frame under the
+    // streaks; the fade above keeps it from accumulating.
     if (flowSwell && flowGrid) {
-      for (let gy = 0; gy < FLOW_NY; gy++) for (let gx = 0; gx < FLOW_NX; gx++) {
-        const lon = FLOW_BOX.lon0 + (gx + 0.5) * FLOW_BOX.dLon, lat = FLOW_BOX.lat0 + (gy + 0.5) * FLOW_BOX.dLat;
-        if (!isWater(lon, lat)) continue;
-        const f = flowAt(lon, lat, idx);
-        if (!f || f.swH == null) continue;
-        const c0 = m.project([FLOW_BOX.lon0 + gx * FLOW_BOX.dLon, FLOW_BOX.lat0 + (gy + 1) * FLOW_BOX.dLat]);
-        const c1 = m.project([FLOW_BOX.lon0 + (gx + 1) * FLOW_BOX.dLon, FLOW_BOX.lat0 + gy * FLOW_BOX.dLat]);
-        ctx.fillStyle = swellRGBA(f.swH, 0.30);
-        ctx.fillRect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y);
+      if (!washCanvas) { washCanvas = document.createElement("canvas"); washCanvas.width = 120; washCanvas.height = 76; }
+      if (washFor !== idx) {
+        washFor = idx;
+        const wc = washCanvas.getContext("2d");
+        wc.clearRect(0, 0, washCanvas.width, washCanvas.height);
+        for (let py = 0; py < washCanvas.height; py++) for (let px = 0; px < washCanvas.width; px++) {
+          const lon = FLOW_BOX.lon0 + ((px + 0.5) / washCanvas.width) * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
+          const lat = FLOW_BOX.lat1 - ((py + 0.5) / washCanvas.height) * (FLOW_BOX.lat1 - FLOW_BOX.lat0);
+          if (!isWater(lon, lat)) continue;
+          const f = flowAt(lon, lat, idx);
+          if (!f || f.swH == null) continue;
+          wc.fillStyle = swellRGBA(f.swH, 0.85);
+          wc.fillRect(px, py, 1, 1);
+        }
       }
+      const tl = m.project([FLOW_BOX.lon0, FLOW_BOX.lat1]), br = m.project([FLOW_BOX.lon1, FLOW_BOX.lat0]);
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(washCanvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      ctx.restore();
     }
     for (const p of flowParts) {
       if (p.kind === "swell" && !flowSwell) continue;
