@@ -367,6 +367,42 @@
     if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
     const s = $("#sc-sub");
     if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
+    renderTide();
+  }
+  // Tide lives in the lever: a curve across the same five days the
+  // slider spans, a dot at the selected hour, and a plain readout.
+  let tidePathFor = null;
+  function renderTide() {
+    const txt = $("#td-text"), path = $("#td-path"), fill = $("#td-fill"), dot = $("#td-dot");
+    if (!txt || !tideCache || tideCache.length < 2) return;
+    const base = new Date(); base.setHours(0, 0, 0, 0);
+    if (tidePathFor !== tideCache) {
+      tidePathFor = tideCache;
+      const pts = [];
+      for (let i = 0; i <= 48; i++) { const td = tideAt(new Date(base.getTime() + (i * 3) * 3600000)); if (td) pts.push({ i, ft: td.ft }); }
+      if (pts.length > 2) {
+        const lo = Math.min(...pts.map(p => p.ft)) - 0.3, hi = Math.max(...pts.map(p => p.ft)) + 0.3;
+        const X = i => (i / 48) * 300, Y = ft => 29 - ((ft - lo) / (hi - lo)) * 26;
+        const d = pts.map((p, k) => `${k ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.ft).toFixed(1)}`).join(" ");
+        path.setAttribute("d", d);
+        fill.setAttribute("d", d + ` L${X(pts[pts.length - 1].i).toFixed(1)},32 L${X(pts[0].i).toFixed(1)},32 Z`);
+        path.dataset.lo = lo; path.dataset.hi = hi;
+      }
+    }
+    const when = selIdx == null ? new Date() : selDate();
+    const td = tideAt(when);
+    if (!td || !path.dataset.lo) { txt.textContent = ""; dot.setAttribute("cx", -10); return; }
+    const lo = +path.dataset.lo, hi = +path.dataset.hi;
+    const idx = selIdx == null ? nowIdx() : selIdx;
+    dot.setAttribute("cx", (idx / 143) * 300);
+    dot.setAttribute("cy", 29 - ((td.ft - lo) / (hi - lo)) * 26);
+    if (selIdx == null) {
+      let nx = null;
+      for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
+      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.ft.toFixed(1)} ft at ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
+    } else {
+      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}`;
+    }
   }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
@@ -394,7 +430,7 @@
       const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
       return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/><circle id="td-dot" r="3.4" cx="-10" cy="-10"/></svg></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>1 ft</span><span>2 ft</span><span>4 ft</span><span>6 ft</span><span>8+ ft</span></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -772,7 +808,7 @@
       recNames = new Set(byScore.filter((d, i) => i === 0 || d.score >= 60).map(d => d.spot.name));
       scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
     }
-    updateChip(all); renderSheet();
+    updateChip(all); renderSheet(); renderTide();
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
