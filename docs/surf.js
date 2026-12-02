@@ -381,6 +381,9 @@
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
     $("#sc-now", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
+    // on mobile the Now button is hidden to save width; the label itself
+    // becomes the way back to live
+    $("#sc-label", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
     $("#sc-play", el).onclick = () => { playTimer ? stopPlay() : startPlay(); };
   }
   // ---------------- map tap: the surf touchpoint ----------------
@@ -573,9 +576,10 @@
   function startFlow() {
     if (flowRAF || !flowGrid || (!flowSwell && !flowWind)) return;
     if (!flowParts.length) {
+      const mob = (document.getElementById("map") || {}).clientWidth < 700;
       flowParts = [];
-      for (let i = 0; i < 170; i++) flowParts.push({ kind: "swell", ...spawnPart() });
-      for (let i = 0; i < 90; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      for (let i = 0, n = mob ? 110 : 170; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart() });
+      for (let i = 0, n = mob ? 60 : 90; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
@@ -617,7 +621,7 @@
         const h = f.swH || 0;
         sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
         col = `rgba(56,148,235,${0.18 + Math.min(0.42, h * 0.10)})`;
-        wd = 1.7; len = 56 + Math.min(48, h * 12);
+        wd = 1.7; len = (56 + Math.min(48, h * 12)) * (W < 700 ? 0.55 : 1);
         ctx.setLineDash([]);
       } else {
         const mph = f.wS || 0;

@@ -270,3 +270,22 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 /* Layers tab: upstream rain list out, surf layers in */
 #tab-layers > :not(.surf-layers) { display: none !important; }
 #flowbtn { display: none !important; }
+
+/* --- mobile pass: spots are the product, chrome gets out of the way --- */
+@media (max-width: 760px) {
+  #panel { height: 60dvh; }
+  #tab-surf.active { display: flex; flex-direction: column; }
+  #tab-surf > h3 { order: 0; }
+  #glance { order: 1; }
+  #nws { order: 2; }
+  #scrub { order: 3; padding: 7px 10px; }
+  #spots { order: 4; }
+  #addspot { order: 5; margin-top: 10px; }
+  #tab-surf .surf-note { order: 6; }
+  #sc-now { display: none; }
+  #sc-label { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .tab { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group:first-child { display: none; }
+  .glance-card, .nws-card { padding: 11px 13px; }
+  .glance-card .g-v, .nws-card .n-v { font-size: 15.5px; }
+}
