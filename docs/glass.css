@@ -425,8 +425,14 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 #td-fill { fill: rgba(109,179,255,.14); stroke: none; }
 #td-dot { fill: #fff; stroke: #3b9eff; stroke-width: 2; }
 .lv-scale { margin-top: 9px; }
-.lv-grad { height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, rgba(90,165,245,.35), #3894eb 45%, #8cc8ff 78%, #e8f6ff); }
-.lv-slabels { display: flex; justify-content: space-between; margin-top: 4px; font: 500 0.6875rem -apple-system, system-ui, sans-serif; opacity: .8; }
+.lv-grad { height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, rgba(76,158,241,.55) 0 18.75%, rgba(56,148,235,.75) 18.75% 37.5%, rgba(56,148,235,.95) 37.5% 56.25%, rgba(119,187,250,.95) 56.25% 81.25%, rgba(209,235,255,1) 81.25% 100%); }
+.lv-slabels { display: flex; margin-top: 4px; font: 500 0.6875rem -apple-system, system-ui, sans-serif; opacity: .8; }
+.lv-slabels span { text-align: center; white-space: nowrap; }
+.lv-slabels span:nth-child(1) { flex: 18.75; }
+.lv-slabels span:nth-child(2) { flex: 18.75; }
+.lv-slabels span:nth-child(3) { flex: 18.75; }
+.lv-slabels span:nth-child(4) { flex: 25; }
+.lv-slabels span:nth-child(5) { flex: 18.75; }
 
 /* HIG pass (Dec 2026): 44pt hit targets, Reduce Transparency, motion.
    Pins become a 44pt button carrying a 15px visual dot (::before); the
