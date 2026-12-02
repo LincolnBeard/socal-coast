@@ -557,7 +557,7 @@
   const FLOW_BOX = { lon0: -118.62, lon1: -117.22, lat0: 33.12, lat1: 33.88, dLon: 0.16, dLat: 0.14 };
   const FLOW_NX = 9, FLOW_NY = 6;
   const COAST = [[-118.45, 33.78], [-118.20, 33.74], [-118.08, 33.70], [-118.02, 33.66], [-117.97, 33.63], [-117.92, 33.60], [-117.87, 33.57], [-117.83, 33.53], [-117.79, 33.50], [-117.74, 33.47], [-117.69, 33.44], [-117.64, 33.41], [-117.59, 33.38], [-117.53, 33.34], [-117.46, 33.30]];
-  function isWater(lon, lat) {
+  function coastGeom(lon, lat) {
     let best = 1e12, cross = 0;
     for (let i = 0; i + 1 < COAST.length; i++) {
       const ax = COAST[i][0], ay = COAST[i][1], dx = COAST[i + 1][0] - ax, dy = COAST[i + 1][1] - ay;
@@ -566,8 +566,10 @@
       const d2 = (lon - px) * (lon - px) + (lat - py) * (lat - py);
       if (d2 < best) { best = d2; cross = dx * (lat - ay) - dy * (lon - ax); }
     }
-    return cross < 0;
+    return { d: Math.sqrt(best), cross };
   }
+  function isWater(lon, lat) { return coastGeom(lon, lat).cross < 0; }
+  function coastDist(lon, lat) { return coastGeom(lon, lat).d; }
   let flowGrid = null;
   async function fetchFlow() {
     if (flowGrid) return flowGrid;
@@ -613,20 +615,22 @@
     };
     const swV = vec("mar", "swell_wave_direction"), wV = vec("wx", "wind_direction_10m");
     if (!swV && !wV) return null;
-    return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
+    return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), swP: scalar("mar", "swell_wave_period", v => v), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
   }
   // Swell and wind are independent layers with independent switches
   // (Layers tab). Defaults inherit the old single Flow setting.
-  let flowSwell = true, flowWind = true, pinsOn = true;
+  let flowSwell = true, flowWind = true, pinsOn = true, frontsOn = false;
   try {
     const old = localStorage.getItem("socal-flow");
     flowSwell = localStorage.getItem("socal-lyr-swell") ? localStorage.getItem("socal-lyr-swell") === "on" : old !== "off";
     flowWind = localStorage.getItem("socal-lyr-wind") ? localStorage.getItem("socal-lyr-wind") === "on" : old !== "off";
     pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
+    frontsOn = localStorage.getItem("socal-lyr-fronts") === "on";
   } catch (e) { }
-  function syncFlow() { if ((flowSwell || flowWind) && flowGrid) startFlow(); else if (!flowSwell && !flowWind) stopFlow(); }
+  function syncFlow() { if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
   let washCanvas = null, washFor = -1;
+  let frontParts = [];
   function spawnPart() {
     for (let tries = 0; tries < 14; tries++) {
       const lon = FLOW_BOX.lon0 + Math.random() * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
@@ -648,7 +652,7 @@
     fetchFlow().then(() => syncFlow());
   }
   function startFlow() {
-    if (flowRAF || !flowGrid || (!flowSwell && !flowWind)) return;
+    if (flowRAF || !flowGrid || (!flowSwell && !flowWind && !frontsOn)) return;
     if (!flowParts.length) {
       const mob = (document.getElementById("map") || {}).clientWidth < 700;
       flowParts = [];
@@ -699,7 +703,7 @@
     // with smoothing, so the field reads continuous like a model layer
     // instead of a grid of blocks. Redrawn each frame under the
     // streaks; the fade above keeps it from accumulating.
-    if (flowSwell && flowGrid) {
+    if ((flowSwell || frontsOn) && flowGrid) {
       if (!washCanvas) { washCanvas = document.createElement("canvas"); washCanvas.width = 120; washCanvas.height = 76; }
       if (washFor !== idx) {
         washFor = idx;
@@ -755,6 +759,41 @@
       ctx.beginPath(); ctx.moveTo(cur.x - dx * len, cur.y - dy * len); ctx.lineTo(cur.x, cur.y); ctx.stroke();
       if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart());
     }
+    // Wave fronts (prototype layer): crest lines perpendicular to the
+    // swell, marching shoreward at phase speed (faster on a longer
+    // period), bowed by the local direction at each point along the
+    // crest, colored by the same size ramp, and fading as they reach
+    // the beach. Where streaks show energy, fronts show arrival.
+    if (frontsOn && flowGrid) {
+      if (!frontParts.length) { const n = W < 700 ? 42 : 64; for (let i = 0; i < n; i++) frontParts.push(spawnPart()); }
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2;
+      for (const p of frontParts) {
+        const f = flowAt(p.lon, p.lat, idx);
+        if (!f || !f.swV) { Object.assign(p, spawnPart()); continue; }
+        const h = f.swH || 0, per = f.swP || 10;
+        const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
+        const sp = 0.00016 * (0.5 + per / 12);
+        p.lon += f.swV.x * sp / cosLat; p.lat += f.swV.y * sp; p.age++;
+        const dist = coastDist(p.lon, p.lat);
+        if (!isWater(p.lon, p.lat) || dist < 0.006 || p.age > 1200) { Object.assign(p, spawnPart()); continue; }
+        const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
+        const half = 0.028 + Math.min(0.03, h * 0.006);
+        const perp = { x: -f.swV.y, y: f.swV.x };
+        ctx.strokeStyle = swellRGBA(h, fade);
+        ctx.beginPath();
+        for (let k = -2; k <= 2; k++) {
+          const o = k / 2;
+          const lx = p.lon + perp.x * o * half / cosLat, ly = p.lat + perp.y * o * half;
+          const lf = flowAt(lx, ly, idx);
+          const lv = lf && lf.swV ? lf.swV : f.swV;
+          const bow = (1 - Math.abs(o)) * 0.010;
+          const pt = m.project([lx + lv.x * bow / cosLat, ly + lv.y * bow]);
+          if (k === -2) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+      }
+    } else if (frontParts.length) frontParts = [];
   }
   function toggleFav(name) {
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
@@ -1072,6 +1111,7 @@
     el.className = "surf-layers";
     el.innerHTML = `<h3>Surf</h3>
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
+      <label class="tog"><input type="checkbox" data-surf="fronts"> Wave fronts <small>crest lines marching in, spacing from the period</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>dashed pale ticks</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>your spots on the map</small></label>
       <h3>Map</h3>
@@ -1079,13 +1119,14 @@
       <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
       <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>`;
     tab.appendChild(el);
-    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn };
+    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn, fronts: frontsOn };
     $$("[data-surf]", el).forEach(inp => {
       inp.checked = !!surfState[inp.dataset.surf];
       inp.onchange = () => {
         const k = inp.dataset.surf;
         try { localStorage.setItem(`socal-lyr-${k}`, inp.checked ? "on" : "off"); } catch (e) { }
         if (k === "swell") { flowSwell = inp.checked; syncFlow(); }
+        if (k === "fronts") { frontsOn = inp.checked; syncFlow(); }
         if (k === "wind") { flowWind = inp.checked; syncFlow(); }
         if (k === "pins") { pinsOn = inp.checked; paintPins(); }
       };
