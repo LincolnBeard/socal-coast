@@ -801,6 +801,12 @@
       inp.checked = up.checked;
       inp.onchange = () => { up.checked = inp.checked; up.dispatchEvent(new Event("change")); };
     });
+    // keep the proxies honest: resync from upstream whenever the tab opens
+    const layersBtn = document.querySelector('.tabs button[data-tab="layers"]');
+    if (layersBtn) layersBtn.addEventListener("click", () => $$("[data-proxy]", el).forEach(inp => {
+      const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
+      if (up) inp.checked = up.checked;
+    }));
     const palBtns = $$("[data-pal]", el);
     const syncPal = () => palBtns.forEach(b => {
       const up = document.querySelector(`#palette-seg button[data-palette="${b.dataset.pal}"]`);
@@ -825,10 +831,10 @@
   // spot pins and the map tap once the map exists
   let pinTries = 0;
   const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
-  buildLayers();
   try {
     const qv = new URLSearchParams(location.search).get("view");
     if (qv === "map" || qv === "rain" || qv === "flood") { applyPreset("surf"); showTab("live"); }
     else setMode("surf");
   } catch (e) { setMode("surf"); }
+  buildLayers(); // after the preset lands, so proxy states start in sync
 })();
