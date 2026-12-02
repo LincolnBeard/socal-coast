@@ -179,3 +179,17 @@ body.zoom-low .lm .e { font-size: 11px; }
 /* NWS surf zone strip (v2.0) */
 #nws .glance-card { margin-top: 8px; }
 #nws .glance-card .g-v b { font-weight: 700; }
+
+/* --- full-bleed: when the page runs as a home-screen app it draws under
+   the status bar and home indicator (viewport-fit=cover). env() insets
+   are 0 inside a normal browser tab, so these only bite full-screen:
+   they keep the capsules and time bar clear of the notch and the
+   home indicator while the map itself runs edge to edge. */
+#brand { top: max(12px, env(safe-area-inset-top)); }
+#lever { bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (max-width: 760px) {
+  #modes { top: calc(60px + env(safe-area-inset-top)); }
+  #lever { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body:not(.panel-hidden) #lever { bottom: calc(46vh + 8px + env(safe-area-inset-bottom)); }
+  .maplibregl-ctrl-top-right { top: calc(104px + env(safe-area-inset-top)); }
+}
