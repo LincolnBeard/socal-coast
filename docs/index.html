@@ -176,33 +176,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js?v=13"></script>
-<script>if (new URLSearchParams(location.search).has("probe")) window.__probe = 1;</script>
 <script src="surf.js?v=53"></script>
-<script>
-if (window.__probe) {
-  window.addEventListener("load", () => setTimeout(() => {
-    const sat = () => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden"; document.body.appendChild(p); const v = getComputedStyle(p).paddingTop; p.remove(); return v; };
-    const meas = tag => ({ tag, ih: innerHeight, sat: sat(), vv: Math.round(visualViewport.height), sy: Math.round(scrollY), fs: !!document.fullscreenElement });
-    const out = [meas("1-rest")];
-    const show = () => { let el = document.getElementById("probe-out"); if (!el) { el = document.createElement("div"); el.id = "probe-out"; el.style.cssText = "position:fixed;top:130px;left:10px;right:10px;z-index:999;background:#fff;color:#000;font:12px/1.5 monospace;padding:10px;border-radius:10px;white-space:pre-wrap"; document.body.appendChild(el); } el.textContent = out.map(o => JSON.stringify(o)).join("\n"); };
-    show();
-    document.documentElement.style.overflow = "visible";
-    document.body.style.overflow = "visible";
-    document.body.style.minHeight = "calc(100dvh + 600px)";
-    window.scrollTo(0, 300);
-    setTimeout(() => { out.push(meas("2-scrolled")); show();
-      document.body.style.minHeight = "calc(100dvh + 2px)";
-      window.scrollTo(0, 1);
-      setTimeout(() => { out.push(meas("3-hold")); show();
-        const mEl = document.querySelector("#map");
-        mEl.style.position = "fixed"; mEl.style.top = "0"; mEl.style.left = "0";
-        mEl.style.width = "100%"; mEl.style.height = "100lvh";
-        if (window.__socalMap) window.__socalMap.resize();
-        setTimeout(() => { const r = mEl.getBoundingClientRect(); const mm = meas("4-fixed-lvh"); mm.mapTop = Math.round(r.top); mm.mapH = Math.round(r.height); out.push(mm); show(); }, 900);
-      }, 1000);
-    }, 1400);
-  }, 1200));
-}
-</script>
 </body>
 </html>
