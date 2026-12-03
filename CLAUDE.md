@@ -22,6 +22,9 @@ SoCal Coast is a surf conditions web app for the Orange County, CA coast: live b
 - Data sources: NOAA tides station 9410580 (Newport), NDBC buoys 46222 (north spots + Crystal Cove) and 46224 (San Clemente), Open-Meteo marine/forecast grid served through /api/grid, NWS SGX surf zone forecast parsed client-side.
 - Scoring (v2.0) thresholds live in surf.js and coast.py; do not retune them casually.
 
+## Verification archive
+- `data/archive/<date>.json` is a daily snapshot (our verdicts and inputs, NWS surf zone text, Open-Meteo forecasts as issued, NDBC buoy obs, OC Beachinfo county status), written by `server/collect_archive.py`. It exists because public forecasts are overwritten and can only be scored later if they were saved at the time. Do not delete or rewrite past days. Surfline forecasts are deliberately not archived (terms unchecked).
+
 ## Working style
 - Verify changes on the rendered page at a phone viewport (390x844), measuring computed styles and geometry, not just code.
 - Keep changes scoped. This codebase has a long history of small, verified, single-purpose commits.

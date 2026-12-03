@@ -1,0 +1,1317 @@
+{
+ "meta": {
+  "date": "2026-12-03",
+  "captured_at": "2026-12-03T21:19:16.729587+00:00",
+  "collector": "server/collect_archive.py v1",
+  "note": "Daily verification snapshot. See data/archive/README.md."
+ },
+ "ours": {
+  "status": "ok",
+  "doc": {
+   "updated": "2026-12-03T13:19:16.729605-08:00",
+   "nws": {
+    "source": "NWS San Diego, Surf Zone Forecast, Orange County Coastal Areas",
+    "rip_risk": "High",
+    "surf_height": "3 to 6 feet",
+    "water_temp": "70 to 72 degrees",
+    "remarks": "West swell from 280 degrees."
+   },
+   "basin_buoy": {
+    "station": "46086",
+    "time_utc": "2026-12-03T20:40:00+00:00",
+    "wvht_ft": 7.5,
+    "swell_ft": 6.6,
+    "swell_period": 12.9,
+    "swell_dir": "W",
+    "windwave_ft": 3.6,
+    "windwave_period": 6.2
+   },
+   "spots": [
+    {
+     "name": "Blackies / Newport Pier",
+     "lat": 33.607,
+     "lon": -117.929,
+     "buoy": {
+      "station": "46222",
+      "time_utc": "2026-12-03T20:56:00+00:00",
+      "wvht_ft": 5.2,
+      "swell_ft": 3.3,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 8.3
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 3.615,
+      "when": "2026-12-03T17:49:00-08:00"
+     },
+     "gauge": {
+      "name": "Alamitos Yard"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 48,
+      "clears_at": "2026-12-05T13:19:16.729605-08:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 2.89
+     },
+     "score": 35,
+     "verdict": "Skip it",
+     "why": [
+      "Swell over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    },
+    {
+     "name": "Newport, low 30s",
+     "lat": 33.618,
+     "lon": -117.945,
+     "buoy": {
+      "station": "46222",
+      "time_utc": "2026-12-03T20:56:00+00:00",
+      "wvht_ft": 5.2,
+      "swell_ft": 3.3,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 8.3
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 3.615,
+      "when": "2026-12-03T17:49:00-08:00"
+     },
+     "gauge": {
+      "name": "Alamitos Yard"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 48,
+      "clears_at": "2026-12-05T13:19:16.729605-08:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 2.89
+     },
+     "score": 35,
+     "verdict": "Skip it",
+     "why": [
+      "Swell over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    },
+    {
+     "name": "Huntington Pier",
+     "lat": 33.655,
+     "lon": -118.003,
+     "buoy": {
+      "station": "46222",
+      "time_utc": "2026-12-03T20:56:00+00:00",
+      "wvht_ft": 5.2,
+      "swell_ft": 3.3,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 8.3
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 3.615,
+      "when": "2026-12-03T17:49:00-08:00"
+     },
+     "gauge": {
+      "name": "Alamitos Yard"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 48,
+      "clears_at": "2026-12-05T13:19:16.729605-08:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 2.89
+     },
+     "score": 35,
+     "verdict": "Skip it",
+     "why": [
+      "Swell over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    },
+    {
+     "name": "Crystal Cove",
+     "lat": 33.575,
+     "lon": -117.842,
+     "buoy": {
+      "station": "46222",
+      "time_utc": "2026-12-03T20:56:00+00:00",
+      "wvht_ft": 5.2,
+      "swell_ft": 3.3,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 8.3
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 3.615,
+      "when": "2026-12-03T17:49:00-08:00"
+     },
+     "gauge": {
+      "name": "Silverado Canyon COE"
+     },
+     "runoff": {
+      "state": "raining",
+      "rain_24h_in": 0.12,
+      "rain_72h_in": 3.08,
+      "note": "Still raining. The 72 hour clock starts when the rain stops."
+     },
+     "score": 35,
+     "verdict": "Skip it",
+     "why": [
+      "Swell over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    },
+    {
+     "name": "San Clemente Pier",
+     "lat": 33.418,
+     "lon": -117.622,
+     "buoy": {
+      "station": "46224",
+      "time_utc": "2026-12-03T20:26:00+00:00",
+      "wvht_ft": 4.9,
+      "swell_ft": 2.6,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 9.9
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 3.615,
+      "when": "2026-12-03T17:49:00-08:00"
+     },
+     "gauge": {
+      "name": "Silverado Canyon COE"
+     },
+     "runoff": {
+      "state": "raining",
+      "rain_24h_in": 0.12,
+      "rain_72h_in": 3.08,
+      "note": "Still raining. The 72 hour clock starts when the rain stops."
+     },
+     "score": 35,
+     "verdict": "Skip it",
+     "why": [
+      "Swell over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    }
+   ]
+  }
+ },
+ "nws_srf": {
+  "status": "ok",
+  "product_id": "47805137-c49f-4e84-ae77-cacc04b8d971",
+  "issued": "2026-12-03T21:14:00+00:00",
+  "section_text": "114 PM PST Thu Dec 3 2026\n\n...OBSERVED TIDES ARE 1.1 TO 1.2 FEET ABOVE ASTRONOMICAL TIDE PREDICTIONS...\n\n...BEACH HAZARDS STATEMENT THROUGH 3 PM SATURDAY...\n...HIGH RIP CURRENT RISK...\n\n.THIS AFTERNOON THROUGH FRIDAY...\nRip Current Risk*.............High.\nSurf Height...................3 to 6 feet.\nThunderstorm Potential........None expected.\nWater Temperature.............70 to 72 degrees.\nAstronomical Tides............\n        Newport Beach.........High 5.6 feet (MLLW) 05:49 AM PST.\n                              Low 0.2 feet (MLLW) 12:51 PM PST.\n                              High 3.5 feet (MLLW) 06:54 PM PST.\n                              Low 1.7 feet (MLLW) 11:53 PM PST.\nRemarks.......................West swell from 280 degrees.\n\n.SATURDAY...\nRip Current Risk*.............High.\nSurf Height...................3 to 6 feet.\nThunderstorm Potential........None expected.\nAstronomical Tides............\n        Newport Beach.........High 5.8 feet (MLLW) 06:21 AM PST.\n                              Low -0.2 feet (MLLW) 01:32 PM PST.\n                              High 3.5 feet (MLLW) 07:48 PM PST.\nRemarks.......................West swell from 280 degrees.\n\n\n&&\n\nRip Current Risks:\n* Low Risk - Life threatening rip currents are unlikely but still could occur.\n* Moderate Risk - Life threatening rip currents are possible.\n* High Risk - Life threatening rip currents are likely.",
+  "parsed": {
+   "rip": "High",
+   "surf": "3 to 6 feet",
+   "temp": "70 to 72 degrees",
+   "advisory": null
+  }
+ },
+ "openmeteo": {
+  "status": "error",
+  "error": "HTTPError: HTTP Error 429: Too Many Requests"
+ },
+ "ndbc": {
+  "status": "ok",
+  "stations": {
+   "46222": {
+    "latest": {
+     "t": "2026-12-03T20:26Z",
+     "wdir": null,
+     "wspd_ms": null,
+     "wvht_m": 1.5,
+     "dpd": 13.0,
+     "apd": 6.4,
+     "mwd": 266.0,
+     "wtmp_c": 22.7
+    },
+    "rows_tail": [
+     {
+      "t": "2026-12-03T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 13.0,
+      "apd": 6.4,
+      "mwd": 266.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T19:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 11.0,
+      "apd": 7.3,
+      "mwd": 263.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T19:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.9,
+      "mwd": 260.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T18:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.9,
+      "mwd": 261.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T18:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 13.0,
+      "apd": 8.4,
+      "mwd": 256.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T17:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 13.0,
+      "apd": 7.8,
+      "mwd": 260.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T17:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 12.0,
+      "apd": 7.8,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T16:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 8.1,
+      "mwd": 260.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T16:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 13.0,
+      "apd": 8.0,
+      "mwd": 268.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T15:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.9,
+      "mwd": 266.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-03T15:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 11.0,
+      "apd": 7.6,
+      "mwd": 263.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T14:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 13.0,
+      "apd": 7.6,
+      "mwd": 266.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T14:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.3,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T13:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.6,
+      "mwd": 257.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 11.0,
+      "apd": 7.2,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 13.0,
+      "apd": 7.7,
+      "mwd": 257.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T12:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.5,
+      "mwd": 257.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T11:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 13.0,
+      "apd": 7.7,
+      "mwd": 257.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T11:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.2,
+      "mwd": 253.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T10:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.3,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T10:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.2,
+      "mwd": 250.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T09:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 12.0,
+      "apd": 7.5,
+      "mwd": 261.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T09:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 13.0,
+      "apd": 7.4,
+      "mwd": 261.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T08:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 13.0,
+      "apd": 7.3,
+      "mwd": 263.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T08:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.0,
+      "mwd": 263.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T07:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 13.0,
+      "apd": 7.4,
+      "mwd": 257.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T07:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 13.0,
+      "apd": 7.7,
+      "mwd": 254.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T06:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 13.0,
+      "apd": 7.9,
+      "mwd": 257.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T06:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 12.0,
+      "apd": 8.1,
+      "mwd": 256.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T05:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 13.0,
+      "apd": 7.7,
+      "mwd": 263.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T05:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 12.0,
+      "apd": 7.6,
+      "mwd": 257.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T04:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 13.0,
+      "apd": 7.6,
+      "mwd": 259.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T04:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 12.0,
+      "apd": 7.2,
+      "mwd": 266.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T03:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 7.0,
+      "apd": 7.0,
+      "mwd": 277.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T03:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 9.0,
+      "apd": 7.2,
+      "mwd": 253.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T02:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 13.0,
+      "apd": 7.4,
+      "mwd": 257.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T02:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 8.0,
+      "apd": 7.6,
+      "mwd": 250.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T01:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 12.0,
+      "apd": 7.7,
+      "mwd": 251.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T01:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 13.0,
+      "apd": 7.7,
+      "mwd": 264.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T00:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 13.0,
+      "apd": 7.5,
+      "mwd": 268.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T00:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 12.0,
+      "apd": 7.2,
+      "mwd": 257.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-02T23:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 13.0,
+      "apd": 7.4,
+      "mwd": 264.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-02T23:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 9.0,
+      "apd": 7.1,
+      "mwd": 242.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-02T22:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 12.0,
+      "apd": 7.0,
+      "mwd": 251.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-02T22:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 13.0,
+      "apd": 7.2,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-02T21:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 11.0,
+      "apd": 7.4,
+      "mwd": 261.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-02T21:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 12.0,
+      "apd": 7.4,
+      "mwd": 247.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-02T20:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 12.0,
+      "apd": 7.6,
+      "mwd": 264.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 11.0,
+      "apd": 7.6,
+      "mwd": 257.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T19:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 11.0,
+      "apd": 7.8,
+      "mwd": 264.0,
+      "wtmp_c": 22.9
+     }
+    ]
+   },
+   "46224": {
+    "latest": {
+     "t": "2026-12-03T20:56Z",
+     "wdir": null,
+     "wspd_ms": null,
+     "wvht_m": 1.4,
+     "dpd": 12.0,
+     "apd": 5.8,
+     "mwd": 267.0,
+     "wtmp_c": 22.7
+    },
+    "rows_tail": [
+     {
+      "t": "2026-12-03T20:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 12.0,
+      "apd": 5.8,
+      "mwd": 267.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 12.0,
+      "apd": 6.5,
+      "mwd": 260.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T19:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 13.0,
+      "apd": 6.5,
+      "mwd": 264.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T19:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 13.0,
+      "apd": 6.6,
+      "mwd": 256.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T18:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 14.0,
+      "apd": 6.7,
+      "mwd": 221.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T18:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.1,
+      "mwd": 267.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T17:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 13.0,
+      "apd": 6.9,
+      "mwd": 242.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T17:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 12.0,
+      "apd": 6.7,
+      "mwd": 266.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T16:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 14.0,
+      "apd": 6.9,
+      "mwd": 212.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T16:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 11.0,
+      "apd": 7.1,
+      "mwd": 268.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T15:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 13.0,
+      "apd": 7.3,
+      "mwd": 233.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T15:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 13.0,
+      "apd": 7.4,
+      "mwd": 259.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T14:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.0,
+      "mwd": 259.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T14:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 14.0,
+      "apd": 7.3,
+      "mwd": 222.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T13:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.1,
+      "mwd": 250.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 7.1,
+      "mwd": 264.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 12.0,
+      "apd": 7.1,
+      "mwd": 261.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T12:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 13.0,
+      "apd": 7.3,
+      "mwd": 264.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T11:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 13.0,
+      "apd": 7.3,
+      "mwd": 242.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T11:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 8.0,
+      "apd": 7.1,
+      "mwd": 257.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T10:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 14.0,
+      "apd": 7.6,
+      "mwd": 236.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-03T10:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 12.0,
+      "apd": 7.9,
+      "mwd": 268.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T09:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 13.0,
+      "apd": 7.6,
+      "mwd": 260.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T09:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 12.0,
+      "apd": 7.6,
+      "mwd": 268.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T08:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 12.0,
+      "apd": 7.5,
+      "mwd": 268.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T08:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 13.0,
+      "apd": 7.5,
+      "mwd": 246.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T07:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 11.0,
+      "apd": 7.6,
+      "mwd": 257.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T07:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 13.0,
+      "apd": 7.5,
+      "mwd": 260.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T06:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 8.0,
+      "apd": 7.5,
+      "mwd": 249.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T06:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 13.0,
+      "apd": 7.8,
+      "mwd": 271.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T05:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 12.0,
+      "apd": 7.7,
+      "mwd": 261.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T05:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 14.0,
+      "apd": 7.7,
+      "mwd": 223.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T04:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.4,
+      "dpd": 13.0,
+      "apd": 7.9,
+      "mwd": 257.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-03T04:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 9.0,
+      "apd": 7.6,
+      "mwd": 253.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T03:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 9.0,
+      "apd": 7.7,
+      "mwd": 247.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T03:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 8.0,
+      "apd": 7.5,
+      "mwd": 250.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T02:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.3,
+      "dpd": 10.0,
+      "apd": 7.6,
+      "mwd": 244.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T02:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.4,
+      "dpd": 9.0,
+      "apd": 7.8,
+      "mwd": 259.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T01:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 8.0,
+      "apd": 7.5,
+      "mwd": 246.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-03T01:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 8.0,
+      "apd": 7.6,
+      "mwd": 249.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T00:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 13.0,
+      "apd": 7.6,
+      "mwd": 240.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-03T00:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 12.0,
+      "apd": 7.5,
+      "mwd": 247.0,
+      "wtmp_c": 22.7
+     },
+     {
+      "t": "2026-12-02T23:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 11.0,
+      "apd": 7.5,
+      "mwd": 256.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T23:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 8.0,
+      "apd": 7.5,
+      "mwd": 243.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T22:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 11.0,
+      "apd": 7.6,
+      "mwd": 244.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T22:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 10.0,
+      "apd": 7.6,
+      "mwd": 230.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T21:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 9.0,
+      "apd": 7.8,
+      "mwd": 230.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T21:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 9.0,
+      "apd": 7.8,
+      "mwd": 232.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T20:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 10.0,
+      "apd": 8.1,
+      "mwd": 218.0,
+      "wtmp_c": 22.8
+     },
+     {
+      "t": "2026-12-02T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 11.0,
+      "apd": 8.0,
+      "mwd": 218.0,
+      "wtmp_c": 22.8
+     }
+    ]
+   }
+  }
+ },
+ "ochca": {
+  "status": "ok",
+  "source": "https://ocbeachinfo.com/",
+  "sections": {
+   "closures": {
+    "none_in_effect": true,
+    "text": "Ocean and bay waters are closed when an immediate health hazard is identified. Click a closure when displayed to see the location. No ocean, harbor, or bay water closures are currently in effect."
+   },
+   "warnings": {
+    "none_in_effect": true,
+    "text": "Ocean and bay waters are posted with warning signs when bacterial levels in ocean or bay waters exceed health standards. Click a posting when displayed to see the location. No ocean, harbor, or bay water warnings are currently in effect."
+   },
+   "advisories": {
+    "none_in_effect": false,
+    "text": "Ocean or bay water advisories are issued to alert the public of real or possible elevated bacteria levels associated with urban and storm runoff at outlets, such as storm drains, creeks and rivers that can impact ocean and bay waters. Click an advisory when displayed to see the outlet location where ocean bacterial levels have exceeded health standards in the mixing zone between the runoff and the receiving ocean water. Laguna Beach \u2013 From 75 feet upcoast to 75 feet downcoast of the Aliso Creek at Aliso Beach (posted on 11/25/2026)"
+   }
+  }
+ },
+ "cdip_mop": {
+  "status": "pending",
+  "note": "CDIP MOP nearshore access not yet integrated."
+ }
+}
