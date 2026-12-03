@@ -276,7 +276,9 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .dial-c { fill: var(--text-2); }
 
 /* animated flow layer */
+#map { touch-action: none; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
 /* Layers tab: upstream rain list out, surf layers in */

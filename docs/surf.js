@@ -19,6 +19,64 @@
     { name: "Crystal Cove", lat: 33.575, lon: -117.842 },
     { name: "San Clemente Pier", lat: 33.418, lon: -117.622 },
   ];
+  // The spot library: the named breaks on this coast, following
+  // Surfline's spot taxonomy (Seal Beach to Trestles), so search finds
+  // real breaks, not just street addresses. Coordinates are the break's
+  // position (geocoded, then checked against the coastline; the
+  // Trestles-zone pins are approximate, they are trail-access breaks).
+  // Entries that sit on a core spot open that spot; the rest open as
+  // previews with live model conditions, saveable like any found spot.
+  const SPOT_LIBRARY = [
+    { name: "Seal Beach Pier", area: "Seal Beach", lat: 33.7396, lon: -118.1065 },
+    { name: "Bolsa Chica", area: "Huntington Beach", lat: 33.6985, lon: -118.0510 },
+    { name: "Huntington Cliffs", area: "Huntington Beach", lat: 33.6855, lon: -118.0195, aka: ["dog beach", "goldenwest"] },
+    { name: "Huntington Beach Pier", area: "Huntington Beach", lat: 33.655, lon: -118.003 },
+    { name: "Magnolia Street", area: "Huntington Beach", lat: 33.6408, lon: -117.9658 },
+    { name: "River Jetties", area: "Newport Beach", lat: 33.6295, lon: -117.9565, aka: ["river mouth", "santa ana river"] },
+    { name: "56th Street", area: "Newport Beach", lat: 33.6239, lon: -117.9459 },
+    { name: "54th Street", area: "Newport Beach", lat: 33.6237, lon: -117.9445 },
+    { name: "40th Street", area: "Newport Beach", lat: 33.6197, lon: -117.9345 },
+    { name: "36th Street", area: "Newport Beach", lat: 33.6170, lon: -117.9341 },
+    { name: "Blackies", area: "Newport Beach", lat: 33.607, lon: -117.929, aka: ["blackie's"] },
+    { name: "Newport Pier", area: "Newport Beach", lat: 33.6065, lon: -117.9275 },
+    { name: "15th Street", area: "Newport Beach", lat: 33.6072, lon: -117.9206 },
+    { name: "The Wedge", area: "Newport Beach", lat: 33.5932, lon: -117.8825, aka: ["wedge"] },
+    { name: "Corona del Mar", area: "Newport Beach", lat: 33.5939, lon: -117.8765, aka: ["big corona"] },
+    { name: "Crystal Cove", area: "Newport Beach", lat: 33.575, lon: -117.842 },
+    { name: "Crescent Bay", area: "Laguna Beach", lat: 33.5456, lon: -117.8023 },
+    { name: "Rockpile", area: "Laguna Beach", lat: 33.5438, lon: -117.7905 },
+    { name: "Thalia Street", area: "Laguna Beach", lat: 33.5362, lon: -117.7779 },
+    { name: "Agate Street", area: "Laguna Beach", lat: 33.5291, lon: -117.7726 },
+    { name: "Brooks Street", area: "Laguna Beach", lat: 33.5091, lon: -117.7490 },
+    { name: "Salt Creek", area: "Dana Point", lat: 33.4788, lon: -117.7237, aka: ["gravels"] },
+    { name: "Doheny State Beach", area: "Dana Point", lat: 33.4602, lon: -117.6768, aka: ["doho"] },
+    { name: "Poche Beach", area: "Capistrano Beach", lat: 33.4469, lon: -117.6539 },
+    { name: "204s", area: "San Clemente", lat: 33.4249, lon: -117.6141, aka: ["204"] },
+    { name: "San Clemente Pier", area: "San Clemente", lat: 33.418, lon: -117.622 },
+    { name: "T-Street", area: "San Clemente", lat: 33.4162, lon: -117.6176, aka: ["t street"] },
+    { name: "San Clemente State Beach", area: "San Clemente", lat: 33.4039, lon: -117.6017 },
+    { name: "San Onofre", area: "San Onofre", lat: 33.3985, lon: -117.5990, aka: ["old man's", "old mans", "san o"] },
+    { name: "Cottons", area: "Trestles", lat: 33.3935, lon: -117.5995 },
+    { name: "Upper Trestles", area: "Trestles", lat: 33.3895, lon: -117.5970, aka: ["uppers"] },
+    { name: "Middles", area: "Trestles", lat: 33.3873, lon: -117.5953 },
+    { name: "Lower Trestles", area: "Trestles", lat: 33.3853, lon: -117.5937, aka: ["lowers"] },
+    { name: "Church", area: "Trestles", lat: 33.3800, lon: -117.5900 },
+  ];
+  function libMatch(q) {
+    const n = q.trim().toLowerCase();
+    if (n.length < 2) return [];
+    return SPOT_LIBRARY.filter(sp => sp.name.toLowerCase().includes(n) || sp.area.toLowerCase().includes(n) || (sp.aka || []).some(a => a.includes(n) || n.includes(a))).slice(0, 8);
+  }
+  // Open a found spot (library pick or geocoder result): if it lands on
+  // a spot we already carry, open that spot; otherwise preview it with
+  // live conditions. km is the snap distance (tight for library picks,
+  // whose neighbours can be 500 m apart; loose for address results).
+  function openFoundSpot(spot, km) {
+    const near = allSpots().find(sp => Math.abs(sp.lat - spot.lat) * 111 + Math.abs(sp.lon - spot.lon) * 92 < km);
+    if (near) { openSpotSheet(near.name); return; }
+    openPreviewSheet({ spot, swellFt: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
+    loadSpot(spot).then(d => openPreviewSheet(d)).catch(() => closeSheet());
+  }
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
@@ -544,11 +602,21 @@
       const q = addr.value.trim();
       if (!q) { msg.textContent = "Type an address or beach name first."; return; }
       msg.textContent = "Looking…"; results.innerHTML = "";
+      const lib = libMatch(q);
+      const libHtml = lib.map((sp, i) => `<button type="button" data-rlib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
       try {
         const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
-        if (!rs.length) { msg.textContent = "Could not find that. Try adding the city, like “Salt Creek Beach, Dana Point”."; return; }
+        if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try adding the city, like “Salt Creek Beach, Dana Point”."; return; }
         msg.textContent = "Tap the right one:";
-        results.innerHTML = rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
+        results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
+        $$("[data-rlib]", results).forEach(b => b.onclick = () => {
+          const sp = lib[+b.dataset.rlib];
+          const name = nameIn.value.trim() || sp.name;
+          customSpots = [...customSpots, { name, lat: sp.lat, lon: sp.lon, custom: true }];
+          saveCustom();
+          if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+          loadSurf();
+        });
         $$("[data-ri]", results).forEach(b => b.onclick = () => {
           const r = rs[+b.dataset.ri];
           const name = nameIn.value.trim() || r.display_name.split(",")[0];
@@ -651,7 +719,7 @@
   }
   function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
-  let washCanvas = null, washFor = -1, washModeFor = "";
+  let washCanvas = null, washFor = -1, washModeFor = "", washFeatherKey = "";
   let washMode = "bands";
   try { washMode = localStorage.getItem("socal-wash") || "bands"; } catch (e) { }
   let frontParts = [];
@@ -743,6 +811,13 @@
     ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
     const idx = selIdx != null ? selIdx : nowIdx();
+    // Zoomed out, the field's box reads as a hard-edged slab pasted on
+    // the coast. Fade the whole field toward nothing as the zoom drops
+    // (full strength at street level, a whisper at the min zoom), and
+    // drop the fronts entirely below z8.3, where crest arcs turn into
+    // scattered marks.
+    const zNow = m.getZoom ? m.getZoom() : 9.4;
+    const zFade = zNow >= 9 ? 1 : zNow <= 7.4 ? 0.10 : 0.10 + 0.90 * ((zNow - 7.4) / 1.6);
     // Wave size on the ocean, four renderers (Layers > Wave size):
     // smooth is the original continuous field (reads as fog, kept for
     // comparison), bands quantizes it into stepped chart bands,
@@ -788,9 +863,29 @@
           }
         }
       }
+      if (washCanvas && washFeatherKey !== idx + "|" + washMode) {
+        washFeatherKey = idx + "|" + washMode;
+        // Feather the wash canvas edges so the field melts into the map
+        // at the box boundary instead of ending on a hard line. Runs
+        // once per render (the alpha fade would compound per frame).
+        const wc2 = washCanvas.getContext("2d");
+        const WW2 = washCanvas.width, HH2 = washCanvas.height;
+        const fx = Math.round(WW2 * 0.10), fy = Math.round(HH2 * 0.12);
+        wc2.globalCompositeOperation = "destination-out";
+        const fadeEdge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+          const g = wc2.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+          wc2.fillStyle = g; wc2.fillRect(rx, ry, rw, rh);
+        };
+        fadeEdge(0, 0, fx, 0, 0, 0, fx, HH2);
+        fadeEdge(WW2, 0, WW2 - fx, 0, WW2 - fx, 0, fx, HH2);
+        fadeEdge(0, 0, 0, fy, 0, 0, WW2, fy);
+        fadeEdge(0, HH2, 0, HH2 - fy, 0, HH2 - fy, WW2, fy);
+        wc2.globalCompositeOperation = "source-over";
+      }
       const tl = m.project([FLOW_BOX.lon0, FLOW_BOX.lat1]), br = m.project([FLOW_BOX.lon1, FLOW_BOX.lat0]);
       ctx.save();
-      ctx.globalAlpha = washMode === "smooth" ? 0.5 : washMode === "bands" ? 0.55 : 0.65;
+      ctx.globalAlpha = (washMode === "smooth" ? 0.5 : washMode === "bands" ? 0.55 : 0.65) * zFade;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(washCanvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
       ctx.restore();
@@ -802,10 +897,11 @@
         if (!isWater(ll.lng, ll.lat)) continue;
         const f = flowAt(ll.lng, ll.lat, idx);
         if (!f || f.swH == null) continue;
-        ctx.fillStyle = swellRGBA(f.swH, 0.9);
+        ctx.fillStyle = swellRGBA(f.swH, 0.9 * zFade);
         ctx.beginPath(); ctx.arc(x, y, 1.2 + Math.min(4.6, f.swH * 0.85), 0, 6.2832); ctx.fill();
       }
     }
+    ctx.globalAlpha = zFade;
     for (const p of flowParts) {
       if (p.kind === "swell" && (!flowSwell || frontsOn)) continue;
       if (p.kind === "wind" && !flowWind) continue;
@@ -853,7 +949,8 @@
     // period), bowed by the local direction at each point along the
     // crest, colored by the same size ramp, and fading as they reach
     // the beach. Where streaks show energy, fronts show arrival.
-    if (frontsOn && flowGrid) {
+    ctx.globalAlpha = 1;
+    if (frontsOn && flowGrid && zNow > 8.3) {
       if (!frontParts.length) { const n = W < 700 ? 60 : 92; for (let i = 0; i < n; i++) frontParts.push(spawnPart()); }
       ctx.setLineDash([]);
       ctx.lineWidth = 2;
@@ -869,7 +966,7 @@
         const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
         const half = 0.015 + Math.min(0.018, h * 0.0035);
         const perp = { x: -f.swV.y, y: f.swV.x };
-        ctx.strokeStyle = swellRGBA(h, fade);
+        ctx.strokeStyle = swellRGBA(h, fade * zFade);
         ctx.beginPath();
         for (let k = -3; k <= 3; k++) {
           const o = k / 3;
@@ -1194,21 +1291,23 @@
     const msg = $(".so-msg", ov), results = $(".so-results", ov);
     if (!q) { msg.textContent = "Type a beach, address, or place first."; return; }
     msg.textContent = "Looking…"; results.innerHTML = "";
-    try {
-      const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
-      if (!rs.length) { msg.textContent = "Could not find that. Try adding the city."; return; }
-      msg.textContent = "Tap the right one:";
-      results.innerHTML = rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
-      $$("[data-sr]", results).forEach(b => b.onclick = async () => {
-        const r = rs[+b.dataset.sr];
-        ov.hidden = true;
-        const spot = { name: r.display_name.split(",")[0], lat: parseFloat(r.lat), lon: parseFloat(r.lon) };
-        const existing = allSpots().find(s => Math.abs(s.lat - spot.lat) < 0.01 && Math.abs(s.lon - spot.lon) < 0.01);
-        if (existing) { openSpotSheet(existing.name); return; }
-        openPreviewSheet({ spot, swellFt: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
-        try { openPreviewSheet(await loadSpot(spot)); } catch (e) { closeSheet(); }
-      });
-    } catch (e) { msg.textContent = "The lookup did not answer. Try again in a moment."; }
+    const lib = libMatch(q);
+    const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
+    let rs = [];
+    try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`); } catch (e) { }
+    if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try a break name, beach, or city."; return; }
+    msg.textContent = "Tap the right one:";
+    results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
+    $$("[data-lib]", results).forEach(b => b.onclick = () => {
+      const sp = lib[+b.dataset.lib];
+      ov.hidden = true;
+      openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
+    });
+    $$("[data-sr]", results).forEach(b => b.onclick = () => {
+      const r = rs[+b.dataset.sr];
+      ov.hidden = true;
+      openFoundSpot({ name: r.display_name.split(",")[0], lat: parseFloat(r.lat), lon: parseFloat(r.lon) }, 1.0);
+    });
   }
 
   // ---------------- Layers tab, rebuilt for surf ----------------
