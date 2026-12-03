@@ -25,7 +25,7 @@ last good response is served stale instead of an error.
 ## The runoff engine
 
 Standard guidance is to avoid ocean contact for 72 hours after rain.
-A spot is dirty when its nearest gauge recorded 0.25 in or more in
+A spot is dirty when its nearest gauge recorded 0.20 in or more in
 72 hours. The gauge feed publishes cumulative window totals (1h to 7d),
 not an hourly series, so the engine bounds the rain end time: the
 longest window that is already dry (0.01 in or less) is how long ago
@@ -42,13 +42,22 @@ aggregation of the LA County and regional ALERT networks. Reading those
 public networks directly is the next step; the constant is marked in
 `coast_server.py`.
 
-## Run it
+## Layout
 
-```
-PORT=8791 python3 coast_server.py
-```
+- `coast.py`: the engine. All fetching, parsing, scoring, and the
+  runoff model. No HTTP code.
+- `coast_server.py`: standalone HTTP wrapper for any host that runs
+  Python 3 (a small VPS, Render, Fly.io, Railway):
 
-Any host that runs Python 3 works (a small VPS, Render, Fly.io,
-Railway). Once it is deployed, set `window.SOCAL_API` to its base URL
-in the frontend config and the Surf tab will prefer buoy data from
-this server, labeled by source on each card.
+  ```
+  PORT=8791 python3 coast_server.py
+  ```
+
+- `api/spots.py`, `api/health.py`: Vercel serverless functions over the
+  same engine, configured by `vercel.json` (60s max duration; edge
+  caching via Cache-Control). Deploy by creating a Vercel project with
+  this `server/` directory as its root.
+
+Once it is deployed, set `window.SOCAL_API` to its base URL in the
+frontend config and the Surf tab will prefer buoy data from this
+server, labeled by source on each card.

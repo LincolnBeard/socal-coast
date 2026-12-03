@@ -220,10 +220,15 @@
   function stormTotal(g) {
     // Some networks omit the 72h window (null); cumulative totals must be
     // non-decreasing, so the max of the published 24h/48h/72h values is the
-    // honest storm total. The 7d window is not used (a feed publishes
-    // garbage there).
+    // honest storm total. When 72h itself is missing, the 96h total stands
+    // in for it: 96h >= the true 72h, so the call clears late, never early
+    // (most gauges in the feed publish 96h but not 72h). The 7d window is
+    // not used (a feed publishes garbage there). Returns null when the
+    // gauge published no usable window at all: no data is unknown, not
+    // clean. Same model as server/coast.py.
     const vs = ["24h", "48h", "72h"].map(k => pres(g, k)).filter(v => v != null);
-    return vs.length ? Math.max(...vs) : 0;
+    if (pres(g, "72h") == null && pres(g, "96h") != null) vs.push(pres(g, "96h"));
+    return vs.length ? Math.max(...vs) : null;
   }
   async function pickGauge(lat, lon) {
     // Of the three nearest gauges, the wettest reports for the spot.
@@ -237,22 +242,24 @@
         .map(g => ({ g, d: (g.lat - lat) ** 2 + (g.lon - lon) ** 2 }))
         .sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.g);
       if (!near.length) return null;
-      return near.reduce((a, b) => (stormTotal(b.in || {}) > stormTotal(a.in || {}) ? b : a));
+      return near.reduce((a, b) => ((stormTotal(b.in || {}) ?? -1) > (stormTotal(a.in || {}) ?? -1) ? b : a));
     } catch (e) { return null; }
   }
   // ---------------- runoff engine (ours) ----------------
   // Standard guidance: avoid ocean contact for 72 hours after rain. A spot
-  // is dirty when its gauge recorded >= 0.25 in across the storm. The feed
+  // is dirty when its gauge recorded >= 0.20 in across the storm (the
+  // OC Health rain advisory threshold). The feed
   // gives cumulative window totals, not an hourly series, so the engine
   // bounds the rain end: the longest window already dry (<= 0.01 in) is
   // how long ago the rain ended at the latest, and the clock runs 72h
   // from there. It clears late, never early, on purpose. Same model as
   // server/coast_server.py.
-  const RUNOFF_WINDOWS = [[1, "1h"], [3, "3h"], [6, "6h"], [12, "12h"], [24, "24h"], [48, "48h"], [72, "72h"]];
+  const RUNOFF_WINDOWS = [[1, "1h"], [3, "3h"], [6, "6h"], [12, "12h"], [24, "24h"], [48, "48h"], [72, "72h"], [96, "96h"]];
   function runoffStatus(g) {
     if (!g) return { state: "unknown" };
     const g72 = stormTotal(g);
-    if (g72 < 0.25) return { state: "clean", g72 };
+    if (g72 == null) return { state: "unknown" };
+    if (g72 < 0.20) return { state: "clean", g72 };
     if ((pres(g, "1h") || 0) >= 0.02) return { state: "raining", g72 };
     let dry = null;
     for (const [h, k] of RUNOFF_WINDOWS) { const v = pres(g, k); if (v != null && v <= 0.01) dry = h; }
@@ -1103,10 +1110,12 @@
       else if (rs.state === "dirty") {
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
         line = `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). Check OC Health beach status before getting in.`;
-      } else line = `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.25 in runoff threshold.`;
+      } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. Check OC Health beach status before getting in.`;
+      else line = `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
+      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
       const temp = nwsCache && nwsCache.temp ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div><div class="w-line">Runoff: ${line}</div><div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>${temp}</div>`;
+      water = `<div class="water"><div class="w-k">Water</div><div class="w-line">Runoff: ${line}</div>${rainLine}${temp}</div>`;
     }
     let dayline = "";
     if (view.timeline && view.bestWin) {
