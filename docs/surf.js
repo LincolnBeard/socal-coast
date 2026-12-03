@@ -435,9 +435,13 @@
       const p = (r.value / 143) * 100;
       r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
       if (l) {
-        const half = l.offsetWidth / 2, w = r.clientWidth;
-        const cx = Math.min(w - half, Math.max(half, (p / 100) * w));
-        l.style.left = (r.offsetLeft + cx) + "px";
+        // centered on the knob: the thumb's true center travels the
+        // track inset by its own radius, so aim there, then clamp so
+        // the bubble itself never crosses the slider's edges
+        const half = l.offsetWidth / 2, w = r.clientWidth, th = 10;
+        const thumbCx = r.offsetLeft + th + (p / 100) * (w - th * 2);
+        const cx = Math.min(r.offsetLeft + w - half, Math.max(half, thumbCx));
+        l.style.left = cx + "px";
       }
     }
     const t = $("#sc-title");
@@ -524,6 +528,10 @@
     // becomes the way back to live
     $("#sc-label", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
     $("#sc-play", el).onclick = () => { playTimer ? stopPlay() : startPlay(); };
+    // position the bubble now that the card is in the document and has
+    // layout; before this it sat at its static top-left corner
+    syncScrub();
+    window.addEventListener("resize", () => syncScrub());
   }
   // ---------------- map tap: the surf touchpoint ----------------
   // The rain cell popup is gone (popupPoint is a no-op in app.js). A tap

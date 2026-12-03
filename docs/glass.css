@@ -422,7 +422,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 }
 .lv-slider { position: relative; margin-top: 16px; padding: 56px 2px 0; }
 #sc-label {
-  position: absolute; top: 2px; transform: translateX(-50%); z-index: 2;
+  position: absolute; top: 22px; transform: translateX(-50%); z-index: 2;
   background: #0c0f16; color: #fff; font: 600 0.6875rem -apple-system, system-ui, sans-serif;
   padding: 3px 8px; border-radius: 7px; white-space: nowrap; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0,0,0,.4); text-decoration: none;
