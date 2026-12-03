@@ -714,7 +714,7 @@
     if (window.SOCAL_API) {
       try {
         const g = await getJSON(window.SOCAL_API + "/api/grid");
-        if (g && g.mar && g.wx) { flowGrid = { mar: Array.isArray(g.mar) ? g.mar : [g.mar], wx: Array.isArray(g.wx) ? g.wx : [g.wx] }; return flowGrid; }
+        if (g && g.mar && g.wx) { flowGrid = { mar: Array.isArray(g.mar) ? g.mar : [g.mar], wx: Array.isArray(g.wx) ? g.wx : [g.wx] }; renderSwell(); return flowGrid; }
       } catch (e) { }
     }
     const lats = [], lons = [];
@@ -726,6 +726,7 @@
     ]);
     if (!mar || !wx) return null;
     flowGrid = { mar: Array.isArray(mar) ? mar : [mar], wx: Array.isArray(wx) ? wx : [wx] };
+    renderSwell();
     return flowGrid;
   }
   function flowAt(lon, lat, idx) {
