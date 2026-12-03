@@ -146,7 +146,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 /* mobile: brand and modes stack at top, panel is a bottom sheet,
    the time bar is full width and slides away while the sheet is open */
 @media (max-width: 760px) {
-  #brand { left: 8px; right: 8px; top: 8px; gap: 8px; padding: 6px 6px 6px 10px; }
+  #brand { left: 8px; right: 8px; gap: 8px; padding: 6px 6px 6px 10px; }
   #brand .logo svg { width: 17px; height: 17px; }
   #brand .logo h1 { font-size: 0.875rem; }
   #brand .logo .sub { font-size: 0.65625rem; max-width: 34vw; }
@@ -195,13 +195,13 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
    are 0 inside a normal browser tab, so these only bite full-screen:
    they keep the capsules and time bar clear of the notch and the
    home indicator while the map itself runs edge to edge. */
-#brand { top: max(12px, env(safe-area-inset-top)); }
+#brand { top: calc(max(12px, env(safe-area-inset-top)) + 10px); }
 #lever { bottom: max(16px, env(safe-area-inset-bottom)); }
 @media (max-width: 760px) {
-  #modes { top: calc(60px + env(safe-area-inset-top)); }
+  #modes { top: calc(70px + env(safe-area-inset-top)); }
   #lever { bottom: calc(8px + env(safe-area-inset-bottom)); }
   body:not(.panel-hidden) #lever { bottom: calc(46vh + 8px + env(safe-area-inset-bottom)); }
-  .maplibregl-ctrl-top-right { top: calc(104px + env(safe-area-inset-top)); }
+  .maplibregl-ctrl-top-right { top: calc(114px + env(safe-area-inset-top)); }
 }
 
 /* day timeline: one bar per hour, height and color from the hour's score.
@@ -277,6 +277,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 
 /* animated flow layer */
 #map { touch-action: none; }
+#map { height: 100vh; height: 100lvh; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -335,7 +336,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .tabs [data-tab="surf"] { display: none !important; }
 #bestchip {
   position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
-  top: calc(78px + env(safe-area-inset-top));
+  top: calc(88px + env(safe-area-inset-top));
   max-width: calc(100vw - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   padding: 8px 14px; border-radius: 999px; cursor: pointer;
   font: 500 0.8125rem/1.2 -apple-system, system-ui, sans-serif; color: var(--text);
@@ -492,7 +493,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 #btn-search { display: grid; place-items: center; }
 #btn-search svg { display: block; }
 #maplegend {
-  position: fixed; z-index: 24; left: 10px; top: calc(126px + env(safe-area-inset-top));
+  position: fixed; z-index: 24; left: 10px; top: calc(136px + env(safe-area-inset-top));
   padding: 8px 11px; border-radius: 12px; color: var(--text);
   font: 500 0.75rem/1.5 -apple-system, system-ui, sans-serif;
   background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid rgba(255,255,255,.13);
