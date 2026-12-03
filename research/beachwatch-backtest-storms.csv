@@ -1,0 +1,603 @@
+station,break,storm_end,storm_in,outcome,last_fail_d,first_pass_d,rule
+S-0,Doheny State Beach (stn S-0),2010-01-22,3.96,still failing when window closed,11,,rule early
+S-0,Doheny State Beach (stn S-0),2010-02-06,1.47,still failing when window closed,2,,rule early
+S-0,Doheny State Beach (stn S-0),2010-02-09,0.22,still failing when window closed,7,,rule early
+S-0,Doheny State Beach (stn S-0),2010-02-24,0.34,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2010-02-27,0.94,still failing when window closed,2,,rule early
+S-0,Doheny State Beach (stn S-0),2010-03-08,0.42,cleared,14,21,rule early
+S-0,Doheny State Beach (stn S-0),2010-04-12,0.46,still failing when window closed,7,,rule early
+S-0,Doheny State Beach (stn S-0),2010-04-22,0.44,cleared,14,18,rule early
+S-0,Doheny State Beach (stn S-0),2010-12-21,0.35,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2011-01-03,0.94,cleared,15,21,rule early
+S-0,Doheny State Beach (stn S-0),2011-02-20,1.47,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2011-02-26,1.18,still failing when window closed,17,,rule early
+S-0,Doheny State Beach (stn S-0),2011-03-25,1.66,still failing when window closed,10,,rule early
+S-0,Doheny State Beach (stn S-0),2011-04-09,0.22,still failing when window closed,4,,rule early
+S-0,Doheny State Beach (stn S-0),2011-05-18,1.04,still failing when window closed,21,,rule early
+S-0,Doheny State Beach (stn S-0),2011-10-05,0.96,still failing when window closed,15,,rule early
+S-0,Doheny State Beach (stn S-0),2011-11-06,0.8,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2011-11-12,0.9,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2011-11-20,1.1,still failing when window closed,18,,rule early
+S-0,Doheny State Beach (stn S-0),2011-12-13,0.9,still failing when window closed,14,,rule early
+S-0,Doheny State Beach (stn S-0),2012-01-23,0.89,still failing when window closed,17,,rule early
+S-0,Doheny State Beach (stn S-0),2012-02-15,0.6,still failing when window closed,21,,rule early
+S-0,Doheny State Beach (stn S-0),2012-03-19,0.9,still failing when window closed,3,,rule early
+S-0,Doheny State Beach (stn S-0),2012-03-26,0.64,still failing when window closed,11,,rule early
+S-0,Doheny State Beach (stn S-0),2012-04-14,0.85,still failing when window closed,5,,rule early
+S-0,Doheny State Beach (stn S-0),2012-04-26,0.9,cleared,12,13,rule early
+S-0,Doheny State Beach (stn S-0),2012-10-11,0.72,cleared,14,19,rule early
+S-0,Doheny State Beach (stn S-0),2012-11-09,0.3,still failing when window closed,19,,rule early
+S-0,Doheny State Beach (stn S-0),2012-11-30,0.44,still failing when window closed,10,,rule early
+S-0,Doheny State Beach (stn S-0),2012-12-18,1.27,cleared,2,10,indeterminate
+S-0,Doheny State Beach (stn S-0),2012-12-29,0.3,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-01-27,0.58,still failing when window closed,10,,rule early
+S-0,Doheny State Beach (stn S-0),2013-02-10,0.28,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-02-21,0.58,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-03-09,1.14,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-05-08,0.49,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-10-10,0.49,cleared,0,5,indeterminate
+S-0,Doheny State Beach (stn S-0),2013-10-29,0.24,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-11-22,1.23,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2013-11-29,0.24,still failing when window closed,11,,rule early
+S-0,Doheny State Beach (stn S-0),2013-12-19,0.24,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-02-07,0.25,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-03-02,2.48,cleared,3,10,indeterminate
+S-0,Doheny State Beach (stn S-0),2014-04-02,0.36,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-08-20,0.27,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-11-02,0.5,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-12-04,1.72,cleared,0,4,indeterminate
+S-0,Doheny State Beach (stn S-0),2014-12-13,1.04,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2014-12-18,0.29,cleared,10,11,rule early
+S-0,Doheny State Beach (stn S-0),2014-12-31,0.83,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-01-11,0.35,cleared,1,8,indeterminate
+S-0,Doheny State Beach (stn S-0),2015-02-23,0.68,still failing when window closed,0,,rule early
+S-0,Doheny State Beach (stn S-0),2015-03-02,0.58,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-04-25,0.26,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-05-08,0.31,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-05-15,0.58,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-07-19,0.9,cleared,1,2,rule conservative
+S-0,Doheny State Beach (stn S-0),2015-09-15,1.53,cleared,2,7,indeterminate
+S-0,Doheny State Beach (stn S-0),2015-10-05,0.34,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-11-03,0.31,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-11-27,0.22,cleared,11,12,rule early
+S-0,Doheny State Beach (stn S-0),2015-12-13,0.52,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2015-12-25,1.2,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2016-03-07,0.27,cleared,1,14,indeterminate
+S-0,Doheny State Beach (stn S-0),2016-10-24,0.21,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2016-11-21,0.76,still failing when window closed,0,,rule early
+S-0,Doheny State Beach (stn S-0),2016-11-27,0.48,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2016-12-16,0.66,cleared,10,18,rule early
+S-0,Doheny State Beach (stn S-0),2017-01-20,0.22,still failing when window closed,19,,rule early
+S-0,Doheny State Beach (stn S-0),2017-03-22,0.23,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2017-05-10,1.57,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-01-09,1.5,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-02-27,0.37,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-03-03,0.25,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-03-11,0.56,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-03-18,0.47,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-03-23,0.46,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-10-13,0.44,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-11-22,0.23,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-11-30,0.87,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-12-06,1.96,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2018-12-25,0.5,cleared,2,6,indeterminate
+S-0,Doheny State Beach (stn S-0),2019-01-06,0.35,still failing when window closed,2,,rule early
+S-0,Doheny State Beach (stn S-0),2019-01-18,1.49,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-02-05,0.64,still failing when window closed,2,,rule early
+S-0,Doheny State Beach (stn S-0),2019-02-10,0.29,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-02-21,4.58,still failing when window closed,8,,rule early
+S-0,Doheny State Beach (stn S-0),2019-03-08,1.35,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-03-12,0.25,still failing when window closed,7,,rule early
+S-0,Doheny State Beach (stn S-0),2019-03-21,0.38,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-04-30,0.28,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-05-11,0.36,still failing when window closed,2,,rule early
+S-0,Doheny State Beach (stn S-0),2019-05-16,0.26,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-05-23,0.36,cleared,6,13,rule early
+S-0,Doheny State Beach (stn S-0),2019-11-20,1.12,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-11-29,2.63,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2019-12-08,1.08,cleared,4,10,rule early
+S-0,Doheny State Beach (stn S-0),2019-12-26,1.83,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-01-17,0.2,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-01-21,0.34,cleared,0,7,indeterminate
+S-0,Doheny State Beach (stn S-0),2020-02-10,0.24,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-02-23,0.28,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-03-13,2.82,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-03-23,1.71,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-03-27,0.52,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-04-10,4.02,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-11-08,0.42,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2020-12-29,0.94,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-01-22,0.29,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-01-29,1.45,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-03-03,0.43,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-03-12,0.74,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-03-15,0.27,cleared,1,7,indeterminate
+S-0,Doheny State Beach (stn S-0),2021-07-26,0.28,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-10-05,0.51,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-10-08,0.44,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-10-26,0.21,cleared,1,7,indeterminate
+S-0,Doheny State Beach (stn S-0),2021-12-16,0.49,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2021-12-29,2.44,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2022-04-22,0.24,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2022-09-12,0.32,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2022-12-12,1.02,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2023-01-05,2.56,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2023-01-10,0.23,cleared,6,14,rule early
+S-0,Doheny State Beach (stn S-0),2023-01-30,0.33,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2023-03-01,2.6,cleared,-1,6,indeterminate
+S-0,Doheny State Beach (stn S-0),2023-03-10,0.55,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2023-03-15,2.27,cleared,6,13,rule early
+S-0,Doheny State Beach (stn S-0),2023-05-05,0.55,still failing when window closed,17,,rule early
+S-0,Doheny State Beach (stn S-0),2023-08-21,1.08,cleared,10,16,rule early
+S-0,Doheny State Beach (stn S-0),2023-11-15,0.51,cleared,12,14,rule early
+S-0,Doheny State Beach (stn S-0),2023-12-22,0.74,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2023-12-30,0.21,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2024-01-22,2.57,cleared,1,8,indeterminate
+S-0,Doheny State Beach (stn S-0),2024-02-02,1.19,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2024-02-09,3.99,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2024-02-21,0.95,cleared,-1,6,indeterminate
+S-0,Doheny State Beach (stn S-0),2024-03-06,1.05,cleared,0,7,indeterminate
+S-0,Doheny State Beach (stn S-0),2024-03-15,0.4,cleared,4,13,rule early
+S-0,Doheny State Beach (stn S-0),2024-03-31,1.66,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2024-04-05,0.21,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2025-02-07,0.33,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2025-02-14,1.92,cleared,6,11,rule early
+S-0,Doheny State Beach (stn S-0),2025-03-06,1.01,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2025-03-14,1.88,still failing when window closed,20,,rule early
+S-0,Doheny State Beach (stn S-0),2025-05-05,0.28,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2025-10-15,0.68,cleared,4,6,rule early
+S-0,Doheny State Beach (stn S-0),2025-11-21,3.41,cleared,12,19,rule early
+S-0,Doheny State Beach (stn S-0),2026-02-11,0.7,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-02-19,1.77,cleared,1,4,indeterminate
+S-0,Doheny State Beach (stn S-0),2026-04-13,0.24,still failing when window closed,15,,rule early
+S-0,Doheny State Beach (stn S-0),2026-05-05,0.31,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-10-12,1.55,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-10-23,0.34,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-11-01,0.73,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-11-19,1.26,no exceedance observed,,,
+S-0,Doheny State Beach (stn S-0),2026-12-02,2.36,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-01-22,6.04,cleared,0,3,rule conservative
+39S,Crystal Cove (stn 39S),2010-01-26,0.27,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-02-06,1.97,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-02-09,0.28,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-02-21,0.21,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-02-27,1.33,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-03-07,0.52,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-04-12,0.83,cleared,0,1,rule conservative
+39S,Crystal Cove (stn 39S),2010-04-22,0.27,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-10-06,0.65,cleared,7,8,rule early
+39S,Crystal Cove (stn 39S),2010-10-25,1.72,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-10-30,0.26,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-11-23,0.71,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-12-06,0.65,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-12-26,7.62,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2010-12-29,0.91,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-01-03,0.74,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-02-20,1.04,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-02-27,0.79,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-03-27,2.01,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-05-18,0.47,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-10-05,0.72,cleared,5,6,rule early
+39S,Crystal Cove (stn 39S),2011-11-06,0.53,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-11-12,0.29,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-11-20,0.46,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2011-12-12,0.38,cleared,0,1,rule conservative
+39S,Crystal Cove (stn 39S),2012-01-23,0.84,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-02-15,0.26,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-03-18,0.79,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-03-26,0.83,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-04-13,0.8,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-04-26,0.33,cleared,0,1,rule conservative
+39S,Crystal Cove (stn 39S),2012-12-03,0.79,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-12-18,0.85,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-12-26,0.75,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2012-12-30,0.32,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2013-01-27,1.31,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2013-02-09,0.23,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2013-05-07,0.31,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2013-10-09,0.21,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2013-11-22,0.33,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2014-03-02,2.14,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2014-04-02,0.2,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2014-12-03,0.76,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2014-12-12,2.03,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-01-11,0.77,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-02-23,0.39,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-03-02,0.8,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-05-08,0.54,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-05-15,0.58,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-07-21,0.49,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-09-09,0.29,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-09-15,1.18,cleared,0,1,rule conservative
+39S,Crystal Cove (stn 39S),2015-12-13,0.46,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2015-12-22,0.61,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-01-07,1.99,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-02-18,0.36,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-03-07,0.6,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-03-11,0.45,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-04-10,0.27,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-10-24,0.85,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-11-21,0.62,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-11-27,0.7,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-12-16,1.14,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2016-12-24,2.51,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2017-01-12,1.21,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2017-01-23,4.46,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2017-02-11,1.74,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2017-02-19,1.82,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2017-02-27,0.34,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-01-09,0.8,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-02-27,0.33,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-10-13,0.77,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-11-22,0.35,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-11-30,0.89,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2018-12-06,3.55,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-01-07,0.57,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-01-17,3.62,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-02-05,3.26,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-02-10,0.43,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-02-21,2.74,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-03-02,0.28,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-03-08,0.61,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-05-16,0.21,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-11-20,0.22,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-11-29,2.3,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-12-08,1.02,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2019-12-26,3.01,cleared,0,7,indeterminate
+39S,Crystal Cove (stn 39S),2020-02-09,0.32,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2020-03-24,3.37,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2020-04-12,2.85,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2020-11-08,0.41,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2020-12-28,1.06,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-01-25,0.93,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-01-29,0.83,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-03-03,0.35,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-03-11,0.76,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-10-05,0.34,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-10-25,0.42,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-12-16,1.35,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2021-12-30,3.36,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2022-03-19,0.26,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2022-03-28,0.58,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2022-09-11,0.31,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2022-10-15,0.41,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2022-11-09,1.17,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-01-05,2.64,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-01-10,0.45,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-01-16,1.96,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-01-30,0.35,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-03-01,3.98,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-03-11,0.94,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-03-15,2.05,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-03-23,1.55,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-03-30,0.66,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-05-05,0.45,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-08-21,1.36,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-11-15,0.24,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-12-22,1.23,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2023-12-31,0.47,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-01-22,1.41,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-02-09,5.71,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-02-21,1.52,cleared,0,7,indeterminate
+39S,Crystal Cove (stn 39S),2024-03-03,0.48,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-03-06,0.72,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-03-23,0.27,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-03-31,2.15,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2024-04-14,0.31,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-01-27,0.56,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-02-14,1.84,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-03-06,0.29,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-03-14,0.34,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-11-16,1.5,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-11-21,0.28,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2025-12-26,0.96,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-01-04,0.74,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-02-11,0.47,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-02-19,0.82,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-04-13,0.39,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-10-12,0.32,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-10-22,0.8,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-11-14,0.33,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-11-19,0.28,no exceedance observed,,,
+39S,Crystal Cove (stn 39S),2026-12-01,0.5,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-01-22,6.04,still failing when window closed,3,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-01-26,0.27,cleared,3,6,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-02-06,1.97,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-02-09,0.28,cleared,4,6,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-02-21,0.21,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-02-27,1.33,cleared,2,3,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-03-07,0.52,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-04-12,0.83,cleared,0,1,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-04-22,0.27,cleared,15,16,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-10-06,0.65,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-10-25,1.72,cleared,0,1,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-10-30,0.26,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-11-23,0.71,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-12-06,0.65,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-12-26,7.62,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2010-12-29,0.91,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-01-03,0.74,cleared,17,18,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-02-20,1.04,cleared,3,4,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-02-27,0.79,still failing when window closed,18,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-03-27,2.01,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-05-18,0.47,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-10-05,0.72,cleared,1,2,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-11-06,0.53,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-11-12,0.29,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-11-20,0.46,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2011-12-12,0.38,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-01-23,0.84,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-02-15,0.26,cleared,14,15,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-03-18,0.79,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-03-26,0.83,cleared,1,2,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-04-13,0.8,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-04-26,0.33,cleared,0,1,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-12-03,0.79,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-12-18,0.85,cleared,0,1,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-12-26,0.75,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2012-12-30,0.32,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2013-01-27,1.31,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2013-02-09,0.23,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2013-05-07,0.31,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2013-10-09,0.21,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2013-11-22,0.33,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2014-03-02,2.14,cleared,16,17,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2014-04-02,0.2,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2014-12-03,0.76,cleared,0,6,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2014-12-12,2.03,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-01-11,0.77,cleared,9,10,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-02-23,0.39,still failing when window closed,2,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-03-02,0.8,cleared,2,8,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-05-08,0.54,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-05-15,0.58,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-07-21,0.49,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-09-09,0.29,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-09-15,1.18,cleared,1,7,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-12-13,0.46,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2015-12-22,0.61,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-01-07,1.99,cleared,-1,5,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-02-18,0.36,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-03-07,0.6,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-03-11,0.45,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-04-10,0.27,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-10-24,0.85,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-11-21,0.62,cleared,0,1,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-11-27,0.7,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-12-16,1.14,still failing when window closed,4,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2016-12-24,2.51,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2017-01-12,1.21,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2017-01-23,4.46,cleared,2,8,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2017-02-11,1.74,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2017-02-19,1.82,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2017-02-27,0.34,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-01-09,0.8,cleared,1,7,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-02-27,0.33,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-10-13,0.77,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-11-22,0.35,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-11-30,0.89,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2018-12-06,3.55,cleared,13,14,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-01-07,0.57,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-01-17,3.62,cleared,-1,5,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-02-05,3.26,still failing when window closed,1,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-02-10,0.43,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-02-21,2.74,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-03-02,0.28,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-03-08,0.61,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-05-16,0.21,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-11-20,0.22,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-11-29,2.3,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-12-08,1.02,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2019-12-26,3.01,cleared,0,4,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2020-02-09,0.32,cleared,1,4,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2020-03-24,3.37,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2020-04-12,2.85,cleared,3,9,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2020-11-08,0.41,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2020-12-28,1.06,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-01-25,0.93,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-01-29,0.83,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-03-03,0.35,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-03-11,0.76,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-10-05,0.34,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-10-25,0.42,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-12-16,1.35,cleared,-1,4,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2021-12-30,3.36,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2022-03-19,0.26,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2022-03-28,0.58,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2022-09-11,0.31,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2022-10-15,0.41,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2022-11-09,1.17,cleared,0,6,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-01-05,2.64,still failing when window closed,-1,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-01-10,0.45,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-01-16,1.96,cleared,2,8,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-01-30,0.35,cleared,1,2,rule conservative
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-03-01,3.98,cleared,0,6,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-03-11,0.94,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-03-15,2.05,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-03-23,1.55,cleared,-1,5,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-03-30,0.66,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-05-05,0.45,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-08-21,1.36,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-11-15,0.24,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-12-22,1.23,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2023-12-31,0.47,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-01-22,1.41,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-02-09,5.71,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-02-21,1.52,cleared,0,6,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-03-03,0.48,still failing when window closed,2,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-03-06,0.72,cleared,13,14,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-03-23,0.27,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-03-31,2.15,cleared,2,9,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2024-04-14,0.31,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-01-27,0.56,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-02-14,1.84,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-03-06,0.29,still failing when window closed,0,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-03-14,0.34,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-11-16,1.5,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-11-21,0.28,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2025-12-26,0.96,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-01-04,0.74,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-02-11,0.47,still failing when window closed,0,,rule early
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-02-19,0.82,cleared,-1,5,indeterminate
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-04-13,0.39,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-10-12,0.32,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-10-22,0.8,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-11-14,0.33,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-11-19,0.28,no exceedance observed,,,
+0,"Santa Ana River mouth (Huntington SB, stn 0)",2026-12-01,0.5,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-01-22,3.96,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-02-06,1.47,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-02-09,0.22,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-02-24,0.34,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-02-27,0.94,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-03-08,0.42,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-04-12,0.46,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-04-22,0.44,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2010-12-21,0.35,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-01-03,0.94,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-02-20,1.47,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-02-26,1.18,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-03-25,1.66,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-04-09,0.22,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-05-18,1.04,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-10-05,0.96,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-11-06,0.8,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-11-12,0.9,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-11-20,1.1,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2011-12-13,0.9,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-01-23,0.89,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-02-15,0.6,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-03-19,0.9,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-03-26,0.64,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-04-14,0.85,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-04-26,0.9,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-10-11,0.72,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-11-09,0.3,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-11-30,0.44,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-12-18,1.27,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2012-12-29,0.3,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-01-27,0.58,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-02-10,0.28,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-02-21,0.58,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-03-09,1.14,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-05-08,0.49,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-10-10,0.49,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-10-29,0.24,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-11-22,1.23,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-11-29,0.24,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2013-12-19,0.24,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-02-07,0.25,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-03-02,2.48,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-04-02,0.36,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-08-20,0.27,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-11-02,0.5,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-12-04,1.72,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-12-13,1.04,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-12-18,0.29,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2014-12-31,0.83,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-01-11,0.35,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-02-23,0.68,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-03-02,0.58,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-04-25,0.26,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-05-08,0.31,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-05-15,0.58,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-07-19,0.9,cleared,2,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-09-15,1.53,cleared,7,9,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-10-05,0.34,cleared,1,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-11-03,0.31,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-11-27,0.22,cleared,4,6,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-12-13,0.52,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2015-12-25,1.2,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2016-03-07,0.27,cleared,1,14,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2016-10-24,0.21,cleared,7,9,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2016-11-21,0.76,still failing when window closed,0,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2016-11-27,0.48,cleared,9,11,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2016-12-16,0.66,cleared,10,18,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2017-01-20,0.22,still failing when window closed,19,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2017-03-22,0.23,cleared,7,12,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2017-05-10,1.57,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-01-09,1.5,still failing when window closed,18,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-02-27,0.37,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-03-03,0.25,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-03-11,0.56,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-03-18,0.47,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-03-23,0.46,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-10-13,0.44,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-11-22,0.23,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-11-30,0.87,still failing when window closed,4,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-12-06,1.96,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2018-12-25,0.5,still failing when window closed,6,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-01-06,0.35,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-01-18,1.49,still failing when window closed,12,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-02-05,0.64,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-02-10,0.29,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-02-21,4.58,still failing when window closed,8,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-03-08,1.35,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-03-12,0.25,still failing when window closed,7,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-03-21,0.38,cleared,13,15,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-04-30,0.28,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-05-11,0.36,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-05-16,0.26,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-05-23,0.36,cleared,15,18,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-11-20,1.12,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-11-29,2.63,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-12-08,1.08,still failing when window closed,12,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2019-12-26,1.83,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-01-17,0.2,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-01-21,0.34,cleared,0,7,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-02-10,0.24,still failing when window closed,8,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-02-23,0.28,still failing when window closed,11,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-03-13,2.82,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-03-23,1.71,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-03-27,0.52,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-04-10,4.02,still failing when window closed,17,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-11-08,0.42,cleared,2,10,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2020-12-29,0.94,cleared,8,10,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-01-22,0.29,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-01-29,1.45,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-03-03,0.43,still failing when window closed,5,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-03-12,0.74,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-03-15,0.27,still failing when window closed,21,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-07-26,0.28,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-10-05,0.51,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-10-08,0.44,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-10-26,0.21,cleared,1,7,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-12-16,0.49,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2021-12-29,2.44,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2022-04-22,0.24,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2022-09-12,0.32,cleared,1,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2022-12-12,1.02,cleared,3,9,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-01-05,2.56,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-01-10,0.23,cleared,6,14,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-01-30,0.33,cleared,0,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-03-01,2.6,cleared,-1,6,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-03-10,0.55,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-03-15,2.27,cleared,13,21,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-05-05,0.55,still failing when window closed,17,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-08-21,1.08,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-11-15,0.51,cleared,6,12,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-12-22,0.74,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2023-12-30,0.21,still failing when window closed,18,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-01-22,2.57,still failing when window closed,8,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-02-02,1.19,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-02-09,3.99,still failing when window closed,3,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-02-21,0.95,still failing when window closed,6,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-03-06,1.05,still failing when window closed,7,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-03-15,0.4,cleared,4,13,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-03-31,1.66,still failing when window closed,2,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2024-04-05,0.21,still failing when window closed,19,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-02-07,0.33,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-02-14,1.92,still failing when window closed,18,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-03-06,1.01,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-03-14,1.88,still failing when window closed,20,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-05-05,0.28,cleared,1,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-10-15,0.68,cleared,6,7,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2025-11-21,3.41,still failing when window closed,19,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-02-11,0.7,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-02-19,1.77,still failing when window closed,21,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-04-13,0.24,still failing when window closed,15,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-05-05,0.31,still failing when window closed,21,,rule early
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-10-12,1.55,cleared,1,8,indeterminate
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-10-23,0.34,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-11-01,0.73,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-11-19,1.26,no exceedance observed,,,
+SJC1Z,San Juan Creek point zero (stn SJC1Z),2026-12-02,2.36,no exceedance observed,,,
