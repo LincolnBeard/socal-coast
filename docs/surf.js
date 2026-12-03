@@ -804,12 +804,15 @@
         under = "rgba(6,26,54,0.30)"; uwd = wd + 1.7;
         ctx.setLineDash([]);
       } else {
+        // Windy-style wind: solid white streaks that STREAM along the
+        // field (the dashed ticks we had before neither moved nor read
+        // at phone size). Length and travel speed grow with mph; the
+        // comet fade tapers them. No heads, no dashes.
         const mph = f.wS || 0;
-        sp = 0.0008 * (0.35 + mph * 0.075);
-        col = "rgba(245,248,252,0.92)";
-        wd = 1.3; len = 11 + Math.min(6, mph * 0.3);
-        under = "rgba(8,20,40,0.45)"; uwd = wd + 1.3;
-        ctx.setLineDash([3, 3.6]);
+        sp = 0.00055 * (0.3 + mph * 0.11);
+        col = "rgba(255,255,255,0.78)";
+        wd = 1.3; len = 7 + Math.min(30, mph * 1.9);
+        ctx.setLineDash([]);
       }
       p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
       const cur = m.project([p.lon, p.lat]);
