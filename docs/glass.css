@@ -283,7 +283,13 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 html { background: #0c0c0c; }
 html[data-theme="light"] { background: #f2f3f0; }
 #map { touch-action: none; }
-#map { height: 100vh; height: 100lvh; height: 100dvh; }
+#map { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; }
+/* Scroll-hold: the document keeps 2px of scroll so the page can rest at
+   scrollY 1. In the in-app browser (and Safari) a page held off its top
+   keeps the browser chrome minimized and the window full height, which
+   is what lets the fixed map paint edge to edge. */
+html, body { overflow: visible; }
+body { min-height: calc(100lvh + 2px); }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
