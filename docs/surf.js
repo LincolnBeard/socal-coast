@@ -1569,7 +1569,7 @@
         <li><b>OpenStreetMap and Nominatim</b> address search for adding your own spot. Basemap © OpenStreetMap contributors, via OpenFreeMap.</li>
       </ul>
       <h3>About</h3>
-      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device.</p>`;
+      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device. <a href="terms.html">Data and API terms</a>.</p>`;
     tab.appendChild(el);
   }
   // Surf-first: the app opens on surf. Old rain links (?view=rain, flood,

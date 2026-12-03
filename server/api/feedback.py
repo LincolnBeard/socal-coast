@@ -58,15 +58,45 @@ def append_record(rec):
     return True
 
 
+ALLOWED_ORIGINS = ("https://lincolnbeard.github.io", "null")
+
+
+def cors_origin(headers):
+    o = headers.get("Origin") or ""
+    if o in ALLOWED_ORIGINS or o.startswith("http://localhost") or o.startswith("http://127.0.0.1"):
+        return o
+    return None
+
+
 class handler(BaseHTTPRequestHandler):
+    def _cors(self):
+        o = cors_origin(self.headers)
+        if o:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+
     def _send(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        # The app's POST carries a JSON content type, so browsers
+        # preflight it. Answer only allowlisted origins.
+        o = cors_origin(self.headers)
+        self.send_response(204)
+        if o:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         self._send(200, {"ok": True,

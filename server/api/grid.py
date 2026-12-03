@@ -21,6 +21,15 @@ LON0, DLON, NX = -118.62, 0.16, 9
 _cache = {"body": None, "at": 0}
 CACHE_TTL = 1800
 
+ALLOWED_ORIGINS = ("https://lincolnbeard.github.io", "null")
+
+
+def cors_origin(headers):
+    o = headers.get("Origin") or ""
+    if o in ALLOWED_ORIGINS or o.startswith("http://localhost") or o.startswith("http://127.0.0.1"):
+        return o
+    return None
+
 
 def _fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "socal-coast-api"})
@@ -47,12 +56,18 @@ def grid_body():
 
 
 class handler(BaseHTTPRequestHandler):
+    def _cors(self):
+        o = cors_origin(self.headers)
+        if o:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+
     def do_GET(self):
         try:
             body = grid_body()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors()
             self.send_header("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -61,7 +76,7 @@ class handler(BaseHTTPRequestHandler):
             body = json.dumps({"error": str(e)}).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors()
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoCal Coast: data and API terms</title>
+<style>
+  body { background: #0c0c0c; color: #f2f2f7; font: 16px/1.6 -apple-system, system-ui, sans-serif; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
+  p, li { color: #d8d8de; } a { color: #6db3ff; }
+  .back { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="./">Back to SoCal Coast</a></p>
+<h1>Data and API terms</h1>
+<p>SoCal Coast is a personal project by Kevin Chapman. These terms cover the site, its API (socal-coast-api.vercel.app), and the forecast archive published in its repository.</p>
+
+<h2>What is public data</h2>
+<p>The raw inputs are public and belong to their publishers: NOAA and NDBC buoy observations, National Weather Service forecasts, NOAA tide predictions, Open-Meteo model data, OC Health Care Agency beach postings, and California BeachWatch sampling results. Nothing here changes their terms.</p>
+
+<h2>What is ours</h2>
+<p>The compiled products are ours: the per-spot scores, verdicts and runoff outlooks, the daily forecast archive as a compiled record, and the fitted per-break analyses behind them. Copyright 2026 Kevin Chapman, all rights reserved.</p>
+<ul>
+  <li>Do not scrape, bulk-harvest, or systematically republish API responses, archive files, or site content.</li>
+  <li>Do not build a competing service on this API or present its output as your own.</li>
+  <li>Brief quotation with attribution and a link back is fine. So is linking.</li>
+</ul>
+
+<h2>Not official guidance</h2>
+<p>Surf and water-quality information here is a local model over public data, offered as is, with no warranty. For official beach status, closures, and health advisories, the source is the OC Health Care Agency at <a href="https://ocbeachinfo.com">ocbeachinfo.com</a>. When this app and the county disagree, the county is right by definition.</p>
+
+<h2>The code</h2>
+<p>The map engine derives from the open-source LA Rain project (BSD 2-Clause, Pachter Lab). The surf layer, data server, and everything built on top of it are the author's work and are not open source. See the NOTICE file in the repository.</p>
+</main>
+</body>
+</html>

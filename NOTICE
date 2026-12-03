@@ -1,0 +1,21 @@
+SoCal Coast: licensing notice
+
+This repository is built on LA Rain (github.com/pachterlab/larain),
+Copyright (c) 2026 Lior Pachter, used under the BSD 2-Clause License
+(see LICENSE). The upstream portions of the code remain under that
+license, and the upstream README is preserved as UPSTREAM_README.md.
+
+Everything else here is the work of Kevin Chapman: the surf layer
+(docs/surf.js and the SoCal Coast additions to the other files in
+docs/), the data server (server/), the verification archive and its
+tooling, the research, and the compiled data products the API serves.
+Copyright (c) 2026 Kevin Chapman. All rights reserved. No license is
+granted to copy, redistribute, scrape, or reuse those portions or the
+API's output, beyond brief quotation with attribution. See
+docs/terms.html for the data and API terms.
+
+The public data sources (NOAA and NDBC, the National Weather Service,
+Open-Meteo, the OC Health Care Agency, and the state BeachWatch
+program) remain the property of their publishers and are used under
+their terms. Official beach status is OC Health's, at
+ocbeachinfo.com; this app is not an official source.

@@ -22,6 +22,12 @@ SoCal Coast is a surf conditions web app for the Orange County, CA coast: live b
 - Data sources: NOAA tides station 9410580 (Newport), NDBC buoys 46222 (north spots + Crystal Cove) and 46224 (San Clemente), Open-Meteo marine/forecast grid served through /api/grid, NWS SGX surf zone forecast parsed client-side.
 - Scoring (v2.0) thresholds live in surf.js and coast.py; do not retune them casually.
 
+## Lockdown (Dec 3, 2026)
+- The public repo is the receipt book: app code, the daily prediction archive, published results. Private material never enters it: fitted model parameters, the joined BeachWatch dataset and its successors, raw feedback exports, tokens. Those live server-side (Vercel env and functions) or in Kevin's private staging only.
+- The runoff outlook model, when built, is server-side only. Client/server parity governs the threshold runoff engine, not the fitted model.
+- API CORS is an allowlist (the github.io origin, localhost, "null") in every api/*.py, and /api/spots serves only the buoy fields the app renders. Do not widen either without Kevin's say.
+- Licensing: NOTICE at the repo root. Upstream LA Rain portions are BSD-2 (LICENSE); all SoCal Coast additions are Kevin's, all rights reserved. Data and API terms live at docs/terms.html, linked from the Sources tab.
+
 ## Water honesty and feedback
 - `OUTLETS` in surf.js lists the creek and river-mouth breaks (Santa Ana River, San Juan Creek, Aliso, Salt Creek, Poche, San Mateo, San Onofre). The BeachWatch backtest showed the flat 72h rule fails at these, so their Water block leads with live county status from `/api/county` (server: coast.county_status over ocbeachinfo.com) and phrases the countdown as guidance, never an all-clear. Do not extend the flat "clean" wording to outlet spots.
 - Verdict feedback ("Was it? Better / Right / Worse") renders in the spot sheet only. Records live on-device in localStorage `socal-feedback` and POST to `/api/feedback`; the server appends them to `data/feedback/feedback.jsonl` only when `SOCAL_FEEDBACK_GITHUB_TOKEN` is set. Anonymous by design: random device id, spot and hour only.
