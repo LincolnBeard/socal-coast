@@ -335,7 +335,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .tabs [data-tab="surf"] { display: none !important; }
 #bestchip {
   position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
-  top: calc(64px + env(safe-area-inset-top));
+  top: calc(74px + env(safe-area-inset-top));
   max-width: calc(100vw - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   padding: 8px 14px; border-radius: 999px; cursor: pointer;
   font: 500 0.8125rem/1.2 -apple-system, system-ui, sans-serif; color: var(--text);
@@ -388,7 +388,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
   position: fixed; z-index: 26; left: 50%; transform: translateX(-50%);
   bottom: calc(14px + env(safe-area-inset-bottom));
   width: min(620px, calc(100vw - 20px));
-  padding: 14px 16px 10px; border-radius: 22px; display: block;
+  padding: 14px 16px 14px; border-radius: 22px; display: block;
   background: var(--glass-bg), var(--glass-bg-solid);
   backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5);
   border: 1px solid var(--glass-border);
@@ -457,6 +457,11 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 .pin.ok::before { background: var(--apple-accents-orange); }
 .pin.bad::before { background: var(--apple-accents-red); }
 .pin.fav::before { box-shadow: 0 0 0 2.5px #ffd75e, 0 1px 6px rgba(0,0,0,.5); }
+.pin.dim::before { width: 11px; height: 11px; opacity: .72; }
+.lpin { width: 30px; height: 30px; background: transparent; border: 0; position: relative; cursor: pointer; padding: 0; }
+.lpin::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: rgba(196,218,244,.92); border: 1.5px solid rgba(8,14,26,.55); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.lpin.fav::before { width: 11px; height: 11px; background: var(--apple-accents-blue); border-color: rgba(8,14,26,.4); box-shadow: 0 0 0 2.5px #ffd75e, 0 1px 5px rgba(0,0,0,.5); }
+#map.z-low .lpin::before { width: 7px; height: 7px; opacity: .55; }
 .surf-layers .tog { padding: 11px 0; }
 @media (prefers-reduced-motion: reduce) {
   #sheet, #scrub, #bestchip { transition: none !important; }
@@ -484,7 +489,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 #btn-search { display: grid; place-items: center; }
 #btn-search svg { display: block; }
 #maplegend {
-  position: fixed; z-index: 24; left: 10px; top: calc(108px + env(safe-area-inset-top));
+  position: fixed; z-index: 24; left: 10px; top: calc(121px + env(safe-area-inset-top));
   padding: 8px 11px; border-radius: 12px; color: var(--text);
   font: 500 0.75rem/1.5 -apple-system, system-ui, sans-serif;
   background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid rgba(255,255,255,.13);

@@ -78,6 +78,7 @@
     loadSpot(spot).then(d => openPreviewSheet(d)).catch(() => closeSheet());
   }
   const $ = (s, r) => (r || document).querySelector(s);
+  document.addEventListener("gesturestart", e => e.preventDefault());
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
@@ -426,7 +427,7 @@
       if (selIdx != null) r.value = selIdx;
       const p = (r.value / 143) * 100;
       r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
-      if (l) l.style.left = Math.min(93, Math.max(7, p)) + "%";
+      if (l) l.style.left = Math.min(92, Math.max(8.5, p)) + "%";
     }
     const t = $("#sc-title");
     if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
@@ -554,16 +555,30 @@
     // is colored by verdict, so the map itself says where it is good.
     // Saved spots keep a gold ring and star.
     for (const s of allSpots()) {
-      if (!favs.includes(s.name) && !s.custom && !recNames.has(s.name)) continue;
       const fav = favs.includes(s.name);
       const sc = scoreByName[s.name];
+      const dim = !fav && !s.custom && !recNames.has(s.name);
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "pin" + (fav ? " fav" : "") + (sc ? " " + sc.cls : "");
+      el.className = "pin" + (fav ? " fav" : "") + (dim ? " dim" : "") + (sc ? " " + sc.cls : "");
       el.title = s.name; el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
       el.textContent = fav ? "★" : "";
       el.onclick = () => openSpotSheet(s.name);
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
+    }
+    // The library: every named break on the coast gets a small pale dot
+    // on load, so the map reads as a coastline of spots. Tapping one
+    // loads its live conditions. A library spot already carried as a
+    // core or saved spot is skipped (it has its full dot above), and a
+    // favorited library spot carries the gold ring.
+    for (const sp of SPOT_LIBRARY) {
+      if (allSpots().some(x => Math.abs(x.lat - sp.lat) * 111 + Math.abs(x.lon - sp.lon) * 92 < 0.3)) continue;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "lpin" + (favs.includes(sp.name) ? " fav" : "");
+      el.title = sp.name; el.setAttribute("aria-label", `${sp.name}, surf spot`);
+      el.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
+      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([sp.lon, sp.lat]).addTo(m));
     }
   }
   // ---------------- custom spots ----------------
@@ -754,6 +769,8 @@
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
     window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
+    const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
+    window.__socalMap.on("zoomend", zClass); zClass();
     fetchFlow().then(() => syncFlow());
   }
   function startFlow() {
@@ -1324,7 +1341,7 @@
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
       <label class="tog"><input type="checkbox" data-surf="fronts"> Wave fronts <small>crest lines marching in, spacing from the period</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
-      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>your spots on the map</small></label>
+      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>
       <h3>Wave size</h3>
       <div class="wash-seg" role="group" aria-label="Wave size display">
         <button type="button" data-wash="smooth">Smooth</button><button type="button" data-wash="bands">Bands</button><button type="button" data-wash="contour">Contours</button><button type="button" data-wash="dots">Dots</button>
