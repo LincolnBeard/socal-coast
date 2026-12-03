@@ -648,13 +648,26 @@
   let washMode = "bands";
   try { washMode = localStorage.getItem("socal-wash") || "bands"; } catch (e) { }
   let frontParts = [];
-  function spawnPart() {
-    for (let tries = 0; tries < 14; tries++) {
-      const lon = FLOW_BOX.lon0 + Math.random() * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
-      const lat = FLOW_BOX.lat0 + Math.random() * (FLOW_BOX.lat1 - FLOW_BOX.lat0);
-      if (isWater(lon, lat)) return { lon, lat, age: 0, max: 100 + Math.random() * 140 };
+  function spawnPart(kind) {
+    // Spawn mostly inside the current viewport (clamped to the flow
+    // box): spread over the whole box, the field looked empty at phone
+    // zoom. Density where the eye is, like Windy.
+    let lon0 = FLOW_BOX.lon0, lon1 = FLOW_BOX.lon1, lat0 = FLOW_BOX.lat0, lat1 = FLOW_BOX.lat1;
+    const m = window.__socalMap;
+    if (m && Math.random() < 0.78) {
+      try {
+        const b = m.getBounds();
+        lon0 = Math.max(lon0, b.getWest()); lon1 = Math.min(lon1, b.getEast());
+        lat0 = Math.max(lat0, b.getSouth()); lat1 = Math.min(lat1, b.getNorth());
+      } catch (e) { }
     }
-    return { lon: -117.95, lat: 33.42, age: 0, max: 80 };
+    const max = kind === "wind" ? 90 + Math.random() * 110 : 220 + Math.random() * 220;
+    for (let tries = 0; tries < 14; tries++) {
+      const lon = lon0 + Math.random() * (lon1 - lon0);
+      const lat = lat0 + Math.random() * (lat1 - lat0);
+      if (isWater(lon, lat)) return { lon, lat, age: 0, max };
+    }
+    return { lon: -117.95, lat: 33.42, age: 0, max: 120 };
   }
   function initFlow() {
     const mapEl = document.getElementById("map");
@@ -673,8 +686,8 @@
     if (REDUCED) { // one static frame of the field, no loop
       if (!flowParts.length) {
         const mob = (document.getElementById("map") || {}).clientWidth < 700;
-        for (let i = 0, n = mob ? 110 : 170; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart() });
-        for (let i = 0, n = mob ? 60 : 90; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+        for (let i = 0, n = mob ? 240 : 320; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart("swell") });
+        for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       }
       setTimeout(() => { try { drawFlow(); } catch (e) { } }, 350);
       return;
@@ -682,8 +695,8 @@
     if (!flowParts.length) {
       const mob = (document.getElementById("map") || {}).clientWidth < 700;
       flowParts = [];
-      for (let i = 0, n = mob ? 110 : 170; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart() });
-      for (let i = 0, n = mob ? 85 : 120; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart() });
+      for (let i = 0, n = mob ? 240 : 320; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart("swell") });
+      for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
@@ -791,7 +804,7 @@
       if (p.kind === "wind" && !flowWind) continue;
       const f = flowAt(p.lon, p.lat, idx);
       const v = f && (p.kind === "swell" ? f.swV : f.wV);
-      if (!v) { Object.assign(p, spawnPart()); continue; }
+      if (!v) { Object.assign(p, spawnPart(p.kind)); continue; }
       const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
       let sp, col, wd, len, under = null, uwd = 0;
       // Two visual languages, deliberately unlike: swell is a solid blue
@@ -803,7 +816,7 @@
         const h = f.swH || 0;
         sp = 0.00029 * (0.45 + Math.min(2.2, h) * 0.5);
         col = swellRGBA(h);
-        wd = 1.7; len = (56 + Math.min(48, h * 12)) * (W < 700 ? 0.55 : 1);
+        wd = 2; len = (11 + Math.min(10, h * 2.2)) * (W < 700 ? 0.85 : 1);
         under = "rgba(6,26,54,0.30)"; uwd = wd + 1.7;
         ctx.setLineDash([]);
       } else {
@@ -813,8 +826,8 @@
         // comet fade tapers them. No heads, no dashes.
         const mph = f.wS || 0;
         sp = 0.00055 * (0.3 + mph * 0.11);
-        col = "rgba(255,255,255,0.78)";
-        wd = 1.3; len = 7 + Math.min(30, mph * 1.9);
+        col = "rgba(255,255,255,0.82)";
+        wd = 1.3; len = 12 + Math.min(24, mph * 2.0);
         ctx.setLineDash([]);
       }
       p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
@@ -826,7 +839,7 @@
       if (under) { ctx.strokeStyle = under; ctx.lineWidth = uwd; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke(); }
       ctx.strokeStyle = col; ctx.lineWidth = wd;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke();
-      if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart());
+      if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart(p.kind));
     }
     // Wave fronts (prototype layer): crest lines perpendicular to the
     // swell, marching shoreward at phase speed (faster on a longer
@@ -1181,7 +1194,7 @@
     el.innerHTML = `<h3>Surf</h3>
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
       <label class="tog"><input type="checkbox" data-surf="fronts"> Wave fronts <small>crest lines marching in, spacing from the period</small></label>
-      <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>dashed pale ticks</small></label>
+      <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>your spots on the map</small></label>
       <h3>Wave size</h3>
       <div class="wash-seg" role="group" aria-label="Wave size display">
