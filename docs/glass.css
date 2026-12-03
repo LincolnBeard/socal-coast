@@ -526,5 +526,10 @@ html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="light"] { color-scheme: light; }
 :focus-visible { outline: 2px solid var(--accent, #3b9eff); outline-offset: 2px; }
 button, input, select, [role="button"] { touch-action: manipulation; }
+/* iOS focus zoom: a text field under 16px makes the whole page zoom
+   in when tapped, and in an in-app webview it stays zoomed, so the
+   app looks enlarged and cut off on the right. Every text entry sits
+   at 16px so focusing it never scales the page. */
+input[type="text"], input[type="search"], input:not([type]), textarea, select { font-size: 1rem !important; }
 body { overscroll-behavior: none; }
 #sheet { overscroll-behavior: contain; }
