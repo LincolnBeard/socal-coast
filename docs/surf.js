@@ -79,6 +79,13 @@
   }
   const $ = (s, r) => (r || document).querySelector(s);
   document.addEventListener("gesturestart", e => e.preventDefault());
+  let snapping = false;
+  window.addEventListener("scroll", () => {
+    if ((!window.scrollX && !window.scrollY) || snapping) return;
+    snapping = true;
+    requestAnimationFrame(() => { window.scrollTo(0, 0); snapping = false; });
+  }, { passive: true });
+  document.addEventListener("focusout", () => setTimeout(() => window.scrollTo(0, 0), 60));
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
@@ -427,7 +434,11 @@
       if (selIdx != null) r.value = selIdx;
       const p = (r.value / 143) * 100;
       r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
-      if (l) l.style.left = Math.min(92, Math.max(8.5, p)) + "%";
+      if (l) {
+        const half = l.offsetWidth / 2, w = r.clientWidth;
+        const cx = Math.min(w - half, Math.max(half, (p / 100) * w));
+        l.style.left = (r.offsetLeft + cx) + "px";
+      }
     }
     const t = $("#sc-title");
     if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
@@ -611,7 +622,7 @@
     box.parentNode.insertBefore(wrap, box);
     const form = $(".as-form", wrap), addr = $(".as-addr", wrap), nameIn = $(".as-name", wrap),
       msg = $(".as-msg", wrap), results = $(".as-results", wrap);
-    $(".as-open", wrap).onclick = () => { form.hidden = false; $(".as-open", wrap).hidden = true; addr.focus(); };
+    $(".as-open", wrap).onclick = () => { form.hidden = false; $(".as-open", wrap).hidden = true; addr.focus({ preventScroll: true }); };
     $(".as-cancel", wrap).onclick = () => { form.hidden = true; $(".as-open", wrap).hidden = false; msg.textContent = ""; results.innerHTML = ""; };
     $(".as-find", wrap).onclick = async () => {
       const q = addr.value.trim();
@@ -1300,7 +1311,7 @@
     const ov = $("#searchov"); if (!ov) return;
     ov.hidden = false;
     const inp = $(".so-in", ov); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
-    setTimeout(() => inp.focus(), 60);
+    setTimeout(() => inp.focus({ preventScroll: true }), 60);
   }
   async function runSearch() {
     const ov = $("#searchov"); if (!ov) return;
