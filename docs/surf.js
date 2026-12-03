@@ -1014,6 +1014,15 @@
   }
   async function loadSurf() {
     const box = $("#spots"); if (!box) return;
+    // Modern dialog behavior: Escape closes the topmost layer.
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      const ov = $("#searchov");
+      if (ov && !ov.hidden) { ov.hidden = true; return; }
+      if (document.body.classList.contains("sheet-open")) closeSheet();
+    });
+    // Offline shell: register the service worker (progressive enhancement).
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => { }); } catch (e) { } }
     addSpotUI(); scrubUI();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
