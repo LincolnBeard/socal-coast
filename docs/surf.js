@@ -234,9 +234,12 @@
   async function nextTide() {
     try {
       if (!tideCache) {
-        const now = new Date();
-        const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
-        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${ymd(now)}&range=156&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
+        // Begin yesterday, in LOCAL date parts: toISOString is UTC, and
+        // from 4 PM PT on it named tomorrow, leaving no past prediction
+        // to interpolate from and blanking the tide readout all evening.
+        const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+        const begin = ymd(new Date(Date.now() - 86400000));
+        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${begin}&range=180&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
       }
       const now = Date.now();
       for (const p of tideCache) {
