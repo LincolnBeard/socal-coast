@@ -81,11 +81,12 @@
   document.addEventListener("gesturestart", e => e.preventDefault());
   let snapping = false;
   window.addEventListener("scroll", () => {
+    if (window.__probe) return; // ?probe=1 runs its own scroll experiment
     if ((!window.scrollX && !window.scrollY) || snapping) return;
     snapping = true;
     requestAnimationFrame(() => { window.scrollTo(0, 0); snapping = false; });
   }, { passive: true });
-  document.addEventListener("focusout", () => setTimeout(() => window.scrollTo(0, 0), 60));
+  document.addEventListener("focusout", () => { if (!window.__probe) setTimeout(() => window.scrollTo(0, 0), 60); });
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
