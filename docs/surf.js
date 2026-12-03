@@ -454,44 +454,56 @@
     const s = $("#sc-sub");
     if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
     renderTide();
+    renderSwell();
   }
-  // Tide lives in the lever: a curve across the same five days the
-  // slider spans, a dot at the selected hour, and a plain readout.
-  let tidePathFor = null;
+  // Tide lives in the lever as a vertical gauge: the level rises and
+  // falls with the selected hour, ticks mark the five-day high and low.
+  let tideRange = null;
   function renderTide() {
-    const txt = $("#td-text"), path = $("#td-path"), fill = $("#td-fill"), dot = $("#td-dot");
+    const txt = $("#td-text"), fill = $(".td-fillv"), dot = $("#td-dot");
     if (!txt || !tideCache || tideCache.length < 2) return;
     const base = new Date(); base.setHours(0, 0, 0, 0);
-    if (tidePathFor !== tideCache) {
-      tidePathFor = tideCache;
-      const pts = [];
-      for (let i = 0; i <= 143; i++) { const td = tideAt(new Date(base.getTime() + i * 3600000)); if (td) pts.push({ i, ft: td.ft }); }
-      if (pts.length > 2) {
-        const lo = Math.min(...pts.map(p => p.ft)) - 0.3, hi = Math.max(...pts.map(p => p.ft)) + 0.3;
-        const X = i => (i / 143) * 300, Y = ft => 29 - ((ft - lo) / (hi - lo)) * 26;
-        const d = pts.map((p, k) => `${k ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.ft).toFixed(1)}`).join(" ");
-        path.setAttribute("d", d);
-        fill.setAttribute("d", d + ` L${X(pts[pts.length - 1].i).toFixed(1)},32 L${X(pts[0].i).toFixed(1)},32 Z`);
-        path.dataset.lo = lo; path.dataset.hi = hi;
+    if (!tideRange || tideRange.src !== tideCache) {
+      const fts = [];
+      for (let i = 0; i <= 143; i++) { const td = tideAt(new Date(base.getTime() + i * 3600000)); if (td) fts.push(td.ft); }
+      if (fts.length > 2) {
+        const mn = Math.min(...fts), mx = Math.max(...fts);
+        tideRange = { src: tideCache, lo: mn - 0.3, hi: mx + 0.3, mn, mx };
+        const hk = $("#td-tick-hi"), lk = $("#td-tick-lo");
+        if (hk) hk.style.bottom = ((mx - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100 + "%";
+        if (lk) lk.style.bottom = ((mn - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100 + "%";
       }
     }
     const when = selIdx == null ? new Date() : selDate();
     const td = tideAt(when);
-    if (!td || !path.dataset.lo) { txt.textContent = ""; dot.style.display = "none"; return; }
-    const lo = +path.dataset.lo, hi = +path.dataset.hi;
-    const idx = selIdx == null ? nowIdx() : selIdx;
-    // The dot is an HTML element over the stretched SVG: an SVG circle
-    // under preserveAspectRatio="none" renders as an ellipse.
-    dot.style.display = "";
-    dot.style.left = (idx / 143) * 100 + "%";
-    dot.style.top = ((29 - ((td.ft - lo) / (hi - lo)) * 26) / 32) * 100 + "%";
+    if (!td || !tideRange) { txt.textContent = ""; if (dot) dot.style.display = "none"; return; }
+    const pct = Math.max(0, Math.min(100, ((td.ft - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100));
+    if (fill) fill.style.height = pct + "%";
+    if (dot) { dot.style.display = ""; dot.style.bottom = pct + "%"; }
     if (selIdx == null) {
       let nx = null;
       for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
-      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.ft.toFixed(1)} ft at ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
+      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}${nx ? ` \u00b7 ${nx.kind} ${nx.ft.toFixed(1)} ft at ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
     } else {
       txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}`;
     }
+  }
+  // The swell scale gets a marker: the size at the center of the map
+  // for the selected hour, so the legend and the wash stay in step.
+  function renderSwell() {
+    const mk = $("#sw-marker"), tx = $("#sw-text");
+    if (!mk) return;
+    const m = window.__socalMap;
+    let h = null;
+    if (m) {
+      const c = m.getCenter(), idx = selIdx == null ? nowIdx() : selIdx;
+      const offs = [[0, 0], [-0.15, -0.15], [-0.35, -0.15], [-0.15, -0.35], [-0.35, -0.35], [-0.55, -0.2]];
+      for (const [dx, dy] of offs) { const f = flowAt(c.lng + dx, c.lat + dy, idx); if (f && f.swH != null) { h = f.swH; break; } }
+    }
+    if (h == null) { mk.style.display = "none"; if (tx) tx.textContent = ""; return; }
+    mk.style.display = "";
+    mk.style.left = Math.max(0, Math.min(100, (h / 8) * 100)) + "%";
+    if (tx) tx.textContent = h.toFixed(1) + " ft";
   }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
@@ -524,7 +536,7 @@
       const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
       return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><div class="td-wrap"><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/></svg><div id="td-dot"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -792,6 +804,7 @@
     flowCtx = flowCanvas.getContext("2d");
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
+    window.__socalMap.on("moveend", () => renderSwell());
     window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
     const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
     window.__socalMap.on("zoomend", zClass); zClass();
@@ -825,7 +838,7 @@
   // One color language for size, shared by the lever scale, the map
   // wash, and every streak: pale at 1 ft, full blue at 4, bright at 6,
   // near white at 8+. If the scale says it, the map shows it.
-  const SW_STOPS = [[0, [90, 165, 245, 0.14]], [2, [56, 148, 235, 0.42]], [4, [56, 148, 235, 0.72]], [6, [140, 200, 255, 0.88]], [8, [232, 246, 255, 0.95]]];
+  const SW_STOPS = [[0, [38, 92, 178, 0.30]], [1.5, [33, 116, 214, 0.48]], [3, [28, 148, 226, 0.62]], [4.5, [36, 182, 232, 0.76]], [6.5, [120, 214, 242, 0.88]], [8, [214, 244, 255, 0.96]]];
   function swellRGBA(h, mul = 1) {
     h = Math.max(0, h || 0);
     let a = SW_STOPS[0], b = SW_STOPS[SW_STOPS.length - 1];
