@@ -490,12 +490,12 @@ html[data-theme="light"] #maplegend { background: rgba(255,255,255,.55); }
 .lg-sw.fronts { height: 9px; border: 2px solid #9fc6ee; border-bottom: 0; border-radius: 10px 10px 0 0; }
 #searchfield { display: none; }
 @media (min-width: 900px) {
-  #bestchip { top: calc(16px + env(safe-area-inset-top)); left: calc(50% + 10px); transform: none; }
+  #bestchip { top: calc(23px + env(safe-area-inset-top)); left: calc(50% + 10px); transform: none; }
 }
 @media (min-width: 1250px) {
   #searchfield {
     display: flex; align-items: center; gap: 8px; position: fixed; z-index: 25;
-    top: calc(11px + env(safe-area-inset-top)); right: calc(50% + 10px);
+    top: calc(20px + env(safe-area-inset-top)); right: calc(50% + 10px);
     width: 250px; height: 40px; padding: 0 14px; border-radius: 999px; cursor: text;
     font: 400 0.8125rem -apple-system, system-ui, sans-serif; color: var(--muted, #9aa7ba); text-align: left;
     background: rgba(18,22,32,.55); border: 1px solid rgba(255,255,255,.13);
