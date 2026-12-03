@@ -1279,6 +1279,7 @@ map.on("mousemove", e => {
 });
 map.on("mouseout", () => $("#hover").hidden = true);
 function hoverReadout(e) {
+  return; // SoCal Coast: the rain depth readout stays off
   const h = $("#hover");
   if (!S.grid || (popup && popup.isOpen())) { h.hidden = true; return; }
   let txt = "";

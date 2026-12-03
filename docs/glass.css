@@ -300,6 +300,7 @@ html[data-theme="light"] body { background: #f2f3f0; }
 .edge-strip { position: fixed; left: 0; right: 0; height: 12px; pointer-events: none; z-index: 40; background: rgba(12,12,12,.85); }
 html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 .edge-strip.top { top: 0; }
+#hover { display: none !important; }
 .edge-strip.bottom { bottom: 0; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
@@ -458,7 +459,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 
 /* Lever data strip: tide curve and the swell scale (the rain scale's heirs) */
 .lv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 600 0.6875rem -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-.lv-h #sw-text { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 0.71875rem; text-align: right; }
+.lv-h #sw-text { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 0.71875rem; text-align: right; white-space: nowrap; }
 .lv-data { display: flex; gap: 18px; margin-top: 20px; min-height: 64px; }
 .lv-tide2 { display: flex; gap: 10px; flex: none; align-items: stretch; }
 .td-gauge { position: relative; width: 12px; flex: none; border-radius: 6px; background: rgba(160,175,200,.16); }
