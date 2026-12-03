@@ -396,13 +396,18 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 .a-dot.good { background: var(--apple-accents-green); } .a-dot.ok { background: var(--apple-accents-orange); } .a-dot.bad { background: var(--apple-accents-red); }
 .a-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-v { color: var(--text-2); font-size: 0.78125rem; }
-#searchov { position: fixed; z-index: 60; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 14px; background: var(--matte, #10131a); border-radius: 0 0 20px 20px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
-.so-bar { display: flex; gap: 8px; }
-.so-in { flex: 1; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(140,150,170,.3); background: rgba(140,150,170,.1); color: var(--text); font: 400 0.90625rem -apple-system, system-ui, sans-serif; }
-.so-cancel { border: 0; background: none; color: var(--accent, #6db3ff); font: 500 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
-.so-msg { font-size: 0.78125rem; color: var(--text-2); margin: 9px 2px 0; }
+#searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); animation: so-drop .18s ease; }
+@keyframes so-drop { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 760px) { #searchov { left: 8px; right: 8px; } }
+#so-inwrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+#so-inwrap[hidden] { display: none; }
+#brand.searching .logo, #brand.searching .hdr-buttons { display: none; }
+.so-in { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(140,150,170,.3); background: rgba(140,150,170,.12); color: var(--text); font: 400 1rem -apple-system, system-ui, sans-serif; }
+.so-cancel { flex: none; border: 0; background: none; color: var(--accent, #6db3ff); font: 500 0.9375rem -apple-system, system-ui, sans-serif; cursor: pointer; padding: 8px 4px; }
+.so-msg { font-size: 0.78125rem; color: var(--text-2); margin: 2px 2px 0; }
 .so-msg:empty { display: none; }
-.so-results { display: grid; gap: 6px; margin-top: 8px; }
+.so-results { display: grid; gap: 6px; margin-top: 8px; max-height: 46vh; overflow-y: auto; }
+.so-results:empty { display: none; }
 .so-results button { text-align: left; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(140,150,170,.22); background: rgba(140,150,170,.08); color: var(--text); font: 400 0.8125rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 
 /* Chip rotation crossfade */

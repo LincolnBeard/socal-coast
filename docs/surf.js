@@ -652,7 +652,7 @@
     $(".as-find", wrap).onclick = async () => {
       const q = addr.value.trim();
       if (!q) { msg.textContent = "Type an address or beach name first."; return; }
-      msg.textContent = "Looking…"; results.innerHTML = "";
+      msg.textContent = "Looking…"; results.innerHTML = ""; syncSearchCard();
       const lib = libMatch(q);
       const libHtml = lib.map((sp, i) => `<button type="button" data-rlib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
       try {
@@ -1169,8 +1169,8 @@
     // Modern dialog behavior: Escape closes the topmost layer.
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape") return;
-      const ov = $("#searchov");
-      if (ov && !ov.hidden) { ov.hidden = true; return; }
+      const wrap = $("#so-inwrap");
+      if (wrap && !wrap.hidden) { closeSearch(); return; }
       if (document.body.classList.contains("sheet-open")) closeSheet();
     });
     // Offline shell: register the service worker (progressive enhancement).
@@ -1243,10 +1243,18 @@
     if (!$("#searchov")) {
       const ov = document.createElement("div");
       ov.id = "searchov"; ov.hidden = true;
-      ov.innerHTML = `<div class="so-bar"><input class="so-in" type="text" placeholder="Beach, street address, or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button></div><div class="so-msg"></div><div class="so-results"></div>`;
+      ov.innerHTML = `<div class="so-msg"></div><div class="so-results"></div>`;
       document.body.appendChild(ov);
-      $(".so-cancel", ov).onclick = () => { ov.hidden = true; };
-      $(".so-in", ov).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+    }
+    if (!$("#so-inwrap")) {
+      // The field lives inside the brand capsule: opening search morphs
+      // the capsule into the field, results hang below it as a card.
+      const wrap = document.createElement("div");
+      wrap.id = "so-inwrap"; wrap.hidden = true;
+      wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach, street address, or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button>`;
+      const brand = $("#brand"); if (brand) brand.appendChild(wrap);
+      $(".so-cancel", wrap).onclick = () => closeSearch();
+      $(".so-in", wrap).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
     }
     moveTop();
   }
@@ -1335,14 +1343,26 @@
   }
   function openSearch() {
     buildChrome();
-    const ov = $("#searchov"); if (!ov) return;
-    ov.hidden = false;
-    const inp = $(".so-in", ov); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
+    const ov = $("#searchov"), wrap = $("#so-inwrap"); if (!ov || !wrap) return;
+    const inp = $(".so-in", wrap); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
+    const brand = $("#brand"); if (brand) brand.classList.add("searching");
+    wrap.hidden = false;
+    syncSearchCard();
     setTimeout(() => inp.focus({ preventScroll: true }), 60);
+  }
+  function closeSearch() {
+    const ov = $("#searchov"), wrap = $("#so-inwrap");
+    const brand = $("#brand"); if (brand) brand.classList.remove("searching");
+    if (wrap) { wrap.hidden = true; const inp = $(".so-in", wrap); if (inp) inp.blur(); }
+    if (ov) ov.hidden = true;
+  }
+  function syncSearchCard() {
+    const ov = $("#searchov"); if (!ov) return;
+    ov.hidden = !($(".so-msg", ov).textContent.trim() !== "" || $(".so-results", ov).children.length > 0);
   }
   async function runSearch() {
     const ov = $("#searchov"); if (!ov) return;
-    const q = $(".so-in", ov).value.trim();
+    const q = $(".so-in", $("#so-inwrap")).value.trim();
     const msg = $(".so-msg", ov), results = $(".so-results", ov);
     if (!q) { msg.textContent = "Type a beach, address, or place first."; return; }
     msg.textContent = "Looking…"; results.innerHTML = "";
@@ -1350,17 +1370,18 @@
     const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
     let rs = [];
     try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`); } catch (e) { }
-    if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try a break name, beach, or city."; return; }
+    if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try a break name, beach, or city."; syncSearchCard(); return; }
     msg.textContent = "Tap the right one:";
     results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
+    syncSearchCard();
     $$("[data-lib]", results).forEach(b => b.onclick = () => {
       const sp = lib[+b.dataset.lib];
-      ov.hidden = true;
+      closeSearch();
       openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
     });
     $$("[data-sr]", results).forEach(b => b.onclick = () => {
       const r = rs[+b.dataset.sr];
-      ov.hidden = true;
+      closeSearch();
       openFoundSpot({ name: r.display_name.split(",")[0], lat: parseFloat(r.lat), lon: parseFloat(r.lon) }, 1.0);
     });
   }
