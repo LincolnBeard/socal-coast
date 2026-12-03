@@ -22,6 +22,10 @@ SoCal Coast is a surf conditions web app for the Orange County, CA coast: live b
 - Data sources: NOAA tides station 9410580 (Newport), NDBC buoys 46222 (north spots + Crystal Cove) and 46224 (San Clemente), Open-Meteo marine/forecast grid served through /api/grid, NWS SGX surf zone forecast parsed client-side.
 - Scoring (v2.0) thresholds live in surf.js and coast.py; do not retune them casually.
 
+## Water honesty and feedback
+- `OUTLETS` in surf.js lists the creek and river-mouth breaks (Santa Ana River, San Juan Creek, Aliso, Salt Creek, Poche, San Mateo, San Onofre). The BeachWatch backtest showed the flat 72h rule fails at these, so their Water block leads with live county status from `/api/county` (server: coast.county_status over ocbeachinfo.com) and phrases the countdown as guidance, never an all-clear. Do not extend the flat "clean" wording to outlet spots.
+- Verdict feedback ("Was it? Better / Right / Worse") renders in the spot sheet only. Records live on-device in localStorage `socal-feedback` and POST to `/api/feedback`; the server appends them to `data/feedback/feedback.jsonl` only when `SOCAL_FEEDBACK_GITHUB_TOKEN` is set. Anonymous by design: random device id, spot and hour only.
+
 ## Verification archive
 - `data/archive/<date>.json` is a daily snapshot (our verdicts and inputs, NWS surf zone text, Open-Meteo forecasts as issued, NDBC buoy obs, OC Beachinfo county status), written by `server/collect_archive.py`. It exists because public forecasts are overwritten and can only be scored later if they were saved at the time. Do not delete or rewrite past days. Surfline forecasts are deliberately not archived (terms unchecked).
 

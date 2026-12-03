@@ -251,6 +251,14 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .water { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .w-k { font-size: 0.65625rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); font-weight: 650; }
 .w-line { font-size: 0.75rem; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
+.w-line.county a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.w-line.county.posted { color: var(--text); }
+.fbrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fb-q { font-size: 0.8125rem; font-weight: 650; }
+.fb-btns { display: flex; gap: 6px; }
+.fb-b { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; }
+.fb-b.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fb-note { font-size: 0.75rem; color: var(--text-2); }
 
 /* spot pins on the map */
 .pin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #338ce9; box-shadow: 0 1px 5px rgba(0,0,0,.45); cursor: pointer; padding: 0; color: #7a5b00; font-size: 0.5625rem; line-height: 1; display: grid; place-items: center; }

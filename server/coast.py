@@ -311,3 +311,29 @@ def build(now=None):
             "basin_buoy": buoys.get("46086"), "spots": spots}
 
 
+
+
+def county_status():
+    """Live OC Health beach postings from ocbeachinfo.com, parsed the
+    same way the verification archive collector parses them. postings
+    concatenates the section texts that are in effect, so clients can
+    match beach names against what the county actually posted."""
+    req = urllib.request.Request("https://ocbeachinfo.com/", headers=UA)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        html_doc = r.read().decode("utf-8", "replace")
+    t = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html_doc)
+    t = re.sub(r"<[^>]+>", " ", t)
+    t = re.sub(r"\s+", " ", t.replace("&nbsp;", " ")).strip()
+    parts = {}
+    for name, nxt in (("closures", "WARNINGS"), ("warnings", "ADVISORIES"),
+                      ("advisories", "The Environmental Health staff advises")):
+        m = re.search(re.escape(name.upper()) + r"[:\s]([\s\S]*?)" + re.escape(nxt), t)
+        seg = m.group(1).strip() if m else ""
+        parts[name] = {
+            "none_in_effect": ("currently in effect" in seg and seg.lower().startswith(("ocean", "no ocean"))) or "No ocean" in seg,
+            "text": seg[:1500],
+        }
+    postings = " ".join(p["text"] for p in parts.values() if not p["none_in_effect"])
+    return {"ok": True, "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "source": "https://ocbeachinfo.com/", "sections": parts,
+            "postings": postings}

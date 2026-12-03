@@ -19,6 +19,18 @@ for the five spots the frontend ranks.
 
 `GET /api/health` returns `{"ok": true}`.
 
+`GET /api/county` returns live OC Health beach postings from
+ocbeachinfo.com (closures, warnings, advisories, plus a concatenated
+`postings` text of what is in effect). The frontend matches its creek
+and river-mouth spots against it. Cached 30 minutes.
+
+`/api/feedback` collects verdict feedback ("Was it? Better / Right /
+Worse") from the app. POST appends the record as a line to
+`data/feedback/feedback.jsonl` in the GitHub repo, which needs a
+fine-grained token in the `SOCAL_FEEDBACK_GITHUB_TOKEN` env var
+(contents: write, this repo only). Until that is set, GET reports
+`configured: false` and taps live only on users' devices.
+
 Responses are cached for 10 minutes. If an upstream source fails, the
 last good response is served stale instead of an error.
 

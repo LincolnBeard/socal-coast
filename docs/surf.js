@@ -48,6 +48,7 @@
     { name: "Thalia Street", area: "Laguna Beach", lat: 33.5362, lon: -117.7779 },
     { name: "Agate Street", area: "Laguna Beach", lat: 33.5291, lon: -117.7726 },
     { name: "Brooks Street", area: "Laguna Beach", lat: 33.5091, lon: -117.7490 },
+    { name: "Aliso Beach", area: "Laguna Beach", lat: 33.5083, lon: -117.7518, aka: ["aliso creek", "aliso"] },
     { name: "Salt Creek", area: "Dana Point", lat: 33.4788, lon: -117.7237, aka: ["gravels"] },
     { name: "Doheny State Beach", area: "Dana Point", lat: 33.4602, lon: -117.6768, aka: ["doho"] },
     { name: "Poche Beach", area: "Capistrano Beach", lat: 33.4469, lon: -117.6539 },
@@ -62,6 +63,26 @@
     { name: "Lower Trestles", area: "Trestles", lat: 33.3853, lon: -117.5937, aka: ["lowers"] },
     { name: "Church", area: "Trestles", lat: 33.3800, lon: -117.5900 },
   ];
+  // Creek and river-mouth breaks. The BeachWatch backtest (research/
+  // beachwatch-backtest.md) showed the flat 72 hour rule fails at
+  // these: samples keep failing past the clock after most storms, and
+  // the county lifts postings on passing samples, not on the clock.
+  // At these spots the Water block leads with live county status and
+  // the countdown is phrased as guidance. match: substrings looked for
+  // in the county postings text from /api/county.
+  const OUTLETS = {
+    "River Jetties": { drain: "the Santa Ana River", match: ["santa ana river", "huntington state beach"] },
+    "Salt Creek": { drain: "Salt Creek", match: ["salt creek"] },
+    "Aliso Beach": { drain: "Aliso Creek", match: ["aliso"] },
+    "Poche Beach": { drain: "Poche Creek", match: ["poche"] },
+    "Doheny State Beach": { drain: "San Juan Creek", match: ["doheny", "san juan creek"] },
+    "San Onofre": { drain: "San Onofre Creek", match: ["san onofre"] },
+    "Cottons": { drain: "San Mateo Creek", match: ["san mateo", "trestles"] },
+    "Upper Trestles": { drain: "San Mateo Creek", match: ["san mateo", "trestles"] },
+    "Middles": { drain: "San Mateo Creek", match: ["san mateo", "trestles"] },
+    "Lower Trestles": { drain: "San Mateo Creek", match: ["san mateo", "trestles"] },
+    "Church": { drain: "San Mateo Creek", match: ["san mateo", "trestles"] },
+  };
   function libMatch(q) {
     const n = q.trim().toLowerCase();
     if (n.length < 2) return [];
@@ -1048,6 +1069,48 @@
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
     if (lastAll) paintSpots(lastAll);
   }
+  // County status (OC Health postings) for creek and river-mouth
+  // spots, from our own server's /api/county.
+  let countyPromise = null;
+  function fetchCounty() {
+    if (!window.SOCAL_API) return Promise.resolve(null);
+    if (!countyPromise) countyPromise = fetch(window.SOCAL_API + "/api/county").then(r => (r.ok ? r.json() : null)).catch(() => null);
+    return countyPromise;
+  }
+  function fillCountyLines(root) {
+    const els = $$("[data-county]", root || document);
+    if (!els.length) return;
+    fetchCounty().then(c => {
+      for (const el of els) {
+        const o = OUTLETS[el.dataset.county]; if (!o) continue;
+        const link = ` <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
+        if (!c || !c.ok) { el.innerHTML = `County status unavailable right now.${link}`; continue; }
+        const hit = o.match.some(m => (c.postings || "").toLowerCase().includes(m));
+        if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posting in effect for this beach.</b> Official status:${link}`; }
+        else el.innerHTML = `No county posting for this beach right now.${link}`;
+      }
+    });
+  }
+  // Verdict feedback: one tap per spot per hour the verdict describes.
+  // Kept on the device (localStorage "socal-feedback") in the exact
+  // shape the server endpoint accepts, and POSTed too; the server
+  // stores it only when configured (see server/api/feedback.py).
+  // Anonymous: a random device id, spot and hour only.
+  const FB_KEY = "socal-feedback";
+  function fbBucket() { const t = selIdx != null ? selDate() : new Date(); if (selIdx == null) t.setMinutes(0, 0, 0); return t.toISOString(); }
+  function fbLoad() { try { return JSON.parse(localStorage.getItem(FB_KEY)) || []; } catch (e) { return []; } }
+  function fbExisting(spot, bucket) { return fbLoad().find(r => r.spot === spot && r.bucket === bucket) || null; }
+  function fbDevice() {
+    try { let id = localStorage.getItem("socal-device"); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("socal-device", id); } return id; } catch (e) { return "anon"; }
+  }
+  function fbRate(spot, bucket, rating, snap) {
+    const list = fbLoad().filter(r => !(r.spot === spot && r.bucket === bucket));
+    const rec = Object.assign({ v: 1, ts: new Date().toISOString(), device: fbDevice(), spot, bucket, rating }, snap || {});
+    list.push(rec);
+    try { localStorage.setItem(FB_KEY, JSON.stringify(list.slice(-500))); } catch (e) { }
+    if (window.SOCAL_API) { try { fetch(window.SOCAL_API + "/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec), keepalive: true }).catch(() => { }); } catch (e) { } }
+    return rec;
+  }
   function spotView(d) {
     // Everything a card shows, for the current selection: live (buoy-fed)
     // when selIdx is null, the forecast hour otherwise.
@@ -1094,7 +1157,7 @@
     const w = view.dialW ? { deg: view.dialW.deg, len: 6 + view.dialW.mph * 0.55 } : null;
     return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions"><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="9.5" class="dial-n">N</text>${arrow(w, wcol, 15)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
   }
-  function renderSpot(d, isNearest, view) {
+  function renderSpot(d, isNearest, view, inSheet) {
     const swell = view.big == null ? "—" : view.big.toFixed(1);
     const tideTxt = view.tideTxt;
     const windTxt = view.windTxt;
@@ -1102,20 +1165,30 @@
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
     let water = "";
+    let fbRunoff = null;
     if (d.gauge && d.gauge.in) {
       const rs = runoffStatus(d.gauge.in);
+      fbRunoff = rs.state;
       const gname = esc(d.gauge.short || d.gauge.name);
+      const outlet = OUTLETS[d.spot.name] || null;
       let line;
-      if (rs.state === "raining") line = `still raining near ${gname}. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.`;
+      if (rs.state === "raining") line = outlet
+        ? `still raining near ${gname}. The 72 hour clock starts when the rain stops. This break drains ${outlet.drain}, where county samples often keep failing after the clock runs out.`
+        : `still raining near ${gname}. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.`;
       else if (rs.state === "dirty") {
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
-        line = `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). Check OC Health beach status before getting in.`;
+        line = outlet
+          ? `dirty water. The usual 72 hour wait ends around ${when} (about ${rs.hoursLeft}h left), but this break drains ${outlet.drain}, and county samples here have kept failing past that mark after most storms. Treat the clock as a floor, not an all-clear.`
+          : `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). Check OC Health beach status before getting in.`;
       } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. Check OC Health beach status before getting in.`;
-      else line = `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
+      else line = outlet
+        ? `past the 72 hour window, but this break drains ${outlet.drain}. The county lifts postings on passing samples, not on the clock, so read the county line above before you call it clean.`
+        : `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
       const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
       const temp = nwsCache && nwsCache.temp ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div><div class="w-line">Runoff: ${line}</div>${rainLine}${temp}</div>`;
+      const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
+      water = `<div class="water"><div class="w-k">Water</div>${county}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}</div>`;
     }
     let dayline = "";
     if (view.timeline && view.bestWin) {
@@ -1131,6 +1204,13 @@
       dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
+    let fb = "";
+    if (inSheet) {
+      const bucket = fbBucket();
+      const ex = fbExisting(d.spot.name, bucket);
+      const fbtn = (r, label) => `<button type="button" class="fb-b${ex && ex.rating === r ? " on" : ""}" data-fb-rate="${r}">${label}</button>`;
+      fb = `<div class="fbrow" data-fb-spot="${esc(d.spot.name)}" data-fb-bucket="${bucket}" data-fb-verdict="${esc(view.verdict)}" data-fb-swell="${view.big == null ? "" : view.big.toFixed(2)}" data-fb-per="${view.per == null ? "" : Math.round(view.per)}" data-fb-runoff="${fbRunoff || ""}"><span class="fb-q">Was it?</span><span class="fb-btns">${fbtn("better", "Better")}${fbtn("right", "Right")}${fbtn("worse", "Worse")}</span><span class="fb-note">${ex ? "Noted. Tap to change." : "One tap. This is how the scoreboard stays honest."}</span></div>`;
+    }
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
       <div class="bigrow"><div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>${dialSVG(view)}</div>
@@ -1138,6 +1218,7 @@
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
       ${water}
+      ${fb}
     </div>`;
   }
   function paintSpots(all) {
@@ -1152,6 +1233,7 @@
     }
     updateChip(all); renderSheet(); renderTide();
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
+    fillCountyLines(box);
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
     paintPins();
@@ -1322,9 +1404,20 @@
     if (!d && lastAll) d = lastAll.find(x => x.spot.name === sheetName) || null;
     let nearest = null, nd = 1e9;
     if (userPos && lastAll) for (const x of lastAll) { const dd = distMi(userPos.lat, userPos.lon, x.spot.lat, x.spot.lon); if (dd < nd) { nd = dd; nearest = x.spot.name; } }
-    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d)) : `<p class="muted" style="font-size:12.5px">Loading this spot…</p>`;
+    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : `<p class="muted" style="font-size:12.5px">Loading this spot…</p>`;
     $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
+    fillCountyLines(cardBox);
+    $$("[data-fb-rate]", cardBox).forEach(b => b.onclick = () => {
+      const row = b.closest("[data-fb-spot]"); if (!row) return;
+      fbRate(row.dataset.fbSpot, row.dataset.fbBucket, b.dataset.fbRate, {
+        verdict: row.dataset.fbVerdict || null,
+        swell_ft: row.dataset.fbSwell === "" ? null : parseFloat(row.dataset.fbSwell),
+        period_s: row.dataset.fbPer === "" ? null : parseFloat(row.dataset.fbPer),
+        runoff: row.dataset.fbRunoff || null,
+      });
+      renderSheet();
+    });
     const saveBox = $("#sheet-save");
     if (previewData) {
       const nm = previewData.spot.name;
