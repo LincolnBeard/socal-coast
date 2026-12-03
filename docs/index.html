@@ -180,7 +180,7 @@
 if (window.__probe) {
   window.addEventListener("load", () => setTimeout(() => {
     const sat = () => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden"; document.body.appendChild(p); const v = getComputedStyle(p).paddingTop; p.remove(); return v; };
-    const meas = tag => ({ tag, ih: innerHeight, sat: sat(), vv: Math.round(visualViewport.height), sy: Math.round(scrollY) });
+    const meas = tag => ({ tag, ih: innerHeight, sat: sat(), vv: Math.round(visualViewport.height), sy: Math.round(scrollY), fs: !!document.fullscreenElement });
     const out = [meas("1-rest")];
     const show = () => { let el = document.getElementById("probe-out"); if (!el) { el = document.createElement("div"); el.id = "probe-out"; el.style.cssText = "position:fixed;top:130px;left:10px;right:10px;z-index:999;background:#fff;color:#000;font:12px/1.5 monospace;padding:10px;border-radius:10px;white-space:pre-wrap"; document.body.appendChild(el); } el.textContent = out.map(o => JSON.stringify(o)).join("\n"); };
     show();
@@ -191,7 +191,18 @@ if (window.__probe) {
     setTimeout(() => { out.push(meas("2-scrolled")); show();
       document.body.style.minHeight = "calc(100dvh + 2px)";
       window.scrollTo(0, 1);
-      setTimeout(() => { out.push(meas("3-hold")); show(); }, 1000);
+      setTimeout(() => { out.push(meas("3-hold")); show();
+        const btn = document.createElement("button");
+        btn.textContent = "TAP: fullscreen test";
+        btn.style.cssText = "display:block;margin-top:10px;padding:12px 16px;font:700 14px monospace;background:#000;color:#fff;border:0;border-radius:8px";
+        btn.onclick = async () => {
+          let note = "ok";
+          try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }
+          catch (e) { note = "err:" + (e && e.message || e); }
+          setTimeout(() => { const m = meas("4-fullscreen"); m.note = note; out.push(m); show(); btn.remove(); }, 900);
+        };
+        document.getElementById("probe-out").appendChild(btn);
+      }, 1000);
     }, 1400);
   }, 1200));
 }
