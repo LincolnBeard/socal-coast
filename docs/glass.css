@@ -505,3 +505,11 @@ html[data-theme="light"] #maplegend { background: rgba(255,255,255,.55); }
   html[data-theme="light"] #searchfield { background: rgba(255,255,255,.55); }
   #btn-search { display: none; }
 }
+
+/* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+:focus-visible { outline: 2px solid var(--accent, #3b9eff); outline-offset: 2px; }
+button, input, select, [role="button"] { touch-action: manipulation; }
+body { overscroll-behavior: none; }
+#sheet { overscroll-behavior: contain; }

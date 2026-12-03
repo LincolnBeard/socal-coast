@@ -1,1 +1,22 @@
-{"background_color":"#0b0d12","display":"standalone","name":"SoCal Coast","short_name":"SoCal Coast","start_url":".","theme_color":"#0b0d12"}
+{
+ "background_color": "#0b0d12",
+ "display": "standalone",
+ "name": "SoCal Coast",
+ "short_name": "SoCal Coast",
+ "start_url": ".",
+ "theme_color": "#0b0d12",
+ "icons": [
+  {
+   "src": "https://socal-coast-api.vercel.app/api/icon?s=192",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://socal-coast-api.vercel.app/api/icon?s=512",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
