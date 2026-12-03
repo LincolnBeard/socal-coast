@@ -1,0 +1,27 @@
+# SoCal Coast: project notes for Claude Code
+
+## What this is
+SoCal Coast is a surf conditions web app for the Orange County, CA coast: live buoys, swell/wind flow on a map, a 5-day playable forecast lever, spot verdicts, and a runoff (water quality after rain) engine. It began as a fork of LA Rain (pachterlab/larain, BSD 2-Clause; LICENSE is retained and upstream files are modified, not replaced).
+
+## Layout
+- `docs/` is the static site, served by GitHub Pages from the main branch. Live: https://lincolnbeard.github.io/socal-coast/
+- `server/` is a Python API on Vercel (project socal-coast-api): /api/spots, /api/grid, /api/health, /api/icon. `server/coast.py` is the engine, `server/coast_server.py` and `server/api/*.py` are the HTTP layer.
+- `tokens/` holds the Apple iOS 26 design tokens (Figma exports in tokens/src) and the Style Dictionary config that generates `docs/tokens-dark.css` and `docs/tokens-light.css`. Never hand-edit the generated token files.
+- `shots/` holds Playwright verification scripts used by the maintainer's agent.
+
+## Key files
+- `docs/surf.js`: all surf logic (spots, scoring, flow field, lever, sheet, search, layers). A standalone IIFE layered over upstream app.js.
+- `docs/app.js` and `docs/style.css`: upstream LA Rain code with small, marked patches (map exposed as window.__socalMap, popupPoint and hoverReadout neutralized).
+- `docs/glass.css`: the SoCal design layer loaded after style.css. Liquid Glass only in the functional layer (capsules, lever, cards); content surfaces stay matte.
+- `docs/sw.js`: service worker. Navigations network-first, versioned statics cache-first, cross-origin never intercepted.
+
+## Rules that matter
+- The runoff engine exists twice: in docs/surf.js and in server/coast.py. They must produce identical states for the same inputs. Any change to one must be mirrored in the other and the parity called out.
+- Asset versions: every change to surf.js, glass.css, or app.js bumps its ?v=N query string in docs/index.html, and every deploy bumps the CACHE name in docs/sw.js.
+- Public UI copy never uses the word "beginner". Verdict labels are exactly: "Good to go", "Pick your window", "Skip it".
+- Data sources: NOAA tides station 9410580 (Newport), NDBC buoys 46222 (north spots + Crystal Cove) and 46224 (San Clemente), Open-Meteo marine/forecast grid served through /api/grid, NWS SGX surf zone forecast parsed client-side.
+- Scoring (v2.0) thresholds live in surf.js and coast.py; do not retune them casually.
+
+## Working style
+- Verify changes on the rendered page at a phone viewport (390x844), measuring computed styles and geometry, not just code.
+- Keep changes scoped. This codebase has a long history of small, verified, single-purpose commits.
