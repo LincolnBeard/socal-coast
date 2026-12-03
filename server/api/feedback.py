@@ -70,10 +70,12 @@ def cors_origin(headers):
 
 class handler(BaseHTTPRequestHandler):
     def _cors(self):
+        # Vary goes out unconditionally: a response cached without it
+        # would be served to other origins by the edge cache.
+        self.send_header("Vary", "Origin")
         o = cors_origin(self.headers)
         if o:
             self.send_header("Access-Control-Allow-Origin", o)
-            self.send_header("Vary", "Origin")
 
     def _send(self, code, obj):
         body = json.dumps(obj).encode()

@@ -44,10 +44,12 @@ def county_body():
 
 class handler(BaseHTTPRequestHandler):
     def _cors(self):
+        # Vary goes out unconditionally: a response cached without it
+        # would be served to other origins by the edge cache.
+        self.send_header("Vary", "Origin")
         o = cors_origin(self.headers)
         if o:
             self.send_header("Access-Control-Allow-Origin", o)
-            self.send_header("Vary", "Origin")
 
     def do_GET(self):
         try:
