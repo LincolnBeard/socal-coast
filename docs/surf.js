@@ -416,7 +416,7 @@
   }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
-    const b = $("#sc-play"); if (b) b.textContent = "▶";
+    const b = $("#sc-play"); if (b) b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg>';
   }
   function startPlay() {
     if (REDUCED) { // one step per press instead of auto-play
@@ -424,7 +424,7 @@
       syncScrub(); if (lastAll) paintSpots(lastAll);
       return;
     }
-    const b = $("#sc-play"); if (b) b.textContent = "❚❚";
+    const b = $("#sc-play"); if (b) b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="#fff"/></svg>';
     if (selIdx == null) { selIdx = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); }
     playTimer = setInterval(() => {
       selIdx++;
@@ -445,7 +445,7 @@
       const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
       return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast">▶</button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><div class="td-wrap"><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/></svg><div id="td-dot"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-tide"><div class="lv-h"><span>Tide · Newport</span><span id="td-text"></span></div><div class="td-wrap"><svg id="td-svg" viewBox="0 0 300 32" preserveAspectRatio="none" aria-hidden="true"><path id="td-fill" d=""/><path id="td-path" d=""/></svg><div id="td-dot"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size on the map</span></div><div class="lv-grad"></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -642,7 +642,14 @@
     pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
     frontsOn = localStorage.getItem("socal-lyr-fronts") === "on";
   } catch (e) { }
-  function syncFlow() { if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
+  function syncLegend() {
+    const lg = $("#maplegend"); if (!lg) return;
+    const rows = { swell: flowSwell && !frontsOn, fronts: frontsOn, wind: flowWind };
+    let any = false;
+    $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
+    lg.hidden = !any;
+  }
+  function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
   let washCanvas = null, washFor = -1, washModeFor = "";
   let washMode = "bands";
@@ -800,7 +807,7 @@
       }
     }
     for (const p of flowParts) {
-      if (p.kind === "swell" && !flowSwell) continue;
+      if (p.kind === "swell" && (!flowSwell || frontsOn)) continue;
       if (p.kind === "wind" && !flowWind) continue;
       const f = flowAt(p.lon, p.lat, idx);
       const v = f && (p.kind === "swell" ? f.swV : f.wV);
@@ -1043,6 +1050,20 @@
       el.innerHTML = `<div class="sheet-handle"></div><button class="sheet-x" type="button" aria-label="Close">×</button><div id="sheet-top"></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-all"></div>`;
       document.body.appendChild(el);
       $(".sheet-x", el).onclick = () => closeSheet();
+    }
+    if (!$("#maplegend")) {
+      const lg = document.createElement("div");
+      lg.id = "maplegend"; lg.hidden = true;
+      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <em>dash, color = size</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      document.body.appendChild(lg);
+    }
+    if (!$("#searchfield")) {
+      const sf = document.createElement("button");
+      sf.id = "searchfield"; sf.type = "button";
+      sf.setAttribute("aria-label", "Search for your local spot");
+      sf.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Search for your local spot</span>`;
+      sf.onclick = () => openSearch();
+      document.body.appendChild(sf);
     }
     if (!$("#bestchip")) {
       const chip = document.createElement("button");
