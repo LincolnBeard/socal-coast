@@ -276,6 +276,12 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .dial-c { fill: var(--text-2); }
 
 /* animated flow layer */
+/* The page canvas matches the basemap's own land color, so the
+   browser-chrome strips (behind the clock, under the floating bar)
+   read as a continuation of the map instead of a black cut. These
+   are the OpenFreeMap styles' background colors, verbatim. */
+html { background: #0c0c0c; }
+html[data-theme="light"] { background: #f2f3f0; }
 #map { touch-action: none; }
 #map { height: 100vh; height: 100lvh; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
