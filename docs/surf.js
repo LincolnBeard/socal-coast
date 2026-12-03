@@ -523,7 +523,7 @@
     if (!m || wireMapTap.done) return; wireMapTap.done = true;
     m.on("click", e => {
       const t = e.originalEvent && e.originalEvent.target;
-      if (t && t.closest && t.closest(".pin")) return;
+      if (t && t.closest && t.closest(".pin, .lpin")) return;
       const { lat, lng } = e.lngLat;
       if (tapPopup) tapPopup.remove();
       const wrap = document.createElement("div");

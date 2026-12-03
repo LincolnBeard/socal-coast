@@ -449,7 +449,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 /* HIG pass (Dec 2026): 44pt hit targets, Reduce Transparency, motion.
    Pins become a 44pt button carrying a 15px visual dot (::before); the
    verdict color and the saved ring live on the dot, not the button. */
-.pin { width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; position: relative; font-size: 0.5rem; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.65); }
+.pin { width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; position: absolute; font-size: 0.5rem; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.65); }
 .pin.good, .pin.ok, .pin.bad, .pin.fav { background: transparent; }
 .pin.fav { box-shadow: none; }
 .pin::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: var(--apple-accents-blue); box-shadow: 0 1px 5px rgba(0,0,0,.45); }
@@ -458,7 +458,7 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 .pin.bad::before { background: var(--apple-accents-red); }
 .pin.fav::before { box-shadow: 0 0 0 2.5px #ffd75e, 0 1px 6px rgba(0,0,0,.5); }
 .pin.dim::before { width: 11px; height: 11px; opacity: .72; }
-.lpin { width: 30px; height: 30px; background: transparent; border: 0; position: relative; cursor: pointer; padding: 0; }
+.lpin { width: 30px; height: 30px; background: transparent; border: 0; position: absolute; cursor: pointer; padding: 0; }
 .lpin::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: rgba(9,30,56,.88); border: 1.5px solid rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(0,0,0,.45); }
 .lpin.fav::before { width: 11px; height: 11px; background: var(--apple-accents-blue); border-color: rgba(8,14,26,.4); box-shadow: 0 0 0 2.5px #ffd75e, 0 1px 5px rgba(0,0,0,.5); }
 #map.z-low .lpin::before { width: 7px; height: 7px; opacity: .55; }
@@ -531,5 +531,9 @@ button, input, select, [role="button"] { touch-action: manipulation; }
    app looks enlarged and cut off on the right. Every text entry sits
    at 16px so focusing it never scales the page. */
 input[type="text"], input[type="search"], input:not([type]), textarea, select { font-size: 1rem !important; }
+/* Map overlays always paint above the flow canvas (#flow, z-index 2):
+   markers and popups were ghosting under the swell model. */
+.maplibregl-marker { z-index: 3; }
+.maplibregl-popup { z-index: 6; }
 body { overscroll-behavior: none; }
 #sheet { overscroll-behavior: contain; }
