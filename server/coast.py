@@ -62,8 +62,30 @@ def fetch_json(url, timeout=20):
 
 # ---------------- NDBC buoys ----------------
 
+BUOY_POS = {"46222": (33.614, -118.314), "46224": (33.178, -117.472),
+            "46086": (32.49, -118.052)}  # NDBC station table
+
+
 def parse_buoy(station):
-    """Latest row of the NDBC .spec feed: swell split from wind waves."""
+    """Latest row of the NDBC .spec feed: swell split from wind waves.
+    Water temperature comes from the .txt feed (the .spec feed has
+    none); the station position is NDBC's published one, so clients
+    can say how far the buoy is from the break."""
+    wtmp_f = None
+    try:
+        mtxt = fetch(f"https://www.ndbc.noaa.gov/data/realtime2/{station}.txt")
+        for line in mtxt.splitlines():
+            if not line or line.startswith("#"):
+                continue
+            p = line.split()
+            if len(p) > 14:
+                try:
+                    wtmp_f = round(float(p[14]) * 9 / 5 + 32, 1)
+                except ValueError:
+                    wtmp_f = None
+            break
+    except Exception:
+        wtmp_f = None
     txt = fetch(f"https://www.ndbc.noaa.gov/data/realtime2/{station}.spec")
     for line in txt.splitlines():
         if not line or line.startswith("#"):
@@ -80,6 +102,9 @@ def parse_buoy(station):
         when = datetime(int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[4]), tzinfo=timezone.utc)
         return {
             "station": station,
+            "lat": BUOY_POS.get(station, (None, None))[0],
+            "lon": BUOY_POS.get(station, (None, None))[1],
+            "wtmp_f": wtmp_f,
             "time_utc": when.isoformat(),
             "wvht_ft": round(num(5) * M2FT, 1) if num(5) else None,
             "swell_ft": round(num(6) * M2FT, 1) if num(6) else None,
@@ -177,7 +202,7 @@ def score_spot(buoy, wind):
     elif total_ft <= 3:
         why.append("Swell is in the 1 to 3 ft sweet spot.")
     elif total_ft <= 4.5:
-        score -= 30; why.append("Swell over 3 ft and building.")
+        score -= 30; why.append("Swell over 3 ft.")
     else:
         score -= 65; why.append("Swell over 4.5 ft offshore, serious size.")
     if windwave_ft is not None and windwave_ft >= 3 and swell_ft is not None and windwave_ft > swell_ft:

@@ -219,7 +219,7 @@
     if (sizeFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
     if (sizeFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
     else if (sizeFt <= 3) why.push("Swell is in the 1 to 3 ft sweet spot.");
-    else if (sizeFt <= 4.5) { score -= 30; why.push("Swell over 3 ft and building."); }
+    else if (sizeFt <= 4.5) { score -= 30; why.push("Swell over 3 ft."); }
     else { score -= 65; why.push("Swell over 4.5 ft offshore, serious size."); }
     if (windwaveFt != null && windwaveFt >= 3 && swellFt != null && windwaveFt > swellFt) why.push(`Wind waves ${windwaveFt.toFixed(0)} ft stacked on the swell, mixed up and rough.`);
     if (period != null) {
@@ -383,13 +383,28 @@
       return nwsCache;
     } catch (e) { return null; }
   }
+  // The NWS zone text sometimes carries a stale water temperature
+  // (70 to 72 degrees in December). Show it only when it is plausible:
+  // within 7 degrees of the Newport monthly mean, or corroborated by
+  // a buoy's own water temperature within 4 degrees. Two sources
+  // agreeing beats a calendar; a lone outlier gets dropped.
+  const TEMP_CLIM = [58, 58, 59, 61, 64, 67, 70, 71, 70, 67, 62, 59];
+  function nwsTempPlausible(t) {
+    const m = /(\d+)/.exec(t || ""); if (!m) return false;
+    const v = +m[1];
+    if (Math.abs(v - TEMP_CLIM[new Date().getMonth()]) <= 7) return true;
+    if (serverSpots) for (const s of Object.values(serverSpots)) {
+      if (s && s.buoy && s.buoy.wtmp_f != null && Math.abs(v - s.buoy.wtmp_f) <= 4) return true;
+    }
+    return false;
+  }
   function paintNWS(n) {
     const el = $("#nws"); if (!el) return;
     if (!n || (!n.rip && !n.surf)) { el.innerHTML = ""; return; }
     const bits = [];
     if (n.rip) bits.push(`Rip current risk <b>${esc(n.rip)}</b>`);
     if (n.surf) bits.push(`Surf <b>${esc(n.surf)}</b>`);
-    if (n.temp) bits.push(`Water <b>${esc(n.temp)}</b>`);
+    if (n.temp && nwsTempPlausible(n.temp)) bits.push(`Water <b>${esc(n.temp)}</b>`);
     const adv = n.adv ? `<div class="g-s">${esc(n.adv.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()))}</div>` : "";
     el.innerHTML = `<div class="glance-card nws"><div class="g-k">NWS · Orange County coast</div><div class="g-v" style="font-size:13.5px">${bits.join(" · ")}</div>${adv}</div>`;
   }
@@ -451,7 +466,8 @@
       swellDir = null;
       sizeFt = srv.buoy.wvht_ft != null ? srv.buoy.wvht_ft : swellFt;
       windwaveFt = srv.buoy.windwave_ft;
-      source = `Buoy ${srv.buoy.station} (NDBC)`;
+      const bMi = srv.buoy.lat != null ? Math.round(Math.hypot((srv.buoy.lat - spot.lat) * 69, (srv.buoy.lon - spot.lon) * 55)) : null;
+      source = `Buoy ${srv.buoy.station} (NDBC)${bMi != null ? `, ${bMi} mi away` : ""}`;
       var swellDirLabel = srv.buoy.swell_dir || null;
     }
     let wind = null;
@@ -844,7 +860,7 @@
       const lib = libMatch(q);
       const libHtml = lib.map((sp, i) => `<button type="button" data-rlib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
       try {
-        const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
+        const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`);
         if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try adding the city, like “Salt Creek Beach, Dana Point”."; return; }
         msg.textContent = "Tap the right one:";
         results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
@@ -1328,7 +1344,7 @@
         if (!c || !c.ok) { el.innerHTML = `County status unavailable right now.${link}`; continue; }
         const hit = o.match.some(m => (c.postings || "").toLowerCase().includes(m));
         if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posting in effect for this beach.</b> Official status:${link}`; }
-        else el.innerHTML = `No county posting for this beach right now.${link}`;
+        else el.innerHTML = `Not on the county's posting list right now. That is not an all-clear: postings change on samples, not on the clock.${link}`;
       }
     });
   }
@@ -1427,27 +1443,30 @@
       let line;
       if (rs.state === "raining") line = outlet
         ? `still raining near ${gname}. The 72 hour clock starts when the rain stops. This break drains ${outlet.drain}, where county samples often keep failing after the clock runs out.`
-        : `still raining near ${gname}. The 72 hour clock starts when the rain stops. Check OC Health beach status before getting in.`;
+        : `still raining near ${gname}. The 72 hour clock starts when the rain stops. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
       else if (rs.state === "dirty") {
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
         line = outlet
           ? `dirty water. The usual 72 hour wait ends around ${when} (about ${rs.hoursLeft}h left), but this break drains ${outlet.drain}, and county samples here have kept failing past that mark after most storms. Treat the clock as a floor, not an all-clear.`
-          : `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). Check OC Health beach status before getting in.`;
-      } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. Check OC Health beach status before getting in.`;
+          : `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
+      } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
       else line = outlet
         ? `past the 72 hour window, but this break drains ${outlet.drain}. The county lifts postings on passing samples, not on the clock, so read the county line above before you call it clean.`
         : `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
-      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
-      const temp = nwsCache && nwsCache.temp ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
+      const gMi = d.gauge.lat != null ? ` (${Math.hypot((d.gauge.lat - d.spot.lat) * 69, (d.gauge.lon - d.spot.lon) * 55).toFixed(1)} mi away)` : "";
+      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
+      const temp = nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div>${county}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook)}</div>`;
+      const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out of the water at this break.</b></div>` : "";
+      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
+      const dayIdx = selIdx == null ? 0 : Math.floor(selIdx / 24);
       const cells = view.timeline.map(c => {
         const inWin = view.bestWin && c.h >= view.bestWin.start && c.h < view.bestWin.end;
-        return `<span class="dl-c ${c.cls}${c.night ? " night" : ""}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}"></span>`;
+        return `<button type="button" class="dl-c ${c.cls}${c.night ? " night" : ""}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" data-idx="${dayIdx * 24 + c.h}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}" aria-label="${hrLabel(c.h)}, score ${c.score}. Tap to see this hour."></button>`;
       }).join("");
       let bestTxt;
       if (view.bestWin) {
@@ -1462,7 +1481,7 @@
     }
     const fav = favs.includes(d.spot.name);
     let fb = "";
-    if (inSheet) {
+    if (inSheet && (selIdx == null || Math.abs(selIdx - nowIdx()) <= 1)) {
       const bucket = fbBucket();
       const ex = fbExisting(d.spot.name, bucket);
       const fbtn = (r, label) => `<button type="button" class="fb-b${ex && ex.rating === r ? " on" : ""}" data-fb-rate="${r}">${label}</button>`;
@@ -1527,6 +1546,19 @@
       const wrap = $("#so-inwrap");
       if (wrap && !wrap.hidden) { closeSearch(); return; }
       if (document.body.classList.contains("sheet-open")) closeSheet();
+    });
+    // Day-timeline cells are buttons: tapping an hour moves the lever
+    // to it, so the card shows that hour's call (panel fix: the bars
+    // carried no detail and did nothing on tap).
+    document.addEventListener("click", e => {
+      const c = e.target.closest && e.target.closest(".dl-c");
+      if (!c || c.dataset.idx == null) return;
+      stopPlay();
+      selIdx = +c.dataset.idx;
+      const r = $("#sc-range"); if (r) r.value = selIdx;
+      syncScrub();
+      if (lastAll) paintSpots(lastAll);
+      if (sheetName) renderSheet(sheetName);
     });
     // Offline shell: register the service worker (progressive enhancement).
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => { }); } catch (e) { } }
@@ -1758,7 +1790,7 @@
     const lib = libMatch(q);
     const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
     let rs = [];
-    try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`); } catch (e) { }
+    try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`); } catch (e) { }
     if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try a break name, beach, or city."; syncSearchCard(); return; }
     msg.textContent = "Tap the right one:";
     results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");

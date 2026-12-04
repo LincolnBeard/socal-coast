@@ -211,7 +211,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 .dl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.6875rem; color: var(--text-2); }
 .dl-best { color: var(--text); font-weight: 650; text-align: right; }
 .dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 6px; }
-.dl-c { flex: 1; height: calc(var(--s) * .3px); min-height: 3px; border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .35; position: relative; }
+.dl-c { flex: 1; height: calc(var(--s) * .3px); min-height: 3px; border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .35; position: relative; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .dl-c.good { background: #3ddc68; }
 .dl-c.ok { background: #ffb340; }
 .dl-c.bad { background: #e5534b; }
