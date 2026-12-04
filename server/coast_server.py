@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path.startswith("/api/health"):
                 body, ctype = b'{"ok": true}', "application/json"
             else:
-                body, ctype = b"SoCal Coast data server. See /api/spots", "text/plain"
+                body, ctype = b"Waves data server. See /api/spots", "text/plain"
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Access-Control-Allow-Origin", "*")

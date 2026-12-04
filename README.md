@@ -1,12 +1,14 @@
-# SoCal Coast
+# Waves
 
-Live rain, floods and (soon) surf for the Orange County to Los Angeles coast.
+Live surf and water conditions for the Orange County to Los Angeles coast.
+
+Renamed from SoCal Coast on Dec 4, 2026. The repository, the site URL, and the API host keep the socal-coast name; only the product's display name changed.
 
 **Status: v1.** Live at https://lincolnbeard.github.io/socal-coast/ . The map, rain field, gauges, flood layers and time slider are working upstream features. v1 adds the Liquid Glass UI pass and a working Surf mode (see below).
 
 ## Based on LA Rain
 
-SoCal Coast is a fork / adaptation of [LA Rain](https://github.com/pachterlab/larain) by Lior Pachter / Pachter Lab, used under the BSD 2-Clause License. The original license is kept in `LICENSE`, and the upstream README is preserved in `UPSTREAM_README.md`. All upstream data credits apply: NOAA MRMS, National Weather Service, LA County Public Works, USGS, NOAA NWPS, CHP, NIFC, FEMA, RainViewer, Iowa Environmental Mesonet, OpenStreetMap / OpenFreeMap.
+Waves is a fork / adaptation of [LA Rain](https://github.com/pachterlab/larain) by Lior Pachter / Pachter Lab, used under the BSD 2-Clause License. The original license is kept in `LICENSE`, and the upstream README is preserved in `UPSTREAM_README.md`. All upstream data credits apply: NOAA MRMS, National Weather Service, LA County Public Works, USGS, NOAA NWPS, CHP, NIFC, FEMA, RainViewer, Iowa Environmental Mesonet, OpenStreetMap / OpenFreeMap.
 
 Not for life-safety decisions. Always follow official NWS warnings.
 

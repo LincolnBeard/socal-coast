@@ -1,8 +1,8 @@
 {
  "background_color": "#0c0c0c",
  "display": "standalone",
- "name": "SoCal Coast",
- "short_name": "SoCal Coast",
+ "name": "Waves",
+ "short_name": "Waves",
  "start_url": ".",
  "theme_color": "#0c0c0c",
  "icons": [

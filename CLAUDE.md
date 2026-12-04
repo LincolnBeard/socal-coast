@@ -3,6 +3,8 @@
 ## What this is
 SoCal Coast is a surf conditions web app for the Orange County, CA coast: live buoys, swell/wind flow on a map, a 5-day playable forecast lever, spot verdicts, and a runoff (water quality after rain) engine. It began as a fork of LA Rain (pachterlab/larain, BSD 2-Clause; LICENSE is retained and upstream files are modified, not replaced).
 
+NAME (Dec 4, 2026): the product's display name is Waves (wordmark "Waaves" with a wave ligature; assets in docs/icon.svg, docs/logo-wordmark.svg, docs/logo-lockup.svg). The repo name, the github.io URL, the API host, localStorage keys, env names, and code identifiers keep the socal-coast name. Only display strings changed; historical records (research/, dated notes) keep the old name.
+
 ## Layout
 - `docs/` is the static site, served by GitHub Pages from the main branch. Live: https://lincolnbeard.github.io/socal-coast/
 - `server/` is a Python API on Vercel (project socal-coast-api): /api/spots, /api/grid, /api/health, /api/icon. `server/coast.py` is the engine, `server/coast_server.py` and `server/api/*.py` are the HTTP layer.
