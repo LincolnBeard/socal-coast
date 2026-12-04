@@ -653,7 +653,9 @@
     const ticks = [0, 24, 48, 72, 96, 120, 143].map(i => {
       const d = new Date(); d.setHours(0, 0, 0, 0); d.setTime(d.getTime() + i * 3600000);
       const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
-      return `<span style="left:${(i / 143) * 100}%">${lab}</span>`;
+      const jump = i === 143 ? 143 : Math.min(i + 7, 143);
+      const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
+      return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
     el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div></div>`;
     document.body.appendChild(el);
@@ -664,6 +666,10 @@
     // becomes the way back to live
     $("#sc-label", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
     $("#sc-play", el).onclick = () => { playTimer ? stopPlay() : startPlay(); };
+    // Day labels are buttons (persona panel fix 5): tapping one jumps
+    // the lever to that day's 7 AM, instead of landing wherever the
+    // tap happened to hit the slider track.
+    $$(".lv-tick", el).forEach(b => b.onclick = () => { stopPlay(); selIdx = +b.dataset.jump; range.value = selIdx; syncScrub(); if (lastAll) paintSpots(lastAll); });
     // position the bubble now that the card is in the document and has
     // layout; before this it sat at its static top-left corner
     syncScrub();
@@ -1417,7 +1423,14 @@
     if (all.length) {
       const byScore = [...all].sort((a, b) => b.score - a.score);
       recNames = new Set(byScore.filter((d, i) => i === 0 || d.score >= 60).map(d => d.spot.name));
-      scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
+      // Pins take the selected hour's score and color, exactly like
+      // the sheet and the home strip (persona panel fix 5). Live when
+      // the lever is at Now.
+      scoreByName = {};
+      for (const d of all) {
+        const v = selIdx != null ? scoreForHour(d, selIdx) : null;
+        scoreByName[d.spot.name] = v ? { score: v.score, cls: v.cls } : { score: d.score, cls: d.cls };
+      }
     }
     updateChip(all); renderSheet(); renderTide(); renderHomeStrip();
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
