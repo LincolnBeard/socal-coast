@@ -257,6 +257,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .w-line.county a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .w-line.county.posted { color: var(--text); }
 .fbrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fb-call { flex-basis: 100%; font-size: 0.8125rem; color: var(--text-2); }
 .fb-q { font-size: 0.8125rem; font-weight: 650; }
 .fb-btns { display: flex; gap: 6px; }
 .fb-b { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; }
