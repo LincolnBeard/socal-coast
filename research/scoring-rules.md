@@ -143,3 +143,19 @@ week.
 graded calls open the tally more than once, that is the evidence to
 test a private level: private, graded on being right, never on
 frequency.
+
+## Outlook validation scores the served representation (2026-12-04)
+
+From this date, any validation of runoff outlook parameters (the
+leave-one-water-year-out fit validation and any later re-validation)
+scores held-out predictions through the representation production
+serves: the compiled `risk_curve` looked up by day since the storm
+(by storm-size bucket where the entry has bucket curves), and the
+component formula only where an entry has no curve, as
+`server/coast.py` does. Predictions are never scored through an
+intermediate representation that the server does not read. This
+changes how a prediction is produced for scoring. It does not change
+any threshold, scope, competitor, fold, or bar. No published numbers
+are affected: Rule 5 has no scores yet, and the outlook validations
+to date are research reports, restated three ways in
+research/outlook-compiled-rescore.md.
