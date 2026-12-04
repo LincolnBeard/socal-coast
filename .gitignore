@@ -10,3 +10,10 @@ stats.json.tmp
 stats.key
 archive/
 larain_pca.pdf
+
+# iOS / Xcode
+ios/build/
+DerivedData/
+*.xcuserdata/
+*.dSYM.zip
+*.dSYM

@@ -1,0 +1,391 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9E759AF5A1487F9036AFF1E3 /* WavesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A436261828B1FF6228F91875 /* WavesApp.swift */; };
+		0C10111C71E12BC60E9029B9 /* WavesTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1F65B6816882807E031702 /* WavesTheme.swift */; };
+		432ADD906876038AB0493921 /* SurfSpot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7046BF632A211834A16963D /* SurfSpot.swift */; };
+		A804C77C739DC8B5316931DF /* CoastalModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007E28E1B355919F7E3FEA99 /* CoastalModels.swift */; };
+		FD27CA3F911E07947147784A /* OceanGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872B09918284870497D4CA3C /* OceanGrid.swift */; };
+		8C52BD916B5EE1CE6B3A38FA /* SurfScoringEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E1E0202427229F38A83CF1 /* SurfScoringEngine.swift */; };
+		D0C441915E97C41990A679B4 /* CoastalDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 043889798586B8A97A704724 /* CoastalDataService.swift */; };
+		F1C634DE5D3BC2E707748FB0 /* BeachGeofenceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53682E2694B61C5CF8E82988 /* BeachGeofenceManager.swift */; };
+		6025AC12D05F9E0D68745F2A /* CoastStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F76A24A3BA2CF716D8A90 /* CoastStore.swift */; };
+		1D99655CAB04AD141653BF94 /* OceanFlowOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18CEF1244854A47FA41C5CB0 /* OceanFlowOverlayView.swift */; };
+		E041FB9C77CB0791C65860F0 /* CoastMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629AAE93154FA1B09116C41B /* CoastMapScreen.swift */; };
+		5CBE0723B0FCF1C1BE218178 /* SpotDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A607DE5EF5A65996BDDFD5E /* SpotDetailSheet.swift */; };
+		4A94810937E01658242258C4 /* PostSessionCheckInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0C4948FB7CD52E84B1B6E1 /* PostSessionCheckInSheet.swift */; };
+		268027F234F98CF57B92B42B /* LayersAndMoatDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D562A116F3F38DDEA8FA5AB9 /* LayersAndMoatDrawer.swift */; };
+		15F8D0BAE5DDE1E4F7AA9D78 /* SpotSearchOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F99D489BCA7A7A3E95D8F2 /* SpotSearchOverlayView.swift */; };
+		B04C38F0538263E20899017D /* SafetyPassCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99CF9E32FAA50D85ED1DBA94 /* SafetyPassCardView.swift */; };
+		410185F2D693BF9F52EF4893 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3965E24B9CC6405E928A0184 /* Assets.xcassets */; };
+		2503568C5A2F05C5CEB06704 /* WavesScoringAndHydrologyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18436A5F74E0196A8936164A /* WavesScoringAndHydrologyTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C543068548BBAC1AC438513C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E1C369F0474CE1D4C47053A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F832DECB63F9327C598C53E8;
+			remoteInfo = Waves;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		63A1AE05F0E26D9BD2697CF9 /* Waves.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Waves.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A5A327F5FA78C0DCE786023F /* WavesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WavesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A436261828B1FF6228F91875 /* WavesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WavesApp.swift"; path = "Waves/App/WavesApp.swift"; sourceTree = "<group>"; };
+		7A1F65B6816882807E031702 /* WavesTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WavesTheme.swift"; path = "Waves/App/WavesTheme.swift"; sourceTree = "<group>"; };
+		F7046BF632A211834A16963D /* SurfSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SurfSpot.swift"; path = "Waves/Models/SurfSpot.swift"; sourceTree = "<group>"; };
+		007E28E1B355919F7E3FEA99 /* CoastalModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CoastalModels.swift"; path = "Waves/Models/CoastalModels.swift"; sourceTree = "<group>"; };
+		872B09918284870497D4CA3C /* OceanGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OceanGrid.swift"; path = "Waves/Models/OceanGrid.swift"; sourceTree = "<group>"; };
+		B9E1E0202427229F38A83CF1 /* SurfScoringEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SurfScoringEngine.swift"; path = "Waves/Services/SurfScoringEngine.swift"; sourceTree = "<group>"; };
+		043889798586B8A97A704724 /* CoastalDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CoastalDataService.swift"; path = "Waves/Services/CoastalDataService.swift"; sourceTree = "<group>"; };
+		53682E2694B61C5CF8E82988 /* BeachGeofenceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BeachGeofenceManager.swift"; path = "Waves/Services/BeachGeofenceManager.swift"; sourceTree = "<group>"; };
+		940F76A24A3BA2CF716D8A90 /* CoastStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CoastStore.swift"; path = "Waves/Services/CoastStore.swift"; sourceTree = "<group>"; };
+		18CEF1244854A47FA41C5CB0 /* OceanFlowOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OceanFlowOverlayView.swift"; path = "Waves/Rendering/OceanFlowOverlayView.swift"; sourceTree = "<group>"; };
+		629AAE93154FA1B09116C41B /* CoastMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CoastMapScreen.swift"; path = "Waves/Views/CoastMapScreen.swift"; sourceTree = "<group>"; };
+		5A607DE5EF5A65996BDDFD5E /* SpotDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SpotDetailSheet.swift"; path = "Waves/Views/SpotDetailSheet.swift"; sourceTree = "<group>"; };
+		BD0C4948FB7CD52E84B1B6E1 /* PostSessionCheckInSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PostSessionCheckInSheet.swift"; path = "Waves/Views/PostSessionCheckInSheet.swift"; sourceTree = "<group>"; };
+		D562A116F3F38DDEA8FA5AB9 /* LayersAndMoatDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "LayersAndMoatDrawer.swift"; path = "Waves/Views/LayersAndMoatDrawer.swift"; sourceTree = "<group>"; };
+		D0F99D489BCA7A7A3E95D8F2 /* SpotSearchOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SpotSearchOverlayView.swift"; path = "Waves/Views/SpotSearchOverlayView.swift"; sourceTree = "<group>"; };
+		99CF9E32FAA50D85ED1DBA94 /* SafetyPassCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SafetyPassCardView.swift"; path = "Waves/Views/SafetyPassCardView.swift"; sourceTree = "<group>"; };
+		3965E24B9CC6405E928A0184 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "Waves/Resources/Assets.xcassets"; sourceTree = "<group>"; };
+		A2053F1D0B2EE8C82D7C5CEF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "Waves/Info.plist"; sourceTree = "<group>"; };
+		18436A5F74E0196A8936164A /* WavesScoringAndHydrologyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WavesScoringAndHydrologyTests.swift"; path = "WavesTests/WavesScoringAndHydrologyTests.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0E11BAECE2F0F99D25855549 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A003897F46D862EA69DD8B18 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3C9D7F1ECE6B1C2C05B9A223 = {
+			isa = PBXGroup;
+			children = (
+				8B76C6A8B2F02DDBB2A715E2 /* Waves */,
+				616A58DA5262901E63F04149 /* WavesTests */,
+				5ADE8A4128725EB9150C196B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5ADE8A4128725EB9150C196B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				63A1AE05F0E26D9BD2697CF9 /* Waves.app */,
+				A5A327F5FA78C0DCE786023F /* WavesTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8B76C6A8B2F02DDBB2A715E2 /* Waves */ = {
+			isa = PBXGroup;
+			children = (
+				A436261828B1FF6228F91875 /* WavesApp.swift */,
+				7A1F65B6816882807E031702 /* WavesTheme.swift */,
+				F7046BF632A211834A16963D /* SurfSpot.swift */,
+				007E28E1B355919F7E3FEA99 /* CoastalModels.swift */,
+				872B09918284870497D4CA3C /* OceanGrid.swift */,
+				B9E1E0202427229F38A83CF1 /* SurfScoringEngine.swift */,
+				043889798586B8A97A704724 /* CoastalDataService.swift */,
+				53682E2694B61C5CF8E82988 /* BeachGeofenceManager.swift */,
+				940F76A24A3BA2CF716D8A90 /* CoastStore.swift */,
+				18CEF1244854A47FA41C5CB0 /* OceanFlowOverlayView.swift */,
+				629AAE93154FA1B09116C41B /* CoastMapScreen.swift */,
+				5A607DE5EF5A65996BDDFD5E /* SpotDetailSheet.swift */,
+				BD0C4948FB7CD52E84B1B6E1 /* PostSessionCheckInSheet.swift */,
+				D562A116F3F38DDEA8FA5AB9 /* LayersAndMoatDrawer.swift */,
+				D0F99D489BCA7A7A3E95D8F2 /* SpotSearchOverlayView.swift */,
+				99CF9E32FAA50D85ED1DBA94 /* SafetyPassCardView.swift */,
+				3965E24B9CC6405E928A0184 /* Assets.xcassets */,
+				A2053F1D0B2EE8C82D7C5CEF /* Info.plist */,
+			);
+			name = Waves;
+			sourceTree = "<group>";
+		};
+		616A58DA5262901E63F04149 /* WavesTests */ = {
+			isa = PBXGroup;
+			children = (
+				18436A5F74E0196A8936164A /* WavesScoringAndHydrologyTests.swift */,
+			);
+			name = WavesTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F832DECB63F9327C598C53E8 /* Waves */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 092503440448D307D769FC5B /* Build configuration list for PBXNativeTarget "Waves" */;
+			buildPhases = (
+				19DEBD7C556826355AD3BAB0 /* Sources */,
+				0E11BAECE2F0F99D25855549 /* Frameworks */,
+				A1C095E80DD6ECE2EEB4778A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Waves;
+			productName = Waves;
+			productReference = 63A1AE05F0E26D9BD2697CF9 /* Waves.app */;
+			productType = "com.apple.product-type.application";
+		};
+		64B209B1359C48A41CDEBC5D /* WavesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2F7915B356A92C901D7A14BA /* Build configuration list for PBXNativeTarget "WavesTests" */;
+			buildPhases = (
+				782885C19E577A5716F50E84 /* Sources */,
+				A003897F46D862EA69DD8B18 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4F47FC75E4C4B853D07E29AD /* PBXTargetDependency */,
+			);
+			name = WavesTests;
+			productName = WavesTests;
+			productReference = A5A327F5FA78C0DCE786023F /* WavesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3E1C369F0474CE1D4C47053A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = 908F1EBBD5A941B474F03772 /* Build configuration list for PBXProject "Waves" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 3C9D7F1ECE6B1C2C05B9A223;
+			productRefGroup = 5ADE8A4128725EB9150C196B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F832DECB63F9327C598C53E8 /* Waves */,
+				64B209B1359C48A41CDEBC5D /* WavesTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1C095E80DD6ECE2EEB4778A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				410185F2D693BF9F52EF4893 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		19DEBD7C556826355AD3BAB0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E759AF5A1487F9036AFF1E3 /* WavesApp.swift in Sources */,
+				0C10111C71E12BC60E9029B9 /* WavesTheme.swift in Sources */,
+				432ADD906876038AB0493921 /* SurfSpot.swift in Sources */,
+				A804C77C739DC8B5316931DF /* CoastalModels.swift in Sources */,
+				FD27CA3F911E07947147784A /* OceanGrid.swift in Sources */,
+				8C52BD916B5EE1CE6B3A38FA /* SurfScoringEngine.swift in Sources */,
+				D0C441915E97C41990A679B4 /* CoastalDataService.swift in Sources */,
+				F1C634DE5D3BC2E707748FB0 /* BeachGeofenceManager.swift in Sources */,
+				6025AC12D05F9E0D68745F2A /* CoastStore.swift in Sources */,
+				1D99655CAB04AD141653BF94 /* OceanFlowOverlayView.swift in Sources */,
+				E041FB9C77CB0791C65860F0 /* CoastMapScreen.swift in Sources */,
+				5CBE0723B0FCF1C1BE218178 /* SpotDetailSheet.swift in Sources */,
+				4A94810937E01658242258C4 /* PostSessionCheckInSheet.swift in Sources */,
+				268027F234F98CF57B92B42B /* LayersAndMoatDrawer.swift in Sources */,
+				15F8D0BAE5DDE1E4F7AA9D78 /* SpotSearchOverlayView.swift in Sources */,
+				B04C38F0538263E20899017D /* SafetyPassCardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		782885C19E577A5716F50E84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2503568C5A2F05C5CEB06704 /* WavesScoringAndHydrologyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4F47FC75E4C4B853D07E29AD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F832DECB63F9327C598C53E8 /* Waves */;
+			targetProxy = C543068548BBAC1AC438513C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F64BD0253F8E84C28779DEA8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		CA96A018E4A4736A7CB9AABE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A7D5D50E2CCDA79B7F9F20D9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Waves/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duganlabs.waves;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		63677A37EFA635F211C06BFF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Waves/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duganlabs.waves;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BD31FF6638D4E40DF0D4DB6D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.duganlabs.wavesTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Waves.app/$(BUNDLE_EXECUTABLE_PATH)/Waves";
+			};
+			name = Debug;
+		};
+		19139DDDA09B90D8DA8E3C53 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.duganlabs.wavesTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Waves.app/$(BUNDLE_EXECUTABLE_PATH)/Waves";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		908F1EBBD5A941B474F03772 /* Build configuration list for PBXProject "Waves" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F64BD0253F8E84C28779DEA8 /* Debug */,
+				CA96A018E4A4736A7CB9AABE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		092503440448D307D769FC5B /* Build configuration list for PBXNativeTarget "Waves" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7D5D50E2CCDA79B7F9F20D9 /* Debug */,
+				63677A37EFA635F211C06BFF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2F7915B356A92C901D7A14BA /* Build configuration list for PBXNativeTarget "WavesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD31FF6638D4E40DF0D4DB6D /* Debug */,
+				19139DDDA09B90D8DA8E3C53 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3E1C369F0474CE1D4C47053A /* Project object */;
+}
