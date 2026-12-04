@@ -444,8 +444,9 @@
   function sunTimes(date, lat, lon) {
     // NOAA solar approximation. Returns {sunrise, sunset} as Dates for
     // the local calendar day in `date`, or null where the sun does not
-    // rise or set (never at this latitude). Verified against Newport:
-    // Dec 3 gives 6:39 AM / 4:43 PM, the solstice 5:41 AM / 8:04 PM.
+    // rise or set (never at this latitude). Verified against Newport,
+    // dates and times: Dec 3 sunrise Dec 3 6:39 AM, sunset Dec 3
+    // 4:43 PM; solstice 5:41 AM / 8:04 PM.
     const y = date.getFullYear(), m = date.getMonth(), dd = date.getDate();
     const start = new Date(y, 0, 0);
     const doy = Math.floor((new Date(y, m, dd) - start) / 86400000);
@@ -468,9 +469,16 @@
       if (isRise) H = 360 - H;
       H /= 15;
       const T = H + RA - 0.06571 * t - 6.622;
-      let UT = T - lngHour;
-      UT = ((UT % 24) + 24) % 24;
-      return new Date(Date.UTC(y, m, dd) + UT * 3600000);
+      const UT = T - lngHour;
+      // The raw algorithm can land the event on the neighboring UTC
+      // day (a winter sunset here computes as 00:43 UTC, which is the
+      // previous local evening). Pull the instant onto the requested
+      // local date.
+      const dayStart = new Date(y, m, dd).getTime();
+      let inst = Date.UTC(y, m, dd) + UT * 3600000;
+      while (inst < dayStart) inst += 86400000;
+      while (inst >= dayStart + 86400000) inst -= 86400000;
+      return new Date(inst);
     };
     const sunrise = calc(true), sunset = calc(false);
     return sunrise && sunset ? { sunrise, sunset } : null;
