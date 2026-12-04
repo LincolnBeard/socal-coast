@@ -448,7 +448,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .hs-row::-webkit-scrollbar { display: none; }
 .hs-chip {
-  flex: 1 0 auto; max-width: 250px; min-height: 52px; text-align: left;
+  flex: 1 1 0; min-width: 150px; min-height: 52px; text-align: left;
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
   padding: 8px 14px; border-radius: 16px; cursor: pointer; font: inherit;
   background: var(--glass-bg), var(--glass-bg-solid);
@@ -457,8 +457,8 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 }
 .hs-chip:only-child { flex: 1 1 auto; max-width: none; }
 .hs-l1 { font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hs-l2 { font-size: 0.8125rem; color: var(--text-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.hs-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); flex: none; }
+.hs-l2 { font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: #3ddc68; }
 .hs-dot.ok { background: #ffb340; }
 .hs-dot.bad { background: #e5534b; }
