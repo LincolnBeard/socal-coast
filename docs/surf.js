@@ -287,6 +287,21 @@
     const left = 72 - (dry || 0);
     return { state: "dirty", g72, hoursLeft: left, clears: new Date(Date.now() + left * 3600000) };
   }
+  // The water call drives the verdict: while runoff is dirty, rain is
+  // actively washing it in, or the county has the beach posted, no
+  // score may call the spot good. Returns {until, reason} or null.
+  // Mirrored in server/coast.py (apply_water_cap).
+  const WATER_CAP_SCORE = 20;
+  function waterCap(rs, posted) {
+    if (!rs) return null;
+    const cands = [];
+    if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Water: dirty from rain." });
+    if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Water: rain is washing runoff in." });
+    if (posted) { const e = new Date(); e.setHours(23, 59, 59, 999); cands.push({ until: e, reason: "Water: county posting in effect for this beach." }); }
+    if (!cands.length) return null;
+    cands.sort((a, b) => b.until - a.until);
+    return cands[0];
+  }
   // ---------------- NWS surf zone forecast ----------------
   let nwsCache = null;
   async function loadNWS() {
@@ -382,6 +397,13 @@
     let wind = null;
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
     const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
+    const runoff = gauge ? runoffStatus(gauge.in || {}) : { state: "unknown" };
+    const cap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
+    if (cap && Date.now() < cap.until.getTime()) {
+      scored.score = Math.min(scored.score, WATER_CAP_SCORE);
+      scored.verdict = "Skip it"; scored.cls = "bad";
+      scored.why = [cap.reason, ...scored.why];
+    }
     // ---- hourly series, today + 5 days of forecast. Index = hours since
     // today midnight local. The day timelines and the forecast scrubber
     // both read from this; hourly total height is the energy sum of
@@ -398,9 +420,9 @@
         ws: wx.hourly.wind_speed_10m[i], wd: wx.hourly.wind_direction_10m[i],
       });
     }
-    const timeline = dayTimeline({ series }, 0);
-    const bestWin = timeline ? bestWinFor(timeline) : null;
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, ...scored };
+    const timeline = dayTimeline({ series, cap, spot }, 0);
+    const bestWin = timeline ? bestWinFor(timeline, true) : null;
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -408,18 +430,79 @@
     const tot = s.ww == null ? s.sw : Math.sqrt(s.sw * s.sw + s.ww * s.ww);
     let w = null;
     if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
-    return { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, per: s.per, sd: s.sd, wind: w };
+    const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, per: s.per, sd: s.sd, wind: w };
+    if (d.cap) {
+      const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
+      if (t < d.cap.until) {
+        r.score = Math.min(r.score, WATER_CAP_SCORE);
+        r.verdict = "Skip it"; r.cls = "bad";
+        r.why = [d.cap.reason, ...r.why];
+      }
+    }
+    return r;
+  }
+  function sunTimes(date, lat, lon) {
+    // NOAA solar approximation. Returns {sunrise, sunset} as Dates for
+    // the local calendar day in `date`, or null where the sun does not
+    // rise or set (never at this latitude). Verified against Newport:
+    // Dec 3 gives 6:39 AM / 4:43 PM, the solstice 5:41 AM / 8:04 PM.
+    const y = date.getFullYear(), m = date.getMonth(), dd = date.getDate();
+    const start = new Date(y, 0, 0);
+    const doy = Math.floor((new Date(y, m, dd) - start) / 86400000);
+    const lngHour = lon / 15;
+    const calc = isRise => {
+      const t = doy + (((isRise ? 6 : 18) - lngHour) / 24);
+      const M = (0.9856 * t) - 3.289;
+      const rad = Math.PI / 180;
+      let L = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634;
+      L = ((L % 360) + 360) % 360;
+      let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+      RA = ((RA % 360) + 360) % 360;
+      RA += Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90;
+      RA /= 15;
+      const sinDec = 0.39782 * Math.sin(L * rad);
+      const cosDec = Math.cos(Math.asin(sinDec));
+      const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+      if (cosH > 1 || cosH < -1) return null;
+      let H = Math.acos(cosH) / rad;
+      if (isRise) H = 360 - H;
+      H /= 15;
+      const T = H + RA - 0.06571 * t - 6.622;
+      let UT = T - lngHour;
+      UT = ((UT % 24) + 24) % 24;
+      return new Date(Date.UTC(y, m, dd) + UT * 3600000);
+    };
+    const sunrise = calc(true), sunset = calc(false);
+    return sunrise && sunset ? { sunrise, sunset } : null;
   }
   function dayTimeline(d, dayIdx) {
     if (!d.series) return null;
+    const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + dayIdx);
+    const sun = d.spot ? sunTimes(date, d.spot.lat, d.spot.lon) : null;
     const tl = [];
-    for (let h = 5; h <= 20; h++) { const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null; tl.push({ h, score: s.score, cls: s.cls }); }
+    for (let h = 5; h <= 20; h++) {
+      const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null;
+      const mid = new Date(date); mid.setHours(h, 30, 0, 0);
+      const night = sun ? (mid < sun.sunrise || mid > sun.sunset) : (h < 7 || h > 16);
+      tl.push({ h, score: s.score, cls: s.cls, night });
+    }
     return tl;
   }
-  function bestWinFor(tl) {
-    let bi = 0, ba = -1;
-    for (let i = 0; i + 2 < tl.length; i++) { const a = (tl[i].score + tl[i + 1].score + tl[i + 2].score) / 3; if (a > ba) { ba = a; bi = i; } }
-    return { start: tl[bi].h, end: tl[bi + 2].h + 1, avg: ba };
+  function bestWinFor(tl, isToday) {
+    // Best 3-hour window in daylight. For today, a window that has
+    // already ended does not count. Null when nothing qualifies: the
+    // card then says the best window was earlier today.
+    if (!tl || tl.length < 3) return null;
+    const nowH = new Date().getHours();
+    let best = null;
+    for (let i = 0; i + 2 < tl.length; i++) {
+      const w = [tl[i], tl[i + 1], tl[i + 2]];
+      if (w.some(c => c.night)) continue;
+      if (isToday && w[2].h + 1 <= nowH) continue;
+      const a = (w[0].score + w[1].score + w[2].score) / 3;
+      if (!best || a > best.avg) best = { start: w[0].h, end: w[2].h + 1, avg: a };
+    }
+    return best;
   }
   function tideNextAt(date) {
     if (!tideCache) return null;
@@ -1072,6 +1155,7 @@
   // County status (OC Health postings) for creek and river-mouth
   // spots, from our own server's /api/county.
   let countyPromise = null;
+  let countyPosted = new Set();
   function fetchCounty() {
     if (!window.SOCAL_API) return Promise.resolve(null);
     if (!countyPromise) countyPromise = fetch(window.SOCAL_API + "/api/county").then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -1090,6 +1174,18 @@
         else el.innerHTML = `No county posting for this beach right now.${link}`;
       }
     });
+  }
+  async function refreshCountyPosted() {
+    // Which outlet spots the county currently has posted, for the
+    // verdict cap. Bounded wait: a slow county endpoint never blocks
+    // the app; the cap just falls back to the runoff state alone.
+    const c = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
+    const set = new Set();
+    if (c && c.ok) {
+      const hay = (c.postings || "").toLowerCase();
+      for (const name of Object.keys(OUTLETS)) if (OUTLETS[name].match.some(m => hay.includes(m))) set.add(name);
+    }
+    countyPosted = set;
   }
   // Verdict feedback: one tap per spot per hour the verdict describes.
   // Kept on the device (localStorage "socal-feedback") in the exact
@@ -1125,7 +1221,7 @@
           windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
           tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft at ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
           verdict: fc.verdict, cls: fc.cls, why: fc.why, source: "Offshore model (forecast)",
-          timeline: tl, bestWin: tl ? bestWinFor(tl) : null, selHour: hour,
+          timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
           dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
           dialW: fc.wind ? { deg: (fc.wind.dir + 180) % 360, mph: fc.wind.mph, label: fc.wind.label } : null,
         };
@@ -1191,17 +1287,21 @@
       water = `<div class="water"><div class="w-k">Water</div>${county}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}</div>`;
     }
     let dayline = "";
-    if (view.timeline && view.bestWin) {
+    if (view.timeline) {
       const cells = view.timeline.map(c => {
-        const inWin = c.h >= view.bestWin.start && c.h < view.bestWin.end;
-        return `<span class="dl-c ${c.cls}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}"></span>`;
+        const inWin = view.bestWin && c.h >= view.bestWin.start && c.h < view.bestWin.end;
+        return `<span class="dl-c ${c.cls}${c.night ? " night" : ""}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}"></span>`;
       }).join("");
-      const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
-      const tm = tideAt(mid);
-      const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
-      const winWord = view.bestWin.avg >= 45 ? "Best window" : "Least bad window";
+      let bestTxt;
+      if (view.bestWin) {
+        const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
+        const tm = tideAt(mid);
+        const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
+        const winWord = view.bestWin.avg >= 45 ? "Best window" : "Least bad window";
+        bestTxt = `${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}`;
+      } else bestTxt = "Best window was earlier today";
       const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : selDate().toLocaleDateString([], { weekday: "short" });
-      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
+      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
     let fb = "";
@@ -1243,7 +1343,7 @@
       for (const d of all) { const fc = scoreForHour(d, selIdx); if (fc && (!fb || fc.score > fb.fc.score)) fb = { d, fc }; }
       if (fb) {
         const tl = dayTimeline(fb.d, Math.floor(selIdx / 24));
-        const bw2 = tl ? bestWinFor(tl) : null;
+        const bw2 = tl ? bestWinFor(tl, Math.floor(selIdx / 24) === 0) : null;
         g.innerHTML = `<div class="glance-card"><div class="g-k">Forecast · ${esc(selLabel())}</div><div class="g-v">Best then: ${esc(fb.d.spot.name)}, ${fb.fc.sw == null ? "—" : fb.fc.sw.toFixed(1)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best window that day: ${esc(fb.d.spot.name)}, ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}.</div>` : ""}</div>`;
       }
     } else if (g && all.length) {
@@ -1269,6 +1369,7 @@
     addSpotUI(); scrubUI();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
+    await refreshCountyPosted();
     try {
       const all = await Promise.all(allSpots().map(loadSpot));
       lastAll = all;

@@ -216,6 +216,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 .dl-c.ok { background: #ffb340; }
 .dl-c.bad { background: #e5534b; }
 .dl-c.win { opacity: 1; }
+.dl-c.night { opacity: .16; }
 .dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
 .dl-hours { display: flex; justify-content: space-between; font-size: 0.59375rem; color: var(--text-2); margin-top: 3px; }
 

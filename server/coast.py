@@ -199,6 +199,27 @@ def score_spot(buoy, wind):
     return {"score": score, "verdict": verdict, "why": why}
 
 
+WATER_CAP_SCORE = 20
+
+
+def apply_water_cap(scored, runoff):
+    """Mirror of waterCap in docs/surf.js: while the water is dirty, or
+    rain is actively washing runoff in, the verdict may not call the
+    spot good. The water reason leads the why list. (The client also
+    caps on a live county posting for outlet spots; the server's five
+    core spots are not outlets, so that branch has no server twin.)"""
+    if not runoff or runoff.get("state") not in ("dirty", "raining"):
+        return scored
+    out = dict(scored)
+    out["score"] = min(out["score"], WATER_CAP_SCORE)
+    out["verdict"] = "Skip it"
+    reason = ("Water: dirty from rain." if runoff["state"] == "dirty"
+              else "Water: rain is washing runoff in.")
+    out["why"] = [reason] + [w for w in out.get("why") or []
+                             if not w.startswith("Water:")]
+    return out
+
+
 # ---------------- NWS surf zone forecast ----------------
 
 def parse_srf():
@@ -297,14 +318,15 @@ def build(now=None):
         except Exception:
             pass
         gauge = pick_gauge(gauges, spot["lat"], spot["lon"]) if gauges else None
-        scored = score_spot(buoy, wind)
+        runoff = runoff_status(gauge.get("in") if gauge else None, now)
+        scored = apply_water_cap(score_spot(buoy, wind), runoff)
         spots.append({
             "name": spot["name"], "lat": spot["lat"], "lon": spot["lon"],
             "buoy": buoy or None,
             "wind": wind,
             "tide_next": tide,
             "gauge": ({"name": gauge.get("short") or gauge.get("name")} if gauge else None),
-            "runoff": runoff_status(gauge.get("in") if gauge else None, now),
+            "runoff": runoff,
             **scored,
         })
     return {"updated": now.isoformat(), "nws": nws,

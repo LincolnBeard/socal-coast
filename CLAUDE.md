@@ -21,6 +21,7 @@ SoCal Coast is a surf conditions web app for the Orange County, CA coast: live b
 - Public UI copy never uses the word "beginner". Verdict labels are exactly: "Good to go", "Pick your window", "Skip it".
 - Data sources: NOAA tides station 9410580 (Newport), NDBC buoys 46222 (north spots + Crystal Cove) and 46224 (San Clemente), Open-Meteo marine/forecast grid served through /api/grid, NWS SGX surf zone forecast parsed client-side.
 - Scoring (v2.0) thresholds live in surf.js and coast.py; do not retune them casually.
+- The water cap (Dec 3, persona panel fix 1): while a spot's runoff is dirty or raining, or the county has an outlet spot posted, the score caps at 20 ("Skip it") and the water reason leads the why list. Client: waterCap in surf.js, applied in loadSpot and scoreForHour. Server: apply_water_cap in coast.py build(). Keep the two in step. Best windows (bestWinFor) count only daylight hours (sunTimes, NOAA approximation) and, for today, only windows that have not already ended; night hours render dimmed on the day bars.
 
 ## Lockdown (Dec 3, 2026)
 - The public repo is the receipt book: app code, the daily prediction archive, published results. Private material never enters it: fitted model parameters, the joined BeachWatch dataset and its successors, raw feedback exports, tokens. Those live server-side (Vercel env and functions) or in Kevin's private staging only.
