@@ -51,7 +51,7 @@
     { name: "Aliso Beach", area: "Laguna Beach", lat: 33.5083, lon: -117.7518, aka: ["aliso creek", "aliso"] },
     { name: "Salt Creek", area: "Dana Point", lat: 33.4788, lon: -117.7237, aka: ["gravels"] },
     { name: "Doheny State Beach", area: "Dana Point", lat: 33.4602, lon: -117.6768, aka: ["doho"] },
-    { name: "Poche Beach", area: "Capistrano Beach", lat: 33.4469, lon: -117.6539 },
+    { name: "Poche Beach", area: "Capistrano Beach", lat: 33.4412, lon: -117.6460 },
     { name: "204s", area: "San Clemente", lat: 33.4249, lon: -117.6141, aka: ["204"] },
     { name: "San Clemente Pier", area: "San Clemente", lat: 33.418, lon: -117.622 },
     { name: "T-Street", area: "San Clemente", lat: 33.4162, lon: -117.6176, aka: ["t street"] },
@@ -1160,6 +1160,86 @@
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
     if (lastAll) paintSpots(lastAll);
   }
+  // ---------------- home strip: the answer with no tap ---------------
+  // A glass strip docked above the lever (persona panel fixes 3-4).
+  // With favorites it lists them (name, verdict, size, water state);
+  // without, it shows the best spot for the selected hour. Either way
+  // the cold open answers the question most people brought, and the
+  // map opens framed on the coast (or on the favorites) instead of
+  // inland. Tapping a chip opens that spot's sheet.
+  let homeFramed = false;
+  function frameHome() {
+    const m = window.__socalMap;
+    if (!m || homeFramed) return;
+    homeFramed = true;
+    const pad = { top: 92, bottom: 330, left: 22, right: 22 };
+    const favSpots = [...allSpots(), ...SPOT_LIBRARY].filter(s => favs.includes(s.name));
+    try {
+      if (favSpots.length) {
+        let w = 180, e = -180, s = 90, n = -90;
+        for (const sp of favSpots) { w = Math.min(w, sp.lon); e = Math.max(e, sp.lon); s = Math.min(s, sp.lat); n = Math.max(n, sp.lat); }
+        m.fitBounds([[w - 0.05, s - 0.05], [e + 0.05, n + 0.05]], { padding: pad, maxZoom: 11.5, duration: 0 });
+      } else {
+        m.fitBounds([[-118.14, 33.34], [-117.54, 33.78]], { padding: pad, duration: 0 });
+      }
+    } catch (err) { }
+  }
+  function buildHomeStrip() {
+    if ($("#homestrip")) return;
+    const el = document.createElement("div");
+    el.id = "homestrip";
+    el.style.display = "none";
+    document.body.appendChild(el);
+    window.addEventListener("resize", positionHomeStrip);
+  }
+  function positionHomeStrip() {
+    const el = $("#homestrip"), sc = $("#scrub");
+    if (!el || !sc) return;
+    const r = sc.getBoundingClientRect();
+    if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+  }
+  function capWord(x, when) {
+    if (!x.cap || !(when < x.cap.until)) return "";
+    if (x.cap.reason.includes("county")) return "county posted";
+    if (x.cap.reason.includes("dirty")) return "dirty water";
+    return "rain runoff";
+  }
+  function renderHomeStrip() {
+    buildHomeStrip();
+    const el = $("#homestrip"); if (!el) return;
+    if (!lastAll || !lastAll.length) { el.style.display = "none"; return; }
+    const when = selIdx == null ? new Date() : selDate();
+    const view = x => {
+      const v = selIdx != null ? scoreForHour(x, selIdx) : null;
+      return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, sw: v ? v.sw : x.swellFt, score: v ? v.score : x.score };
+    };
+    const chip = x => {
+      const v = view(x);
+      const cw = capWord(x, when);
+      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2"><span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.sw == null ? "" : " · " + v.sw.toFixed(1) + " ft"}${cw ? " · " + cw : ""}</span></button>`;
+    };
+    const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
+    let html = "";
+    if (favData.length) {
+      html = favData.map(chip).join("");
+      const missing = favs.filter(n => !lastAll.some(x => x.spot.name === n));
+      html += missing.map(n => {
+        const sp = SPOT_LIBRARY.find(s => s.name === n);
+        return sp ? `<button type="button" class="hs-chip" data-hslib="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Tap to load</span></button>` : "";
+      }).join("");
+    } else {
+      const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
+      html = chip(best);
+    }
+    el.innerHTML = `<div class="hs-row">${html}</div>`;
+    el.style.display = "";
+    $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
+    $$("[data-hslib]", el).forEach(b => {
+      const sp = SPOT_LIBRARY.find(s => s.name === b.dataset.hslib);
+      b.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
+    });
+    positionHomeStrip();
+  }
   // County status (OC Health postings) for creek and river-mouth
   // spots, from our own server's /api/county.
   let countyPromise = null;
@@ -1339,7 +1419,7 @@
       recNames = new Set(byScore.filter((d, i) => i === 0 || d.score >= 60).map(d => d.spot.name));
       scoreByName = {}; for (const d of all) scoreByName[d.spot.name] = { score: d.score, cls: d.cls };
     }
-    updateChip(all); renderSheet(); renderTide();
+    updateChip(all); renderSheet(); renderTide(); renderHomeStrip();
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     fillCountyLines(box);
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
@@ -1558,6 +1638,27 @@
     const inp = $(".so-in", wrap); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
     const brand = $("#brand"); if (brand) brand.classList.add("searching");
     wrap.hidden = false;
+    if (favs.length) {
+      const res = $(".so-results", ov), msg = $(".so-msg", ov);
+      const rows = favs.map(n => {
+        const x = lastAll && lastAll.find(y => y.spot.name === n);
+        if (!x && !SPOT_LIBRARY.some(s => s.name === n)) return "";
+        const v = x && selIdx != null ? scoreForHour(x, selIdx) : null;
+        const verdict = x ? (v ? v.verdict : x.verdict) : "";
+        const sw = x ? (v ? v.sw : x.swellFt) : null;
+        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${sw != null ? ` · ${sw.toFixed(1)} ft` : ""}</button>`;
+      }).join("");
+      if (rows) {
+        msg.textContent = "Your favorites";
+        res.innerHTML = rows;
+        $$("[data-favrow]", res).forEach(b => b.onclick = () => {
+          const n = b.dataset.favrow;
+          closeSearch();
+          if (lastAll && lastAll.some(x => x.spot.name === n)) openSpotSheet(n);
+          else { const sp = SPOT_LIBRARY.find(s => s.name === n); if (sp) openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3); }
+        });
+      }
+    }
     syncSearchCard();
     setTimeout(() => inp.focus({ preventScroll: true }), 60);
   }
@@ -1692,7 +1793,7 @@
   }
   // spot pins and the map tap once the map exists
   let pinTries = 0;
-  const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
+  const pinTimer = setInterval(() => { if (window.__socalMap) { paintPins(); wireMapTap(); initFlow(); frameHome(); clearInterval(pinTimer); } else if (++pinTries > 40) clearInterval(pinTimer); }, 500);
   buildChrome(); // sheet, chip, search exist before anything can open them
   try {
     const qv = new URLSearchParams(location.search).get("view");
