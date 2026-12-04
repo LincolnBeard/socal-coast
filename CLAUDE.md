@@ -40,6 +40,7 @@ SoCal Coast is a surf conditions web app for the Orange County, CA coast: live b
 
 ## Verification archive
 - `data/archive/<date>.json` is a daily snapshot (our verdicts and inputs, NWS surf zone text, Open-Meteo forecasts as issued, NDBC buoy obs, OC Beachinfo county status), written by `server/collect_archive.py`. It exists because public forecasts are overwritten and can only be scored later if they were saved at the time. Do not delete or rewrite past days. Surfline forecasts are deliberately not archived (terms unchecked).
+- Scoring follows `research/scoring-rules.md` (v1 pre-registered 2026-12-04, before any scores existed) and is computed by `server/score_archive.py` into `data/archive/scores.json`. Never change a scoring rule without a new dated version in that file and a restatement of any published numbers.
 
 ## Working style
 - Verify changes on the rendered page at a phone viewport (390x844), measuring computed styles and geometry, not just code.

@@ -12,12 +12,19 @@ versus what our engine said the same morning).
 
 Each day file holds:
 - `ours`: our server's per-spot document (verdict, score, buoy, wind,
-  tide, gauge, runoff state) as issued that morning.
+  tide, gauge, runoff state) as issued that morning. From collector v3
+  (2026-12-05) it also carries `library_outlooks`, that morning's
+  outlook level for every fitted library break, so the water call can
+  be graded at all 32 breaks and not just the core five.
 - `nws_srf`: the NWS San Diego surf zone forecast, Orange County
   section, raw text and parsed fields.
 - `openmeteo`: the Open-Meteo marine and wind forecasts issued that
   day for the five core spots, 6 days hourly.
-- `ndbc`: the last 50 observations from buoys 46222 and 46224.
+- `ndbc`: the last 50 observations from buoys 46222 and 46224. From
+  collector v3 each station also carries `spec_rows`, the last 50 rows
+  of the NDBC .spec feed (total height, swell height, swell period,
+  wind-wave height, swell direction), so swell period can be scored
+  later.
 - `ochca`: OC Beachinfo (OC Health) closures, warnings, and
   advisories status, with the section text as evidence.
 - `cdip_mop`: CDIP MOP nearshore model output for the five core
@@ -39,3 +46,9 @@ Scoring convention when this gets used: swell height, period, and
 direction are scored against the buoys (fair to everyone). Surf height
 at the break is scored against CDIP MOP nowcast once integrated, and
 must be labeled model-as-truth when it is.
+
+Scoring itself lives in `server/score_archive.py` and follows
+`research/scoring-rules.md` (v1 pre-registered 2026-12-04, before any
+scores existed). It reads only these files, writes `scores.json` here,
+and prints a scoreboard draft. `scores.json` is a generated summary,
+not a day snapshot; the day files remain the evidence.

@@ -70,7 +70,16 @@ def section(fn):
 
 
 def our_doc():
-    return {"doc": coast.build()}
+    doc = {"doc": coast.build()}
+    try:
+        # The library breaks' outlooks ride along so the scorer can
+        # grade the water call at all 32 breaks, not just the core
+        # five (the outlook spec's live-scoring plan requires the
+        # outlook to be stored daily from launch).
+        doc["library_outlooks"] = coast.all_outlooks()
+    except Exception:
+        doc["library_outlooks"] = None
+    return doc
 
 
 def nws_srf():
@@ -159,7 +168,33 @@ def ndbc():
                 "dpd": num(9), "apd": num(10), "mwd": num(11),
                 "wtmp_c": num(14) if len(p) > 14 else None,
             })
-        out[stn] = {"latest": rows[0] if rows else None, "rows_tail": rows[:50]}
+        # The .spec feed carries the swell split (height, period,
+        # direction) the .txt feed lacks; archived so a future scoring
+        # rule can grade swell period, not just total height.
+        spec_rows = []
+        try:
+            raw_spec = get(f"https://www.ndbc.noaa.gov/data/realtime2/{stn}.spec")
+            for line in raw_spec.splitlines():
+                if not line or line.startswith("#"):
+                    continue
+                p = line.split()
+                if len(p) < 15:
+                    continue
+
+                def snum(i):
+                    try:
+                        return float(p[i])
+                    except (ValueError, IndexError):
+                        return None
+
+                # YY MM DD hh mm WVHT SwH SwP WWH WWP SwD ...
+                spec_rows.append([f"{p[0]}-{p[1]}-{p[2]}T{p[3]}:{p[4]}Z",
+                                  snum(5), snum(6), snum(7), snum(8),
+                                  p[10] if len(p) > 10 else None])
+        except Exception:
+            spec_rows = []
+        out[stn] = {"latest": rows[0] if rows else None, "rows_tail": rows[:50],
+                    "spec_rows": spec_rows[:50]}
     return {"stations": out}
 
 
@@ -267,7 +302,7 @@ def main():
         "meta": {
             "date": day,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v2",
+            "collector": "server/collect_archive.py v3",
             "note": "Daily verification snapshot. See data/archive/README.md.",
         },
         "ours": section(our_doc),

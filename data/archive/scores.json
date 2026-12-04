@@ -1,0 +1,77 @@
+{
+ "rules_version": "v1 (2026-12-04)",
+ "archive_days": [
+  "2026-12-03",
+  "2026-12-04"
+ ],
+ "rule1_openmeteo_vs_buoy_ft": {
+  "0": {
+   "model": {
+    "n": 35,
+    "mae": 2.496,
+    "bias": -2.496,
+    "rmse": 2.664
+   },
+   "persistence": {
+    "n": 35,
+    "mae": 1.106,
+    "bias": -0.787,
+    "rmse": 1.284
+   },
+   "skill_vs_persistence": -1.257
+  }
+ },
+ "rule2_cdip_model_truth_m": {},
+ "rule3_water_agreement": {
+  "counts": {
+   "flagged_posted": 0,
+   "flagged_not": 10,
+   "not_posted": 0,
+   "neither": 0
+  },
+  "per_break": {
+   "Blackies / Newport Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 2,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Newport, low 30s": {
+    "flagged_posted": 0,
+    "flagged_not": 2,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Huntington Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 2,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Crystal Cove": {
+    "flagged_posted": 0,
+    "flagged_not": 2,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "San Clemente Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 2,
+    "not_posted": 0,
+    "neither": 0
+   }
+  },
+  "library_outlook_days": 0
+ },
+ "rule4_verdict_calibration": {
+  "Skip it": {
+   "days": 10,
+   "mean_daily_mean_ft": 6.55,
+   "mean_daily_max_ft": 8.46
+  }
+ },
+ "coverage": {
+  "openmeteo_days_skipped": 1,
+  "cdip_forecast_hours_awaiting_nowcast": 255
+ }
+}
