@@ -573,6 +573,26 @@ def _outlook_p(entry, storm_in):
     return pe.get("rate")
 
 
+def _outlook_curve(entry, storm_in):
+    """The compiled risk curve for this storm size, when the entry
+    carries one: total exceedance risk per day since the storm, the
+    dry baseline already blended in. Bucket boundaries mirror
+    _outlook_p; a bucket without its own curve is absent here and the
+    caller falls back to the entry's overall curve, then to the
+    component formula."""
+    rc = entry.get("risk_curve")
+    if not isinstance(rc, dict):
+        return None
+    for b in rc.get("buckets") or []:
+        lo = b.get("lo") or 0
+        hi = b.get("hi")
+        if storm_in >= lo and (hi is None or hi >= 90 or storm_in < hi):
+            if b.get("curve"):
+                return b["curve"]
+            break
+    return rc.get("curve")
+
+
 def _outlook_risk(entry, storm_in, t, partial, runoff):
     base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
     if storm_in is None or storm_in < RAIN_THRESHOLD_IN:
@@ -585,6 +605,14 @@ def _outlook_risk(entry, storm_in, t, partial, runoff):
         # While the flat rule still calls the water dirty (or rain is
         # falling), the exceedance probability stands; then baseline.
         return p if runoff and runoff.get("state") in ("dirty", "raining") else base
+    curve = _outlook_curve(entry, storm_in)
+    if curve:
+        # The compiled curve is the fit's own day-by-day risk, served
+        # as estimated. The component formula below cannot express a
+        # day-0 risk above p + (1 - p) * base, which sits below the
+        # observed day-0 failure rate at most breaks; that cap, not
+        # the fit, was the v2 calibration defect.
+        return curve[max(0, min(int(t), len(curve) - 1))]
     steps = (entry.get("clearance") or {}).get("km_optimistic") or []
     s = _km_survival(steps, t)
     return p * s + (1 - p * s) * base
