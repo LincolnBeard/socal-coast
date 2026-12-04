@@ -42,6 +42,14 @@
 }
 #brand { border-radius: 999px; padding: 7px 8px 7px 14px; }
 #brand .logo h1 { font-size: 0.96875rem; font-weight: 700; letter-spacing: -.02em; }
+/* Waves logo (Dec 4, 2026): the mark and wordmark follow the theme
+   ink via currentColor so they read on the dark glass; the standalone
+   assets (icon.svg, logo-wordmark.svg, logo-lockup.svg) stay black
+   as drawn. The wordmark's geometry assumes Plus Jakarta Sans 800. */
+#brand .logo .mark { width: 26px; height: 26px; flex: none; color: var(--text); }
+#brand .logo .word { height: 20px; width: auto; display: block; color: var(--text); }
+#brand .logo h1 { line-height: 0; }
+#brand .logo .wm-text { font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-weight: 800; font-size: 72px; letter-spacing: -2px; fill: currentColor; }
 .hdr-buttons button {
   border-radius: 999px; min-width: 40px; height: 40px;
   background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14);
@@ -149,7 +157,8 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
    the time bar is full width and slides away while the sheet is open */
 @media (max-width: 760px) {
   #brand { left: 8px; right: 8px; gap: 8px; padding: 6px 6px 6px 10px; }
-  #brand .logo svg { width: 17px; height: 17px; }
+  #brand .logo .mark { width: 20px; height: 20px; }
+  #brand .logo .word { height: 16px; }
   #brand .logo h1 { font-size: 0.875rem; }
   #brand .logo .sub { font-size: 0.65625rem; max-width: 34vw; }
   .hdr-buttons { gap: 3px; }

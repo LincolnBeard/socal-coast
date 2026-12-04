@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 90" width="380" height="90" fill="none">
+  <style>
+    .wordmark-text {
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 72px;
+      fill: #000000;
+      letter-spacing: -2px;
+    }
+  </style>
+  <!-- W + first a -->
+  <text x="8" y="70" class="wordmark-text">Wa</text>
+
+  <!-- Wave crest bridging the double 'aa' -->
+  <path
+    d="M 118 46 C 126 32, 138 32, 146 46 C 154 60, 166 60, 174 46"
+    stroke="#000000"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Second a + ves -->
+  <text x="166" y="70" class="wordmark-text">aves</text>
+</svg>
