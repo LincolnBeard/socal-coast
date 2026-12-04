@@ -86,3 +86,60 @@ water accuracy claim is made anywhere.
 - One archive day (2026-12-03) has no Open-Meteo section (HTTP 429 at
   collection) and no outlooks (pre-launch). It contributes to Rules 3
   and 4 only.
+
+## Check-in kill criteria (pre-registered 2026-12-04)
+
+Written the day the check-in shipped, before any check-in data exists.
+These judge the game layer (the logbook and the tally), not the
+check-in itself. Changing a threshold after the season starts requires
+a new dated section in this file and a restatement of any verdict
+already published from them.
+
+**Season.** The first full wet season after ship: 2026-12-04 to
+2027-04-30. (The check-in shipped four days into December; the window
+runs from ship day, not from a clean month boundary.)
+
+**Baseline.** The retired "Was it?" feedback records: repeat rate per
+device and the share of "Right" ratings, over that feature's life up
+to 2026-12-04. The baseline is only measurable for devices whose
+records reached the server or are counted on-device in aggregate; if
+the server token was never set for part of that life, the baseline is
+the on-device records that exist, and the comparison says so.
+
+**Data.** Check-in records in `data/checkins/checkins.jsonl` (plus
+on-device records that never reached the server, which the criteria
+cannot see and must not pretend to). Opens come from `/api/count`
+(`data/counts/counts.jsonl`, keys `logbook` and `tally`, counts only,
+no device ids). Where a criterion needs per-device counts and the
+server store is empty because the token was not set, the criterion is
+reported as not measurable, not as passed.
+
+Strip the game layer back to the plain tap if, after the season:
+
+1. **No repeat lift.** The share of check-in devices with 3 or more
+   check-ins is not higher than the baseline's repeat share at the
+   same point in its life.
+2. **The payback is not looked at.** Fewer than 25 percent of devices
+   with 5 or more graded size calls ever open the tally.
+3. **The game made the data worse.** Optional-question completion
+   (size, water) drops versus the season's first month, or the
+   "About right" share on Q1 exceeds the baseline's "Right" share by
+   10 or more points.
+4. **Gaming despite nothing to win.** More than 10 percent of
+   check-ins come from devices flagged by the weighting rules
+   (zero-variance answers, or persistently off-instrument). The
+   weighting rules themselves must be written into this file, dated,
+   before they are first applied.
+5. **Health follow-up (phase 2, judged separately, only if it
+   ships).** Fewer than 30 percent of opt-ins answer any follow-up,
+   or fewer than half of the answers are "fine". Failing this kills
+   the follow-up only, not the logbook.
+
+**Immediate, no season needed.** Any credible report that something
+from the check-in exposed a person or a break. Fix or pull the same
+week.
+
+**Reverse case.** If more than half of the devices that reach 5
+graded calls open the tally more than once, that is the evidence to
+test a private level: private, graded on being right, never on
+frequency.
