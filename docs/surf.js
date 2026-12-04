@@ -198,6 +198,7 @@
     navigator.geolocation.getCurrentPosition(pos => {
       userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude, t: Date.now() };
       try { localStorage.setItem("socal-geo", JSON.stringify(userPos)); } catch (e) { }
+      if (typeof maybeShowCiCard === "function") maybeShowCiCard();
       const b = document.querySelector(".maplibregl-ctrl-geolocate button");
       if (b) b.click();
       if (surfLoaded) loadSurf();
@@ -1316,7 +1317,12 @@
     const el = $("#homestrip"), sc = $("#scrub");
     if (!el || !sc) return;
     const r = sc.getBoundingClientRect();
-    if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+    if (r.height) {
+      let off = 0;
+      const cic = $("#cicard");
+      if (cic && cic.style.display !== "none") off = cic.offsetHeight + 8;
+      el.style.bottom = (window.innerHeight - r.top + 10 + off) + "px";
+    }
   }
   function capWord(x, when) {
     if (!x.cap || !(when < x.cap.until)) return "";
@@ -1359,6 +1365,7 @@
       b.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
     });
     positionHomeStrip();
+    maybeShowCiCard();
   }
   // County status (OC Health postings) for creek and river-mouth
   // spots, from our own server's /api/county.
@@ -1837,6 +1844,7 @@
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
     } else allBox.innerHTML = "";
+    if (ciPending && d && d.verdict !== "Loading") { ciPending = null; openCheckin(d); }
   }
   // ---------------- check-in sheet + logbook view ----------------
   let ciView = null, ciDraft = null;
@@ -1897,6 +1905,7 @@
     if (dr.water.length) rec.water = [...dr.water];
     const inst = ciInstruments(d); if (inst) rec.instruments = inst;
     ciSave(rec);
+    hideCiCard();
     buildLogbookLink();
     const parts = [`call graded ${RATING_WORDS[rec.rating]}`];
     if (rec.size_band != null) parts.push(`size ${SIZE_BANDS[rec.size_band].label}`);
@@ -1962,6 +1971,59 @@
     }).join("");
     cardBox.innerHTML = `<div class="lb"><div class="ci-h">Your logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions logged yet. Check in from any spot page after a surf.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
     const cb = $("[data-lb-close]", cardBox); if (cb) cb.onclick = () => closeSheet();
+  }
+  // ---------------- B card: same-day check-in prompt ----------------
+  // Spec: research/checkin-build-spec.md. Evaluated once per cold
+  // open, only when the app already has a position (the existing
+  // once-per-session read or its 1-hour cache; never a new request),
+  // the nearest known break is within 1 km, and no check-in or
+  // dismissal exists for today. Sits below the home strip; the strip
+  // shifts up to make room. Same-day only: state is keyed by date.
+  let ciCardDone = false, ciPending = null;
+  function ciCardState() { try { return JSON.parse(localStorage.getItem("socal-checkin-card") || "null"); } catch (e) { return null; } }
+  function ciCardSet(state) { try { localStorage.setItem("socal-checkin-card", JSON.stringify({ date: ciLocalDate(), state })); } catch (e) { } }
+  function buildCiCard() {
+    if ($("#cicard")) return;
+    const el = document.createElement("div");
+    el.id = "cicard"; el.style.display = "none";
+    document.body.appendChild(el);
+    window.addEventListener("resize", positionCiCard);
+  }
+  function positionCiCard() {
+    const el = $("#cicard"), sc = $("#scrub");
+    if (!el || !sc) return;
+    const r = sc.getBoundingClientRect();
+    if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+    positionHomeStrip();
+  }
+  function hideCiCard() {
+    const el = $("#cicard"); if (el) el.style.display = "none";
+    positionHomeStrip();
+  }
+  function maybeShowCiCard() {
+    if (ciCardDone || !userPos) return;
+    const st = ciCardState();
+    if (st && st.date === ciLocalDate()) { ciCardDone = true; return; }
+    const known = allSpots();
+    const cands = [...known, ...SPOT_LIBRARY.filter(s => !known.some(x => x.name === s.name))];
+    let best = null, bd = 1e9;
+    for (const sp of cands) { const dd = distMi(userPos.lat, userPos.lon, sp.lat, sp.lon); if (dd < bd) { bd = dd; best = sp; } }
+    if (!best || bd > 0.62) return;
+    if (ciTodayRec(best.name)) { ciCardDone = true; return; }
+    ciCardDone = true;
+    buildCiCard();
+    const el = $("#cicard"); if (!el) return;
+    el.innerHTML = `<span class="cic-q">Log today at ${esc(best.name)}?</span><span class="cic-btns"><button type="button" class="cic-b go" data-cic="log">Log it</button><button type="button" class="cic-b" data-cic="elsewhere">Somewhere else</button><button type="button" class="cic-b" data-cic="nosurf">Didn't surf</button></span>`;
+    el.style.display = "";
+    positionCiCard();
+    $("[data-cic='log']", el).onclick = () => {
+      ciCardSet("logged"); hideCiCard();
+      const loaded = lastAll && lastAll.find(x => x.spot.name === best.name);
+      if (loaded) { openSpotSheet(best.name); openCheckin(loaded); }
+      else { ciPending = { lat: best.lat, lon: best.lon }; openFoundSpot({ name: best.name, lat: best.lat, lon: best.lon }, 0.3); }
+    };
+    $("[data-cic='elsewhere']", el).onclick = () => { ciCardSet("elsewhere"); hideCiCard(); };
+    $("[data-cic='nosurf']", el).onclick = () => { ciCardSet("nosurf"); hideCiCard(); };
   }
   function openSearch() {
     buildChrome();

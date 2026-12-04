@@ -4,7 +4,7 @@
    versions, so a new version is a new URL). Cross-origin requests
    (map tiles, weather APIs) are never intercepted. When app.js or
    style.css change without a version bump, bump CACHE here too. */
-const CACHE = "socal-shell-v40";
+const CACHE = "socal-shell-v41";
 const SHELL = ["./", "./index.html", "./glass.css", "./tokens-dark.css", "./tokens-light.css", "./surf.js", "./style.css", "./app.js", "./config.js", "./icon.svg", "./manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
