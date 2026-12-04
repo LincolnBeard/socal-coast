@@ -105,7 +105,7 @@
     // A slow preview load must not reopen over a sheet the user has
     // since opened for another spot; the sequence token decides.
     const seq = ++previewSeq;
-    openPreviewSheet({ spot, swellFt: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
+    openPreviewSheet({ spot, swellFt: null, totalFt: null, windwaveFt: null, buoyObs: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
     loadSpot(spot).then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
   }
   const $ = (s, r) => (r || document).querySelector(s);
@@ -126,6 +126,11 @@
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Display rounding for heights (audit C-6): the sources report to
+  // 0.1 m, so the app shows the nearest half foot. Stored values and
+  // scoring keep full precision; only the rendering rounds.
+  const fmtFt = v => { if (v == null) return "—"; const r = Math.round(v * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+  const ageTxt = iso => { if (!iso) return ""; const s = (Date.now() - new Date(iso).getTime()) / 1000; if (!(s >= 0)) return ""; if (s < 90) return "just now"; if (s < 5400) return `${Math.round(s / 60)} min ago`; if (s < 172800) return `${Math.round(s / 3600)} h ago`; return `${Math.round(s / 86400)} d ago`; };
 
   // ---------------- modes ----------------
   // drops is deliberately absent from the presets: the raindrops layer is
@@ -228,10 +233,10 @@
     // actually meets), not the swell component alone.
     let score = 100; const why = [];
     if (sizeFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
-    if (sizeFt < 0.7) { score -= 35; why.push("Swell under 1 ft, likely too small to catch much."); }
-    else if (sizeFt <= 3) why.push("Swell is in the 1 to 3 ft sweet spot.");
-    else if (sizeFt <= 4.5) { score -= 30; why.push("Swell over 3 ft."); }
-    else { score -= 65; why.push("Swell over 4.5 ft offshore, serious size."); }
+    if (sizeFt < 0.7) { score -= 35; why.push("Waves under 1 ft, likely too small to catch much."); }
+    else if (sizeFt <= 3) why.push("Waves are in the 1 to 3 ft sweet spot.");
+    else if (sizeFt <= 4.5) { score -= 30; why.push("Waves over 3 ft."); }
+    else { score -= 65; why.push("Waves over 4.5 ft offshore, serious size."); }
     if (windwaveFt != null && windwaveFt >= 3 && swellFt != null && windwaveFt > swellFt) why.push(`Wind waves ${windwaveFt.toFixed(0)} ft stacked on the swell, mixed up and rough.`);
     if (period != null) {
       if (period >= 11) why.push(`Clean ${Math.round(period)}s period.`);
@@ -363,18 +368,28 @@
     for (const e of mopEntries) if (normName(e.name) === want) return e.mop;
     return null;
   }
-  function mopLine(m) {
+  function mopLine(m, fc) {
     if (!m || m.hs_m == null) return "";
-    return `<div class="src-line">Nearshore model (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${(m.hs_m * 3.28084).toFixed(1)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}</div>`;
+    const age = m.t ? ageTxt(m.t) : "";
+    return `<div class="src-line">Nearshore model${fc ? " now" : ""} (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}${age ? ` · model ${age}` : ""}</div>`;
   }
-  function outlookLine(o) {
+  function outlookLine(o, cap) {
     if (!o) return "";
     const names = { high: "Likely dirty", elevated: "Possibly dirty" };
     let head = "";
     if (o.level === "low") head = esc(o.reason);
     else {
       let w = "";
-      if (o.window) {
+      const winEnd = o.window && o.window.to ? new Date(o.window.to + "T23:59:59") : null;
+      if (o.window && cap && cap.until && winEnd && cap.until > winEnd) {
+        // The cap the card enforces outlasts the outlook's clearing
+        // window (audit W-2): never print the earlier date. Name the
+        // longer rule instead.
+        const u = `${cap.until.toLocaleDateString([], { weekday: "short" })} ${cap.until.toLocaleTimeString([], { hour: "numeric" })}`;
+        w = cap.reason && cap.reason.includes("county")
+          ? ` A county posting runs longer here, past ${u}.`
+          : ` The 72-hour rule runs longer here, to ${u}.`;
+      } else if (o.window) {
         const f = dstr(o.window.from);
         w = o.window.to ? ` Clearing window ${f} to ${dstr(o.window.to)}.` : " No clearing inside the 21-day window; the county's samples decide.";
       }
@@ -537,7 +552,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, ...scored };
+    return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -545,13 +560,14 @@
     const tot = s.ww == null ? s.sw : Math.sqrt(s.sw * s.sw + s.ww * s.ww);
     let w = null;
     if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
-    const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, per: s.per, sd: s.sd, wind: w };
+    const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, tot, ww: s.ww, per: s.per, sd: s.sd, wind: w, capped: false };
     if (d.cap) {
       const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
       if (t < d.cap.until) {
         r.score = Math.min(r.score, WATER_CAP_SCORE);
         r.verdict = "Skip it"; r.cls = "bad";
         r.why = [d.cap.reason, ...r.why];
+        r.capped = true;
       }
     }
     return r;
@@ -607,7 +623,7 @@
       const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null;
       const mid = new Date(date); mid.setHours(h, 30, 0, 0);
       const night = sun ? (mid < sun.sunrise || mid > sun.sunset) : (h < 7 || h > 16);
-      tl.push({ h, score: s.score, cls: s.cls, night });
+      tl.push({ h, score: s.score, cls: s.cls, night, capped: !!s.capped });
     }
     return tl;
   }
@@ -621,6 +637,7 @@
     for (let i = 0; i + 2 < tl.length; i++) {
       const w = [tl[i], tl[i + 1], tl[i + 2]];
       if (w.some(c => c.night)) continue;
+      if (w.some(c => c.capped)) continue;
       if (isToday && w[2].h + 1 <= nowH) continue;
       const a = (w[0].score + w[1].score + w[2].score) / 3;
       if (!best || a > best.avg) best = { start: w[0].h, end: w[2].h + 1, avg: a };
@@ -732,12 +749,12 @@
     if (m) {
       const c = m.getCenter(), idx = selIdx == null ? nowIdx() : selIdx;
       const offs = [[0, 0], [-0.15, -0.15], [-0.35, -0.15], [-0.15, -0.35], [-0.35, -0.35], [-0.55, -0.2]];
-      for (const [dx, dy] of offs) { const f = flowAt(c.lng + dx, c.lat + dy, idx); if (f && f.swH != null) { h = f.swH; break; } }
+      for (const [dx, dy] of offs) { const f = flowAt(c.lng + dx, c.lat + dy, idx); const v = f ? (f.totH != null ? f.totH : f.swH) : null; if (v != null) { h = v; break; } }
     }
     if (h == null) { mk.style.display = "none"; if (tx) tx.textContent = ""; return; }
     mk.style.display = "";
     mk.style.left = Math.max(0, Math.min(100, (h / 8) * 100)) + "%";
-    if (tx) tx.textContent = h.toFixed(1) + " ft";
+    if (tx) tx.textContent = fmtFt(h) + " ft";
   }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
@@ -772,7 +789,7 @@
       const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
       return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Swell size</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves · map center</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -961,7 +978,7 @@
     for (let y = 0; y < FLOW_NY; y++) for (let x = 0; x < FLOW_NX; x++) { lats.push((FLOW_BOX.lat0 + y * FLOW_BOX.dLat).toFixed(4)); lons.push((FLOW_BOX.lon0 + x * FLOW_BOX.dLon).toFixed(4)); }
     const qs = `latitude=${lats.join(",")}&longitude=${lons.join(",")}`;
     const [mar, wx] = await Promise.all([
-      getJSON(`https://marine-api.open-meteo.com/v1/marine?${qs}&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?${qs}&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
       getJSON(`https://api.open-meteo.com/v1/forecast?${qs}&hourly=wind_speed_10m,wind_direction_10m&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
     ]);
     if (!mar || !wx) return null;
@@ -990,7 +1007,7 @@
     };
     const swV = vec("mar", "swell_wave_direction"), wV = vec("wx", "wind_direction_10m");
     if (!swV && !wV) return null;
-    return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), swP: scalar("mar", "swell_wave_period", v => v), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
+    return { swH: scalar("mar", "swell_wave_height", v => v * M2FT), totH: scalar("mar", "wave_height", v => v * M2FT), swP: scalar("mar", "swell_wave_period", v => v), swV, wS: scalar("wx", "wind_speed_10m", v => v), wV };
   }
   // Swell and wind are independent layers with independent switches
   // (Layers tab). Defaults inherit the old single Flow setting.
@@ -1337,12 +1354,18 @@
     const when = selIdx == null ? new Date() : selDate();
     const view = x => {
       const v = selIdx != null ? scoreForHour(x, selIdx) : null;
-      return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, sw: v ? v.sw : x.swellFt, score: v ? v.score : x.score };
+      return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score };
     };
     const chip = x => {
       const v = view(x);
       const cw = capWord(x, when);
-      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2"><span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.sw == null ? "" : " · " + v.sw.toFixed(1) + " ft"}${cw ? " · " + cw : ""}</span></button>`;
+      // When the water cap is the story, it leads the line and the
+      // size drops off (audit H-1): the cap reason used to be the
+      // part the ellipsis cut.
+      const l2 = cw
+        ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
+        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}`;
+      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span></button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let html = "";
@@ -1479,7 +1502,7 @@
         const tl = dayTimeline(d, dayIdx);
         const nt = tideNextAt(selDate());
         return {
-          big: fc.sw, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
+          big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
           windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
           tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft at ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
           verdict: fc.verdict, cls: fc.cls, why: fc.why, source: "Offshore model (forecast)",
@@ -1490,11 +1513,12 @@
       }
     }
     return {
-      big: d.swellFt, per: d.period,
+      big: d.totalFt, subSwell: d.swellFt, subWw: d.windwaveFt, per: d.period,
+      stale: !!(d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > 3 * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
-      verdict: d.verdict, cls: d.cls, why: d.why, source: d.source,
+      verdict: d.verdict, cls: d.cls, why: d.why, source: d.buoyObs ? `${d.source} · measured ${ageTxt(d.buoyObs)}` : d.source,
       timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
       dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : null,
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
@@ -1516,7 +1540,15 @@
     return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions"><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="9.5" class="dial-n">N</text>${arrow(w, wcol, 15)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
   }
   function renderSpot(d, isNearest, view, inSheet) {
-    const swell = view.big == null ? "—" : view.big.toFixed(1);
+    // The headline is the scored number: total height at the break
+    // (audit C-1). The swell component and wind waves ride as the
+    // subline, labeled, so the big number and the verdict agree.
+    const swell = fmtFt(view.big);
+    const subBits = [];
+    if (view.subSwell != null) subBits.push(`${fmtFt(view.subSwell)} ft swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}`);
+    else if (view.per) subBits.push(`@ ${Math.round(view.per)}s${view.dirTxt}`);
+    if (view.subWw != null && view.subWw >= 0.5) subBits.push(`${fmtFt(view.subWw)} ft wind waves`);
+    const subLine = subBits.length ? ` <small>${subBits.join(" · ")}</small>` : "";
     const tideTxt = view.tideTxt;
     const windTxt = view.windTxt;
     const distTxt = userPos ? `<span>From you <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " · nearest" : ""}</b></span>` : "";
@@ -1541,14 +1573,14 @@
       } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
       else line = outlet
         ? `past the 72 hour window, but this break drains ${outlet.drain}. The county lifts postings on passing samples, not on the clock, so read the county line above before you call it clean.`
-        : `clean. ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
+        : `no runoff flag. ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
       const gMi = d.gauge.lat != null ? ` (${Math.hypot((d.gauge.lat - d.spot.lat) * 69, (d.gauge.lon - d.spot.lon) * 55).toFixed(1)} mi away)` : "";
       const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in storm total</div>`;
       const temp = nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out of the water at this break.</b></div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook)}</div>`;
+      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -1557,6 +1589,7 @@
         const inWin = view.bestWin && c.h >= view.bestWin.start && c.h < view.bestWin.end;
         return `<button type="button" class="dl-c ${c.cls}${c.night ? " night" : ""}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" data-idx="${dayIdx * 24 + c.h}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}" aria-label="${hrLabel(c.h)}, score ${c.score}. Tap to see this hour."></button>`;
       }).join("");
+      const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : selDate().toLocaleDateString([], { weekday: "short" });
       let bestTxt;
       if (view.bestWin) {
         const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
@@ -1564,8 +1597,13 @@
         const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
         const winWord = view.bestWin.avg >= 45 ? "Best window" : "Least bad window";
         bestTxt = `${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}`;
+      } else if (view.timeline.filter(c => !c.night).every(c => c.capped)) {
+        // Every daylight hour is under the water cap (audit T-1): no
+        // window exists, and the header says so instead of pointing
+        // at the least bad capped hours.
+        const r = d.cap && d.cap.reason && d.cap.reason.includes("county") ? "county posting" : d.cap && d.cap.reason && d.cap.reason.includes("outlook") ? "dirty water outlook" : "dirty water";
+        bestTxt = `No window ${dayWord === "Today" ? "today" : dayWord}: ${r}`;
       } else bestTxt = "Best window was earlier today";
-      const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : selDate().toLocaleDateString([], { weekday: "short" });
       dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
@@ -1576,9 +1614,9 @@
     }
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
-      <div class="bigrow"><div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>${dialSVG(view)}</div>
+      <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(view.source || "Offshore model")}</b></span>${distTxt}</div>
-      ${mopLine(d.mop)}
+      ${mopLine(d.mop, selIdx != null)}
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
       ${water}
@@ -1615,7 +1653,7 @@
       if (fb) {
         const tl = dayTimeline(fb.d, Math.floor(selIdx / 24));
         const bw2 = tl ? bestWinFor(tl, Math.floor(selIdx / 24) === 0) : null;
-        g.innerHTML = `<div class="glance-card"><div class="g-k">Forecast · ${esc(selLabel())}</div><div class="g-v">Best then: ${esc(fb.d.spot.name)}, ${fb.fc.sw == null ? "—" : fb.fc.sw.toFixed(1)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best window that day: ${esc(fb.d.spot.name)}, ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}.</div>` : ""}</div>`;
+        g.innerHTML = `<div class="glance-card"><div class="g-k">Forecast · ${esc(selLabel())}</div><div class="g-v">Best then: ${esc(fb.d.spot.name)}, ${fb.fc.tot == null ? "—" : fmtFt(fb.fc.tot)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best window that day: ${esc(fb.d.spot.name)}, ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}.</div>` : ""}</div>`;
       }
     } else if (g && all.length) {
       const best = [...all].sort((a, b) => b.score - a.score)[0];
@@ -1623,7 +1661,7 @@
       const bg = best.gauge && best.gauge.in ? ` Rain 24h near ${esc(best.spot.name)}: ${best.gauge.in["24h"].toFixed(2)} in.` : "";
       const bw = [...all].filter(d => d.bestWin).sort((a, b) => b.bestWin.avg - a.bestWin.avg)[0];
       const bwTxt = bw ? `<div class="g-s">Best window today: ${esc(bw.spot.name)}, ${hrLabel(bw.bestWin.start)} to ${hrLabel(bw.bestWin.end)}.</div>` : "";
-      g.innerHTML = `<div class="glance-card"><div class="g-k">Quick check</div><div class="g-v">Best now: ${esc(best.spot.name)}, ${best.swellFt == null ? "—" : best.swellFt.toFixed(1)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div><div class="g-s">${near ? `Nearest: ${esc(near.spot.name)}, ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi away.` : ""}${bg}</div>${bwTxt}</div>`;
+      g.innerHTML = `<div class="glance-card"><div class="g-k">Quick check</div><div class="g-v">Best now: ${esc(best.spot.name)}, ${best.totalFt == null ? "—" : fmtFt(best.totalFt)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div><div class="g-s">${near ? `Nearest: ${esc(near.spot.name)}, ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi away.` : ""}${bg}</div>${bwTxt}</div>`;
     }
   }
   // Re-entrancy guard: a second loadSurf while one is running used to
@@ -1751,7 +1789,7 @@
   let chipSpots = [], chipIdx = 0, chipTimer = null;
   function chipText() {
     const c = chipSpots[chipIdx % chipSpots.length];
-    return c ? `${esc(c.name)} · ${c.ft == null ? "—" : c.ft.toFixed(1)} ft` : "";
+    return c ? `${esc(c.name)} · ${c.ft == null ? "—" : fmtFt(c.ft) + " ft"}${selIdx != null ? " · " + esc(selLabel()) : ""}` : "";
   }
   function updateChip(all) {
     const chip = $("#bestchip"); if (!chip || !all || !all.length) return;
@@ -1759,7 +1797,13 @@
     // first, crossfading every few seconds; tapping opens whichever
     // spot is showing. (A scrolling ticker was the other option; the
     // rotation keeps the map calm.)
-    chipSpots = [...all].sort((a, b) => b.score - a.score).map(d => ({ name: d.spot.name, ft: d.swellFt }));
+    // The chip follows the lever like everything else (audit H-2):
+    // scrubbed, it shows the selected hour's total, labeled with the
+    // hour; live, the measured total.
+    chipSpots = [...all].map(d => {
+      const fc = selIdx != null ? scoreForHour(d, selIdx) : null;
+      return { name: d.spot.name, ft: fc ? fc.tot : d.totalFt, score: fc ? fc.score : d.score };
+    }).sort((a, b) => b.score - a.score);
     chipIdx = 0;
     chip.textContent = chipText();
     chip.hidden = false;
@@ -1838,8 +1882,8 @@
     if (lastAll && lastAll.length > 1) {
       const rows = [...lastAll].sort((a, b) => b.score - a.score).map(x => {
         const v = selIdx != null ? scoreForHour(x, selIdx) : null;
-        const sc = v ? v.score : x.score, cls = v ? v.cls : x.cls, sw = v ? v.sw : x.swellFt;
-        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}</span><span class="a-v">${sw == null ? "—" : sw.toFixed(1)} ft · ${sc}</span></button>`;
+        const cls = v ? v.cls : x.cls, vd = v ? v.verdict : x.verdict, tot = v ? v.tot : x.totalFt;
+        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}</span><span class="a-v">${esc(vd)} · ${tot == null ? "—" : fmtFt(tot) + " ft"}</span></button>`;
       }).join("");
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
@@ -1862,7 +1906,7 @@
   function renderCheckin() {
     const cardBox = $("#sheet-card"); if (!cardBox || !ciView) return;
     const d = ciView, dr = ciDraft;
-    const callTxt = `We said: ${d.verdict}${d.swellFt == null ? "" : `, ${d.swellFt.toFixed(1)} ft`}.`;
+    const callTxt = `We said: ${d.verdict}${d.totalFt == null ? "" : `, ${fmtFt(d.totalFt)} ft`}.`;
     const rateBtns = ["better", "right", "worse"].map(r => `<button type="button" class="ci-b${dr.rating === r ? " on" : ""}" data-ci-rate="${r}">${RATING_WORDS[r]}</button>`).join("");
     const sizeBtns = SIZE_BANDS.map((b, i) => `<button type="button" class="ci-b ci-size${dr.size === i ? " on" : ""}" data-ci-size="${i}">${b.label}<small>${b.feet}</small></button>`).join("");
     const waterBtns = WATER_OPTS.map(o => `<button type="button" class="ci-b${dr.water.includes(o.v) ? " on" : ""}" data-ci-water="${o.v}">${o.label}</button>`).join("");
@@ -1898,7 +1942,7 @@
     const rec = {
       v: 1, ts: now.toISOString(), device: fbDevice(), spot: d.spot.name,
       date: ciLocalDate(now), hour: now.getHours(),
-      call: { verdict: d.verdict, swell_ft: d.swellFt == null ? null : Math.round(d.swellFt * 100) / 100 },
+      call: { verdict: d.verdict, swell_ft: d.swellFt == null ? null : Math.round(d.swellFt * 100) / 100, total_ft: d.totalFt == null ? null : Math.round(d.totalFt * 100) / 100 },
       rating: dr.rating,
     };
     if (dr.size != null) rec.size_band = dr.size;
@@ -2038,8 +2082,8 @@
         if (!x && !SPOT_LIBRARY.some(s => s.name === n)) return "";
         const v = x && selIdx != null ? scoreForHour(x, selIdx) : null;
         const verdict = x ? (v ? v.verdict : x.verdict) : "";
-        const sw = x ? (v ? v.sw : x.swellFt) : null;
-        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${sw != null ? ` · ${sw.toFixed(1)} ft` : ""}</button>`;
+        const sw = x ? (v ? v.tot : x.totalFt) : null;
+        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${sw != null ? ` · ${fmtFt(sw)} ft` : ""}</button>`;
       }).join("");
       if (rows) {
         msg.textContent = "Your favorites";

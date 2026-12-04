@@ -204,13 +204,13 @@ def score_spot(buoy, wind):
         return {"score": 0, "verdict": "No data", "why": ["Buoy feed unavailable right now."]}
     score = 100
     if total_ft < 0.7:
-        score -= 35; why.append("Swell under 1 ft, likely too small to catch much.")
+        score -= 35; why.append("Waves under 1 ft, likely too small to catch much.")
     elif total_ft <= 3:
-        why.append("Swell is in the 1 to 3 ft sweet spot.")
+        why.append("Waves are in the 1 to 3 ft sweet spot.")
     elif total_ft <= 4.5:
-        score -= 30; why.append("Swell over 3 ft.")
+        score -= 30; why.append("Waves over 3 ft.")
     else:
-        score -= 65; why.append("Swell over 4.5 ft offshore, serious size.")
+        score -= 65; why.append("Waves over 4.5 ft offshore, serious size.")
     if windwave_ft is not None and windwave_ft >= 3 and swell_ft is not None and windwave_ft > swell_ft:
         why.append(f"Wind waves {windwave_ft} ft stacked on the swell, mixed up and rough.")
     if period is not None:
@@ -626,7 +626,7 @@ def _outlook_level(r, base):
     return "low"
 
 
-def _outlook_reason(entry, level, posted):
+def _outlook_reason(entry, level, posted, storm=False):
     if posted:
         return "County posting in effect for this beach. OC Health has the official status."
     base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
@@ -639,6 +639,11 @@ def _outlook_reason(entry, level, posted):
     if base >= 0.04:
         n = max(2, round(1 / base))
         return f"Typical for this break, which still fails about 1 in {n} samples in dry weather."
+    if storm:
+        # A storm is in the record and the model still calls it low:
+        # say what that means next to a dirty flat-rule call instead
+        # of "typical", which read as reassurance (audit W-3).
+        return "Nothing beyond the 72-hour rule."
     return "Typical for this break."
 
 
@@ -698,7 +703,8 @@ def outlook_for(name, lat, lon, gauges, county, now):
         window = {"from": max(frm, today).isoformat(),
                   "to": (today + timedelta(days=end)).isoformat() if end is not None else None}
     return {"level": level, "window": window,
-            "reason": _outlook_reason(entry, level, posted)}
+            "reason": _outlook_reason(entry, level, posted,
+                                      storm=storm_in is not None and storm_in >= RAIN_THRESHOLD_IN)}
 
 
 def all_outlooks(now=None):

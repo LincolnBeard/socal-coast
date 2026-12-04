@@ -44,7 +44,7 @@ def grid_body():
     lons = ",".join(f"{LON0 + x * DLON:.4f}" for y in range(NY) for x in range(NX))
     qs = f"latitude={lats}&longitude={lons}"
     try:
-        mar = _fetch(f"https://marine-api.open-meteo.com/v1/marine?{qs}&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=6&timezone=America%2FLos_Angeles")
+        mar = _fetch(f"https://marine-api.open-meteo.com/v1/marine?{qs}&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction&forecast_days=6&timezone=America%2FLos_Angeles")
         wx = _fetch(f"https://api.open-meteo.com/v1/forecast?{qs}&hourly=wind_speed_10m,wind_direction_10m&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph")
         body = json.dumps({"mar": mar, "wx": wx}).encode()
         _cache.update(body=body, at=time.time())

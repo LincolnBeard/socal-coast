@@ -26,7 +26,7 @@ CACHE_TTL = 600
 
 ALLOWED_ORIGINS = ("https://lincolnbeard.github.io", "null")
 BUOY_FIELDS = ("station", "swell_ft", "swell_period", "swell_dir",
-               "wvht_ft", "windwave_ft", "lat", "lon", "wtmp_f")
+               "wvht_ft", "windwave_ft", "lat", "lon", "wtmp_f", "time_utc")
 
 
 def cors_origin(headers):
