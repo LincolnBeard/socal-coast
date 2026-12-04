@@ -29,11 +29,14 @@ late, never early.
 Entry points: coast_server.py (any host) and api/*.py (Vercel).
 """
 
+import csv
+import io
 import json
 import os
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -545,6 +548,104 @@ def next_tide():
     return None
 
 
+# ---------------- CDIP MOP nearshore model ----------------
+# Modeled significant wave height at 10 m depth at the break itself
+# (CDIP MOP v1.1 alongshore, THREDDS NCSS point queries; the spot to
+# point matching is research/cdip-mop-access.md Appendix C). Values
+# are served exactly as returned, in meters; clients convert for
+# display and credit CDIP, per its terms. Doheny's point sits outside
+# the harbor mouth, so it is flagged as a proxy wherever it surfaces.
+MOP_BASE = "https://thredds.cdip.ucsd.edu/thredds/ncss/point/cdip/model/MOP_alongshore/"
+MOP_SPOTS = [
+    ("Seal Beach Pier", "OC660", False), ("Bolsa Chica", "OC580", False),
+    ("Huntington Cliffs", "OC549", False), ("Huntington Pier", "OC515", False),
+    ("Huntington Beach Pier", "OC515", False), ("Magnolia Street", "OC477", False),
+    ("River Jetties", "OC463", False), ("56th Street", "OC451", False),
+    ("54th Street", "OC450", False), ("40th Street", "OC441", False),
+    ("36th Street", "OC438", False), ("Blackies / Newport Pier", "OC427", False),
+    ("Blackies", "OC427", False), ("Newport Pier", "OC425", False),
+    ("Newport, low 30s", "OC447", False), ("15th Street", "OC419", False),
+    ("The Wedge", "OC381", False), ("Corona del Mar", "OC376", False),
+    ("Crystal Cove", "OC337", False), ("Crescent Bay", "OC285", False),
+    ("Rockpile", "OC274", False), ("Thalia Street", "OC259", False),
+    ("Agate Street", "OC249", False), ("Brooks Street", "OC218", False),
+    ("Aliso Beach", "OC219", False), ("Salt Creek", "OC175", False),
+    ("Doheny State Beach", "OC113", True), ("Poche Beach", "OC087", False),
+    ("204s", "OC045", False), ("San Clemente Pier", "OC043", False),
+    ("T-Street", "OC039", False), ("San Clemente State Beach", "OC019", False),
+    ("San Onofre", "D1177", False), ("Cottons", "OC008", False),
+    ("Upper Trestles", "OC003", False), ("Middles", "D1210", False),
+    ("Lower Trestles", "D1207", False), ("Church", "D1202", False),
+]
+_mop_cache = {}
+
+
+def _mop_latest(label):
+    now = datetime.now(timezone.utc)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    url = (MOP_BASE + f"{label}_nowcast.nc?var=waveHs&var=waveTp&var=waveDp"
+           f"&time_start={(now - timedelta(hours=6)).strftime(fmt)}"
+           f"&time_end={now.strftime(fmt)}&accept=csv")
+    rows = list(csv.reader(io.StringIO(fetch(url, timeout=30))))
+    if len(rows) < 2:
+        return None
+    keys = [h.split("[")[0].strip() for h in rows[0]]
+
+    def num(d, k):
+        try:
+            f = float(d.get(k) or "")
+        except ValueError:
+            return None
+        return None if f != f else f
+
+    for r in reversed(rows[1:]):
+        d = dict(zip(keys, r))
+        hs = num(d, "waveHs")
+        if hs is None:
+            continue
+        tp, dp = num(d, "waveTp"), num(d, "waveDp")
+        return {"point": label,
+                "t": re.sub(r":00Z$", "Z", (d.get("time") or "").strip()),
+                "hs_m": round(hs, 3),
+                "tp_s": None if tp is None else round(tp, 1),
+                "dp_deg": None if dp is None else round(dp)}
+    return None
+
+
+def _mop_doc(label, proxy):
+    hit = _mop_cache.get(label)
+    if hit and time.time() - hit[0] < 1200:
+        doc = hit[1]
+    else:
+        try:
+            doc = _mop_latest(label)
+        except Exception:
+            doc = None
+        _mop_cache[label] = (time.time(), doc)
+    return {**doc, "proxy": proxy} if doc else None
+
+
+def mop_for(name):
+    key = _norm_name(name)
+    for disp, label, proxy in MOP_SPOTS:
+        if _norm_name(disp) == key:
+            return _mop_doc(label, proxy)
+    return None
+
+
+def all_mop():
+    labels = {}
+    for _disp, label, proxy in MOP_SPOTS:
+        labels.setdefault(label, proxy)
+    items = list(labels.items())
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        docs = dict(zip([k for k, _v in items],
+                        ex.map(lambda kv: _mop_doc(kv[0], kv[1]), items)))
+    return {"updated": datetime.now(timezone.utc).isoformat(),
+            "breaks": [{"name": disp, "mop": docs[label]}
+                       for disp, label, _p in MOP_SPOTS if docs.get(label)]}
+
+
 def build(now=None):
     now = now or datetime.now().astimezone()
     buoys = {}
@@ -589,6 +690,10 @@ def build(now=None):
                                   gauges, county, now)
         except Exception:
             outlook = None
+        try:
+            mop = mop_for(spot["name"])
+        except Exception:
+            mop = None
         spots.append({
             "name": spot["name"], "lat": spot["lat"], "lon": spot["lon"],
             "buoy": buoy or None,
@@ -597,6 +702,7 @@ def build(now=None):
             "gauge": ({"name": gauge.get("short") or gauge.get("name")} if gauge else None),
             "runoff": runoff,
             "outlook": outlook,
+            "mop": mop,
             **scored,
         })
     return {"updated": now.isoformat(), "nws": nws,

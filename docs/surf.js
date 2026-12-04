@@ -342,6 +342,30 @@
     }
     return best;
   }
+  // ---------------- CDIP MOP nearshore model ----------------
+  // Modeled height at 10 m depth at the break itself, from our
+  // server's /api/mop (core spots also carry it on the spots
+  // document). A model reading, shown next to the buoy's measured
+  // one and labeled as such; values are CDIP's, unaltered.
+  let mopEntries = null, mopPromise = null;
+  function fetchMop() {
+    if (!mopPromise) {
+      mopPromise = getJSON(SOCAL_API + "/api/mop")
+        .then(d => { mopEntries = (d && d.breaks) || []; return mopEntries; })
+        .catch(() => null);
+    }
+    return mopPromise;
+  }
+  function mopForSpot(spot) {
+    if (!mopEntries) return null;
+    const want = normName(spot.name);
+    for (const e of mopEntries) if (normName(e.name) === want) return e.mop;
+    return null;
+  }
+  function mopLine(m) {
+    if (!m || m.hs_m == null) return "";
+    return `<div class="src-line">Nearshore model (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${(m.hs_m * 3.28084).toFixed(1)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}</div>`;
+  }
   function outlookLine(o) {
     if (!o) return "";
     const names = { high: "Likely dirty", elevated: "Possibly dirty" };
@@ -486,6 +510,7 @@
     const runoff = gauge ? runoffStatus(gauge.in || {}) : { state: "unknown" };
     const flatCap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
     const outlook = (srv && srv.outlook) || outlookForSpot(spot);
+    const mop = (srv && srv.mop) || mopForSpot(spot);
     const oc = outlookCap(spot, outlook, flatCap);
     const cap = oc && (!flatCap || oc.until > flatCap.until) ? oc : flatCap;
     if (cap && Date.now() < cap.until.getTime()) {
@@ -511,7 +536,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, ...scored };
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -1501,6 +1526,7 @@
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
       <div class="bigrow"><div class="big">${swell} ft <small>swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}</small></div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(view.source || "Offshore model")}</b></span>${distTxt}</div>
+      ${mopLine(d.mop)}
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
       ${water}
@@ -1589,6 +1615,7 @@
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     await refreshCountyPosted();
     await Promise.race([fetchOutlooks(), new Promise(r => setTimeout(r, 2500))]);
+    await Promise.race([fetchMop(), new Promise(r => setTimeout(r, 2500))]);
     try {
       const all = await Promise.all(allSpots().map(loadSpot));
       lastAll = all;
@@ -1598,7 +1625,7 @@
       surfLoaded = false;
     }
   }
-  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; mopPromise = null; loadSurf(); } }, 30 * 60 * 1000);
 
   // ---------------- map-first chrome: chip, spot sheet, search -------
   // The map is the product now. Dots open a spot sheet with the full
@@ -1906,6 +1933,7 @@
     el.innerHTML = `<h3>Surf data</h3>
       <ul class="src-list">
         <li><b>NDBC buoys</b> 46222 San Pedro, 46224 Oceanside, 46086 San Clemente Basin. Measured swell height, period and direction, read by our own server.</li>
+        <li><b>CDIP MOP</b> modeled wave height at 10 m depth at the break itself, Scripps Institution of Oceanography. Data courtesy of <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>.</li>
         <li><b>Open-Meteo Marine</b> swell and wind-wave model, and <b>Open-Meteo Forecast</b> for wind. They feed the forecast hours, the player, and the flow field.</li>
         <li><b>NOAA Tides</b> station 9410580, Newport. High and low predictions.</li>
         <li><b>National Weather Service</b> Surf Zone Forecast, San Diego office. Rip current risk, surf height, water temperature, advisories.</li>

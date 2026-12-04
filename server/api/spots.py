@@ -42,7 +42,8 @@ def public_doc(doc):
         b = s.get("buoy") or {}
         spots.append({"name": s.get("name"),
                       "buoy": {k: b.get(k) for k in BUOY_FIELDS} if b else None,
-                      "outlook": s.get("outlook")})
+                      "outlook": s.get("outlook"),
+                      "mop": s.get("mop")})
     return {"updated": doc.get("updated"), "spots": spots}
 
 
