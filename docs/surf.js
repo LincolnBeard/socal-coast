@@ -124,6 +124,10 @@
   window.addEventListener("pageshow", () => setTimeout(holdScroll, 60));
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const compass = d => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) / 45)) % 8];
+  // NDBC reports the swell direction as a 16-point label ("W", "SSW");
+  // the dial needs degrees back (audit D-1: live buoy cards drew no
+  // swell arrow at all).
+  const degFromLabel = l => { const i = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"].indexOf(String(l || "").trim().toUpperCase()); return i < 0 ? null : i * 22.5; };
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Display rounding for heights (audit C-6): the sources report to
@@ -689,7 +693,7 @@
     if (r) {
       if (selIdx != null) r.value = selIdx;
       const p = (r.value / 143) * 100;
-      r.style.background = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
+      r.style.backgroundImage = `linear-gradient(90deg, #3b9eff ${p}%, rgba(160,175,200,.28) ${p}%)`;
       if (l) {
         // centered on the knob: the thumb's true center travels the
         // track inset by its own radius, so aim there, then clamp so
@@ -789,7 +793,7 @@
       const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
       return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves · map center</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span>under 1½</span><span>1½-3</span><span>3-4½</span><span>4½-6½</span><span>6½+ ft</span></div></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves · map center</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -1097,11 +1101,17 @@
   // wash, and every streak: pale at 1 ft, full blue at 4, bright at 6,
   // near white at 8+. If the scale says it, the map shows it.
   const SW_STOPS = [[0, [38, 92, 178, 0.30]], [1.5, [33, 116, 214, 0.48]], [3, [28, 148, 226, 0.62]], [4.5, [36, 182, 232, 0.76]], [6.5, [120, 214, 242, 0.88]], [8, [214, 244, 255, 0.96]]];
+  // Light theme (audit F-2): the dark ramp's first three bands sit
+  // within 1.4 L* of each other over the pale basemap water. The
+  // light ramp darkens as size grows, so the order survives in
+  // grayscale. Same stops, same alphas, deeper blues.
+  const SW_STOPS_LIGHT = [[0, [110, 160, 220, 0.30]], [1.5, [70, 130, 210, 0.48]], [3, [40, 100, 195, 0.62]], [4.5, [20, 70, 170, 0.76]], [6.5, [12, 50, 145, 0.88]], [8, [8, 36, 115, 0.96]]];
   function swellRGBA(h, mul = 1) {
     h = Math.max(0, h || 0);
-    let a = SW_STOPS[0], b = SW_STOPS[SW_STOPS.length - 1];
-    if (h < 8) for (let i = 0; i + 1 < SW_STOPS.length; i++) if (h >= SW_STOPS[i][0] && h <= SW_STOPS[i + 1][0]) { a = SW_STOPS[i]; b = SW_STOPS[i + 1]; break; }
-    if (h >= 8) { a = b = SW_STOPS[SW_STOPS.length - 1]; }
+    const STOPS = document.documentElement.dataset.theme === "light" ? SW_STOPS_LIGHT : SW_STOPS;
+    let a = STOPS[0], b = STOPS[STOPS.length - 1];
+    if (h < 8) for (let i = 0; i + 1 < STOPS.length; i++) if (h >= STOPS[i][0] && h <= STOPS[i + 1][0]) { a = STOPS[i]; b = STOPS[i + 1]; break; }
+    if (h >= 8) { a = b = STOPS[STOPS.length - 1]; }
     const t = b[0] === a[0] ? 0 : (h - a[0]) / (b[0] - a[0]);
     const r = Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), g = Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), bl = Math.round(a[1][2] + (b[1][2] - a[1][2]) * t);
     return `rgba(${r},${g},${bl},${(a[1][3] + (b[1][3] - a[1][3]) * t) * mul})`;
@@ -1520,24 +1530,27 @@
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
       verdict: d.verdict, cls: d.cls, why: d.why, source: d.buoyObs ? `${d.source} · measured ${ageTxt(d.buoyObs)}` : d.source,
       timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
-      dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : null,
+      dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : (degFromLabel(d.swellDirLabel) != null ? { deg: (degFromLabel(d.swellDirLabel) + 180) % 360, ft: d.swellFt } : null),
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
     };
   }
   function dialSVG(view) {
-    // One glance: where the swell is heading (blue) and where the wind is
-    // blowing (green offshore, red onshore, amber sideshore). Arrows point
-    // the way the water and air actually move; length grows with size.
+    // One glance: where the swell is heading (blue) and where the wind
+    // is blowing (neutral, dashed by kind: solid offshore, dashed
+    // onshore, dotted cross-shore). The wind arrow stays off the
+    // verdict palette (audit D-1: its green/red collided with the
+    // pill on the same card). Arrows point the way the water and air
+    // actually move; length grows with size.
     if (!view.dialS && !view.dialW) return "";
-    const arrow = (a, color, maxLen) => {
+    const arrow = (a, color, maxLen, dash) => {
       if (!a) return "";
       const len = Math.max(6, Math.min(maxLen, a.len));
-      return `<g transform="rotate(${a.deg} 23 23)"><line x1="23" y1="23" x2="23" y2="${23 - len}" stroke="${color}" stroke-width="2" stroke-linecap="round"/><path d="M23 ${23 - len - 4} l-3.4 6 h6.8 z" fill="${color}"/></g>`;
+      return `<g transform="rotate(${a.deg} 23 23)"><line x1="23" y1="23" x2="23" y2="${23 - len}" stroke="${color}" stroke-width="2" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/><path d="M23 ${23 - len - 4} l-3.4 6 h6.8 z" fill="${color}"/></g>`;
     };
-    const s = view.dialS ? { deg: view.dialS.deg, len: 7 + (view.dialS.ft || 0) * 2.2 } : null;
-    const wcol = !view.dialW ? null : view.dialW.label === "Offshore" ? "#3ddc68" : view.dialW.label === "Onshore" ? "#e5534b" : view.dialW.label === "Sideshore" ? "#ffb340" : "#9aa3b2";
-    const w = view.dialW ? { deg: view.dialW.deg, len: 6 + view.dialW.mph * 0.55 } : null;
-    return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions"><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="9.5" class="dial-n">N</text>${arrow(w, wcol, 15)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
+    const s = view.dialS ? { deg: view.dialS.deg, len: 6 + Math.min(view.dialS.ft || 0, 12) * 0.95 } : null;
+    const wdash = !view.dialW ? "" : view.dialW.label === "Onshore" ? "3.5 2.5" : view.dialW.label === "Cross-shore" ? "1.5 2.4" : "";
+    const w = view.dialW ? { deg: view.dialW.deg, len: 6 + view.dialW.mph * 0.5 } : null;
+    return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions. Arrows show where each is heading. Wind: solid line offshore, dashed onshore, dotted cross-shore."><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="13" class="dial-n">N</text>${arrow(w, "var(--text-2)", 15, wdash)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
   }
   function renderSpot(d, isNearest, view, inSheet) {
     // The headline is the scored number: total height at the break
@@ -1743,7 +1756,7 @@
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <em>dash, color = size</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
@@ -2002,7 +2015,7 @@
     const list = [...ciLoad()].sort((a, b) => b.ts.localeCompare(a.ts));
     const t = ciTally();
     let tallyHtml = "";
-    if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">So far, ${t.landed} of your ${t.graded} size calls landed in the same band as the instruments.</p>`; ciCount("tally"); }
+    if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">So far, ${t.landed} of your ${t.graded} size calls matched the instruments' band. The instruments read significant height offshore, not wave faces, so a miss is not always a misjudge.</p>`; ciCount("tally"); }
     const rows = list.map(r => {
       const when = new Date(r.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
       const inst = r.instruments ? [
