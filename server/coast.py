@@ -30,6 +30,7 @@ Entry points: coast_server.py (any host) and api/*.py (Vercel).
 """
 
 import json
+import os
 import re
 import time
 import urllib.request
@@ -220,6 +221,234 @@ def apply_water_cap(scored, runoff):
     return out
 
 
+# ---------------- runoff outlook (fitted model, private parameters) --
+# Spec: research/outlook-model-spec.md. Per break, the fit gives the
+# probability a storm dirties the water, a Kaplan-Meier clearance
+# curve, and a dry-weather baseline; the live engine's storm total and
+# rain-end bound drive it. The parameter table is private material
+# under the lockdown and is never committed. It reaches this code
+# three ways, in order: the SOCAL_OUTLOOK_PARAMS env var (JSON), the
+# SOCAL_OUTLOOK_PARAMS_FILE env var (a path; the archive collector on
+# the owner's machine uses it), or an outlook_params.json file placed
+# beside this module at deploy time. Without parameters the outlook
+# is absent and the flat engine stands alone. Only the level, the
+# window dates, and a one-line reason ever leave the server, so the
+# table cannot be rebuilt from responses.
+
+OUTLOOK_HIGH = 0.30
+OUTLOOK_ELEVATED_MIN = 0.10
+OUTLOOK_ELEVATED_OVER_BASELINE = 0.05
+OUTLOOK_HORIZON_DAYS = 21
+
+_outlook_breaks = None
+_outlook_tried = False
+
+
+def _load_outlook_breaks():
+    global _outlook_breaks, _outlook_tried
+    if _outlook_tried:
+        return _outlook_breaks
+    _outlook_tried = True
+    raw = os.environ.get("SOCAL_OUTLOOK_PARAMS")
+    if not raw:
+        path = os.environ.get("SOCAL_OUTLOOK_PARAMS_FILE")
+        if not path:
+            cand = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "outlook_params.json")
+            path = cand if os.path.exists(cand) else None
+        if path:
+            try:
+                with open(path) as f:
+                    raw = f.read()
+            except Exception:
+                raw = None
+    if raw:
+        try:
+            doc = json.loads(raw)
+            if isinstance(doc, dict) and isinstance(doc.get("breaks"), dict):
+                _outlook_breaks = doc["breaks"]
+        except Exception:
+            _outlook_breaks = None
+    return _outlook_breaks
+
+
+def _norm_name(s):
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _outlook_entry(name, lat, lon):
+    breaks = _load_outlook_breaks()
+    if not breaks:
+        return None
+    want = _norm_name(name)
+    best, best_km = None, 0.6
+    for bname, entry in breaks.items():
+        if _norm_name(bname) == want:
+            return entry
+        pin = entry.get("pin")
+        if pin and lat is not None and lon is not None:
+            km = (((pin[0] - lat) * 111) ** 2 + ((pin[1] - lon) * 92) ** 2) ** 0.5
+            if km < best_km:
+                best, best_km = entry, km
+    return best
+
+
+# Posting text mentions beaches and drain creeks; either counts. This
+# mirrors the client OUTLETS matching in docs/surf.js.
+_OUTLET_POSTING_KEYS = {
+    "river jetties": ["river jetties", "santa ana river"],
+    "aliso beach": ["aliso"],
+    "salt creek": ["salt creek"],
+    "doheny state beach": ["doheny", "san juan creek"],
+    "poche beach": ["poche"],
+    "san onofre": ["san onofre", "san onofre creek"],
+    "cottons": ["san mateo", "cottons"],
+    "upper trestles": ["san mateo"],
+    "middles": ["san mateo"],
+    "lower trestles": ["san mateo", "lower trestles"],
+    "church": ["san mateo", "church"],
+}
+
+
+def _county_posted(name, county):
+    if not county:
+        return False
+    postings = (county.get("postings") or "").lower()
+    if not postings:
+        return False
+    keys = _OUTLET_POSTING_KEYS.get(_norm_name(name)) or [_norm_name(name)]
+    return any(k and k in postings for k in keys)
+
+
+def _km_survival(steps, t):
+    s = 1.0
+    for day, val in steps:
+        if t >= day:
+            s = val
+        else:
+            break
+    return s
+
+
+def _outlook_p(entry, storm_in):
+    pe = entry.get("p_exceed") or {}
+    if pe.get("use_buckets"):
+        for b in pe.get("buckets") or []:
+            lo = b.get("lo") or 0
+            hi = b.get("hi")
+            if storm_in >= lo and (hi is None or hi >= 90 or storm_in < hi):
+                return b.get("p")
+    return pe.get("rate")
+
+
+def _outlook_risk(entry, storm_in, t, partial, runoff):
+    base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
+    if storm_in is None or storm_in < RAIN_THRESHOLD_IN:
+        return base
+    p = _outlook_p(entry, storm_in)
+    if p is None:
+        return base
+    if partial:
+        # No fitted clearance curve: the level rides the flat engine.
+        # While the flat rule still calls the water dirty (or rain is
+        # falling), the exceedance probability stands; then baseline.
+        return p if runoff and runoff.get("state") in ("dirty", "raining") else base
+    steps = (entry.get("clearance") or {}).get("km_optimistic") or []
+    s = _km_survival(steps, t)
+    return p * s + (1 - p * s) * base
+
+
+def _outlook_level(r, base):
+    if r >= OUTLOOK_HIGH:
+        return "high"
+    if r >= max(OUTLOOK_ELEVATED_MIN, base + OUTLOOK_ELEVATED_OVER_BASELINE):
+        return "elevated"
+    return "low"
+
+
+def _outlook_reason(entry, level, posted):
+    if posted:
+        return "County posting in effect for this beach. OC Health has the official status."
+    base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
+    if level == "high":
+        if entry.get("outlet"):
+            return "Creek mouth: after rain this size, samples here usually fail for a week or more."
+        return "After rain this size, samples here usually fail for days."
+    if level == "elevated":
+        return "After rain this size, this break fails more often than usual."
+    if base >= 0.04:
+        n = max(2, round(1 / base))
+        return f"Typical for this break, which still fails about 1 in {n} samples in dry weather."
+    return "Typical for this break."
+
+
+def outlook_for(name, lat, lon, gauges, county, now):
+    """The fitted runoff outlook for one break, or None when the break
+    has no fit or the gauge feed cannot support a call. Wire shape
+    only (spec section 6): level, window dates, one-line reason."""
+    entry = _outlook_entry(name, lat, lon)
+    if not entry:
+        return None
+    status = entry.get("status") or ""
+    if status.startswith("insufficient"):
+        return None
+    partial = status.startswith("partial")
+    gauge = pick_gauge(gauges, lat, lon) if gauges else None
+    gin = gauge.get("in") if gauge else None
+    runoff = runoff_status(gin, now)
+    if runoff.get("state") == "unknown":
+        return None
+    storm_in = storm_total(gin) if gin else None
+    posted = _county_posted(name, county)
+    base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
+    if runoff.get("state") == "raining":
+        t_now = 0
+    elif runoff.get("state") == "dirty":
+        dry_h = ADVISORY_HOURS - (runoff.get("hours_left") or 0)
+        t_now = max(0, int(dry_h // 24))
+    else:
+        t_now = 0
+    levels = [_outlook_level(_outlook_risk(entry, storm_in, t_now + d, partial, runoff), base)
+              for d in range(OUTLOOK_HORIZON_DAYS + 1)]
+    level = "high" if posted else levels[0]
+    window = None
+    if not partial and levels[0] != "low":
+        today = now.date()
+        start = next((d for d in range(len(levels)) if levels[d] != "high"), None)
+        end = next((d for d in range(len(levels)) if levels[d] == "low"), None)
+        frm = today + timedelta(days=start if start is not None else OUTLOOK_HORIZON_DAYS)
+        window = {"from": max(frm, today).isoformat(),
+                  "to": (today + timedelta(days=end)).isoformat() if end is not None else None}
+    return {"level": level, "window": window,
+            "reason": _outlook_reason(entry, level, posted)}
+
+
+def all_outlooks(now=None):
+    """Outlooks for every fitted or partial break, for /api/outlooks.
+    The client joins its spots to these by name or pin."""
+    now = now or datetime.now().astimezone()
+    breaks = _load_outlook_breaks()
+    if not breaks:
+        return {"updated": now.isoformat(), "breaks": []}
+    try:
+        gauges = fetch_json(GAUGES_API).get("gauges") or []
+    except Exception:
+        gauges = []
+    try:
+        county = county_status()
+    except Exception:
+        county = None
+    out = []
+    for name, entry in sorted(breaks.items()):
+        pin = entry.get("pin")
+        if not pin:
+            continue
+        o = outlook_for(name, pin[0], pin[1], gauges, county, now)
+        if o:
+            out.append({"name": name, "pin": pin, "outlook": o})
+    return {"updated": now.isoformat(), "breaks": out}
+
+
 # ---------------- NWS surf zone forecast ----------------
 
 def parse_srf():
@@ -305,6 +534,10 @@ def build(now=None):
         nws = parse_srf()
     except Exception:
         nws = None
+    try:
+        county = county_status()
+    except Exception:
+        county = None
     spots = []
     for spot in SPOTS:
         buoy = buoys.get(spot["buoy"]) or {}
@@ -320,6 +553,11 @@ def build(now=None):
         gauge = pick_gauge(gauges, spot["lat"], spot["lon"]) if gauges else None
         runoff = runoff_status(gauge.get("in") if gauge else None, now)
         scored = apply_water_cap(score_spot(buoy, wind), runoff)
+        try:
+            outlook = outlook_for(spot["name"], spot["lat"], spot["lon"],
+                                  gauges, county, now)
+        except Exception:
+            outlook = None
         spots.append({
             "name": spot["name"], "lat": spot["lat"], "lon": spot["lon"],
             "buoy": buoy or None,
@@ -327,6 +565,7 @@ def build(now=None):
             "tide_next": tide,
             "gauge": ({"name": gauge.get("short") or gauge.get("name")} if gauge else None),
             "runoff": runoff,
+            "outlook": outlook,
             **scored,
         })
     return {"updated": now.isoformat(), "nws": nws,

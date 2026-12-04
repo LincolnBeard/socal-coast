@@ -302,6 +302,66 @@
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
   }
+  // ---------------- runoff outlook (fitted on the server) ----------
+  // The server's per-break outlook (level, clearing window, reason)
+  // arrives from /api/outlooks; core spots also carry it on the spots
+  // document. Kevin's rule (Dec 3): a high outlook caps any break, an
+  // elevated outlook caps creek and river-mouth breaks, and the
+  // outlook never lifts the flat rule's cap, it only adds to it.
+  let outlookEntries = null, outlookPromise = null;
+  function fetchOutlooks() {
+    if (!SOCAL_API) return Promise.resolve(null);
+    if (!outlookPromise) {
+      outlookPromise = getJSON(SOCAL_API + "/api/outlooks")
+        .then(d => { outlookEntries = (d && d.breaks) || []; return outlookEntries; })
+        .catch(() => null);
+    }
+    return outlookPromise;
+  }
+  const normName = s => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  function outlookForSpot(spot) {
+    if (!outlookEntries) return null;
+    const want = normName(spot.name);
+    let best = null, bestKm = 0.6;
+    for (const e of outlookEntries) {
+      if (normName(e.name) === want) return e.outlook;
+      if (e.pin) {
+        const km = Math.hypot((e.pin[0] - spot.lat) * 111, (e.pin[1] - spot.lon) * 92);
+        if (km < bestKm) { best = e.outlook; bestKm = km; }
+      }
+    }
+    return best;
+  }
+  function outlookLine(o) {
+    if (!o) return "";
+    const names = { high: "Likely dirty", elevated: "Possibly dirty" };
+    let head = "";
+    if (o.level === "low") head = esc(o.reason);
+    else {
+      let w = "";
+      if (o.window) {
+        const f = dstr(o.window.from);
+        w = o.window.to ? ` Clearing window ${f} to ${dstr(o.window.to)}.` : " No clearing inside the 21-day window; the county's samples decide.";
+      }
+      head = `<b>${names[o.level] || o.level}</b>.${w} ${esc(o.reason)}`;
+    }
+    return `<div class="w-line outlook">Water outlook: ${head}</div>`;
+    function dstr(iso) {
+      const p = (iso || "").split("-").map(Number);
+      return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString([], { month: "short", day: "numeric" }) : iso;
+    }
+  }
+  function outlookCap(spot, outlook, flatCap) {
+    if (!outlook) return null;
+    const applies = outlook.level === "high" || (outlook.level === "elevated" && OUTLETS[spot.name]);
+    if (!applies) return null;
+    let until;
+    if (outlook.window && outlook.window.to) until = new Date(outlook.window.to + "T23:59:59");
+    else if (outlook.window) until = new Date(Date.now() + 6 * 86400000);
+    else if (flatCap) until = flatCap.until;
+    else until = new Date(Date.now() + 72 * 3600000);
+    return { until, reason: outlook.level === "high" ? "Water: dirty, per this break's outlook." : "Water: possibly dirty, per this break's outlook." };
+  }
   // ---------------- NWS surf zone forecast ----------------
   let nwsCache = null;
   async function loadNWS() {
@@ -398,7 +458,10 @@
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
     const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
     const runoff = gauge ? runoffStatus(gauge.in || {}) : { state: "unknown" };
-    const cap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
+    const flatCap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
+    const outlook = (srv && srv.outlook) || outlookForSpot(spot);
+    const oc = outlookCap(spot, outlook, flatCap);
+    const cap = oc && (!flatCap || oc.until > flatCap.until) ? oc : flatCap;
     if (cap && Date.now() < cap.until.getTime()) {
       scored.score = Math.min(scored.score, WATER_CAP_SCORE);
       scored.verdict = "Skip it"; scored.cls = "bad";
@@ -422,7 +485,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, ...scored };
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -1378,7 +1441,7 @@
       const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
       const temp = nwsCache && nwsCache.temp ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div>${county}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}</div>`;
+      water = `<div class="water"><div class="w-k">Water</div>${county}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -1471,6 +1534,7 @@
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     await refreshCountyPosted();
+    await Promise.race([fetchOutlooks(), new Promise(r => setTimeout(r, 2500))]);
     try {
       const all = await Promise.all(allSpots().map(loadSpot));
       lastAll = all;
@@ -1480,7 +1544,7 @@
       surfLoaded = false;
     }
   }
-  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; loadSurf(); } }, 30 * 60 * 1000);
 
   // ---------------- map-first chrome: chip, spot sheet, search -------
   // The map is the product now. Dots open a spot sheet with the full
