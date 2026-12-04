@@ -56,7 +56,7 @@
     { name: "San Clemente Pier", area: "San Clemente", lat: 33.418, lon: -117.622 },
     { name: "T-Street", area: "San Clemente", lat: 33.4162, lon: -117.6176, aka: ["t street"] },
     { name: "San Clemente State Beach", area: "San Clemente", lat: 33.4039, lon: -117.6017 },
-    { name: "San Onofre", area: "San Onofre", lat: 33.3985, lon: -117.5990, aka: ["old man's", "old mans", "san o"] },
+    { name: "San Onofre", area: "San Onofre", lat: 33.3730, lon: -117.5660, aka: ["old man's", "old mans", "san o"] },
     { name: "Cottons", area: "Trestles", lat: 33.3935, lon: -117.5995 },
     { name: "Upper Trestles", area: "Trestles", lat: 33.3895, lon: -117.5970, aka: ["uppers"] },
     { name: "Middles", area: "Trestles", lat: 33.3873, lon: -117.5953 },

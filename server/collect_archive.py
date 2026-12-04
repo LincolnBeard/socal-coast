@@ -17,7 +17,12 @@ owns the only record; this script is the archive. It stores:
   ochca      OC Beachinfo (OC Health) closures / warnings /
              advisories status: the labels the runoff model will be
              judged against.
-  cdip_mop   Pending: CDIP MOP nearshore access not yet integrated.
+  cdip_mop   CDIP MOP nearshore model output (THREDDS NCSS) for the
+             five core spots: the settled nowcast day (archive date
+             minus 2 days, so every hour is past the model's 8-hour
+             revision window) and the forecast as issued. The surf-
+             height reference the scoreboard scores against, labeled
+             model-as-truth. Spec: research/cdip-mop-access.md.
 
 Deliberately NOT archived: Surfline forecasts. Whether their terms
 allow archiving or publishing comparisons is unchecked; do not add
@@ -29,12 +34,15 @@ script still exits 0. Run: python3 server/collect_archive.py [date].
 Output dir override: SOCAL_ARCHIVE_DIR.
 """
 
+import csv
+import io
 import json
 import os
 import re
 import sys
+import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -172,13 +180,94 @@ def ochca():
     return {"source": "https://ocbeachinfo.com/", "sections": parts}
 
 
+# CDIP MOP points matched to the core spots on backbeach coordinates
+# (research/cdip-mop-access.md, Appendix C). Site coords are the 10 m
+# prediction sites. waveDm is NaN at shore-type-2 points (Blackies).
+MOP_BASE = "https://thredds.cdip.ucsd.edu/thredds/ncss/point/cdip/model/MOP_alongshore/"
+MOP_POINTS = {
+    "OC427": {"spot": "Blackies / Newport Pier", "lat": 33.60420, "lon": -117.93244, "shore_normal": 222.0, "shore_type": 2},
+    "OC447": {"spot": "Newport, low 30s", "lat": 33.61363, "lon": -117.94897, "shore_normal": 216.0, "shore_type": 1},
+    "OC515": {"spot": "Huntington Pier", "lat": 33.64867, "lon": -118.01002, "shore_normal": 220.5, "shore_type": 1},
+    "OC337": {"spot": "Crystal Cove", "lat": 33.57205, "lon": -117.84492, "shore_normal": 215.6, "shore_type": 1},
+    "OC043": {"spot": "San Clemente Pier", "lat": 33.41500, "lon": -117.62811, "shore_normal": 236.0, "shore_type": 1},
+}
+
+
+def _mop_csv(url):
+    rows = list(csv.reader(io.StringIO(get(url, timeout=45))))
+    if len(rows) < 2:
+        return []
+    keys = [h.split("[")[0].strip() for h in rows[0]]
+
+    def num(v):
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        return None if f != f else f  # NaN
+
+    def rnd(v, n):
+        return None if v is None else round(v, n)
+
+    out = []
+    for r in rows[1:]:
+        d = dict(zip(keys, r))
+        t = re.sub(r":00Z$", "Z", (d.get("time") or "").strip())
+        row = [t, rnd(num(d.get("waveHs")), 3), rnd(num(d.get("waveTp")), 1),
+               rnd(num(d.get("waveDp")), 1), rnd(num(d.get("waveDm")), 1),
+               int(num(d.get("waveFlagPrimary")) or 0)]
+        src = d.get("waveModelInputSource")
+        if src is not None:
+            row.append(int(num(d.get("waveFlagSecondary")) or 0))
+            row.append(src.strip().rstrip("_"))
+        out.append(row)
+    return out
+
+
+def cdip_mop(day):
+    # The nowcast recomputes its trailing 8 hours each run, so archive
+    # the local day that ended two days before the archive date: every
+    # hour in it is settled. The forecast is stored whole, as issued
+    # (all 80 rows including the 3-day lookback); scorers filter by
+    # forecast_issued. Values are stored exactly as returned, in
+    # meters, per CDIP's terms.
+    target = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=2)).strftime("%Y-%m-%d")
+    start_local = datetime.strptime(target, "%Y-%m-%d").replace(tzinfo=PT)
+    t0 = start_local.astimezone(timezone.utc)
+    t1 = t0 + timedelta(hours=23)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    das = get("https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/model/MOP_alongshore/OC337_forecast.nc.das", timeout=45)
+    m = re.search(r'date_created\s+"([^"]+)"', das)
+    points = {}
+    for label, meta in MOP_POINTS.items():
+        try:
+            nc = _mop_csv(MOP_BASE + f"{label}_nowcast.nc?var=waveHs&var=waveTp&var=waveDp&var=waveDm"
+                          f"&var=waveFlagPrimary&var=waveFlagSecondary&var=waveModelInputSource"
+                          f"&time_start={t0.strftime(fmt)}&time_end={t1.strftime(fmt)}&accept=csv")
+            time.sleep(0.25)
+            fc = _mop_csv(MOP_BASE + f"{label}_forecast.nc?var=waveHs&var=waveTp&var=waveDp&var=waveDm"
+                          f"&var=waveFlagPrimary&temporal=all&accept=csv")
+            time.sleep(0.25)
+            points[label] = {**meta, "depth_m": 10.0, "nowcast": nc, "forecast": fc}
+        except Exception as e:
+            points[label] = {**meta, "error": f"{type(e).__name__}: {e}"}
+    return {
+        "source": "CDIP MOP v1.1 alongshore, THREDDS NCSS",
+        "attribution": "Data courtesy of CDIP, Scripps Institution of Oceanography (https://cdip.ucsd.edu/)",
+        "label": "model-as-truth: modeled Hs at 10 m depth, not surf face height",
+        "forecast_issued": m.group(1) if m else None,
+        "nowcast_day": target,
+        "points": points,
+    }
+
+
 def main():
     day = sys.argv[1] if len(sys.argv) > 1 else datetime.now(PT).strftime("%Y-%m-%d")
     doc = {
         "meta": {
             "date": day,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v1",
+            "collector": "server/collect_archive.py v2",
             "note": "Daily verification snapshot. See data/archive/README.md.",
         },
         "ours": section(our_doc),
@@ -186,8 +275,7 @@ def main():
         "openmeteo": section(openmeteo),
         "ndbc": section(ndbc),
         "ochca": section(ochca),
-        "cdip_mop": {"status": "pending",
-                     "note": "CDIP MOP nearshore access not yet integrated."},
+        "cdip_mop": section(lambda: cdip_mop(day)),
     }
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     outdir = os.environ.get("SOCAL_ARCHIVE_DIR") or os.path.join(root, "data", "archive")

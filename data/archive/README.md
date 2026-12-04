@@ -20,8 +20,17 @@ Each day file holds:
 - `ndbc`: the last 50 observations from buoys 46222 and 46224.
 - `ochca`: OC Beachinfo (OC Health) closures, warnings, and
   advisories status, with the section text as evidence.
-- `cdip_mop`: placeholder until CDIP MOP nearshore access is
-  integrated.
+- `cdip_mop`: CDIP MOP nearshore model output for the five core
+  spots (points OC427, OC447, OC515, OC337, OC043), integrated
+  2026-12-03 per research/cdip-mop-access.md. Per point: the settled
+  nowcast day (the local day ending two days before the archive date,
+  so no hour is inside the model's 8-hour revision window) as rows of
+  [time, Hs m, Tp s, Dp deg, Dm deg or null, flag1, flag2, input
+  source], and the forecast as issued (all rows, with
+  `forecast_issued` from the file's date_created) as rows of [time,
+  Hs m, Tp s, Dp deg, Dm deg or null, flag1]. Values are stored
+  exactly as returned, in meters. Data courtesy of CDIP, Scripps
+  Institution of Oceanography.
 
 Surfline forecasts are deliberately not archived: whether their terms
 allow archiving or publishing comparisons is unchecked.
