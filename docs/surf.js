@@ -86,17 +86,27 @@
   function libMatch(q) {
     const n = q.trim().toLowerCase();
     if (n.length < 2) return [];
-    return SPOT_LIBRARY.filter(sp => sp.name.toLowerCase().includes(n) || sp.area.toLowerCase().includes(n) || (sp.aka || []).some(a => a.includes(n) || n.includes(a))).slice(0, 8);
+    // An alias matches when the query is part of it (typing "black"
+    // finds "blackie's"), or when the alias appears in the query as a
+    // whole word ("the wedge" finds the Wedge). A bare substring test
+    // in both directions matched aliases hiding inside unrelated
+    // words.
+    const akaHit = a => a.includes(n) || new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(n);
+    return SPOT_LIBRARY.filter(sp => sp.name.toLowerCase().includes(n) || sp.area.toLowerCase().includes(n) || (sp.aka || []).some(akaHit)).slice(0, 8);
   }
   // Open a found spot (library pick or geocoder result): if it lands on
   // a spot we already carry, open that spot; otherwise preview it with
   // live conditions. km is the snap distance (tight for library picks,
   // whose neighbours can be 500 m apart; loose for address results).
+  let previewSeq = 0;
   function openFoundSpot(spot, km) {
     const near = allSpots().find(sp => Math.abs(sp.lat - spot.lat) * 111 + Math.abs(sp.lon - spot.lon) * 92 < km);
     if (near) { openSpotSheet(near.name); return; }
+    // A slow preview load must not reopen over a sheet the user has
+    // since opened for another spot; the sequence token decides.
+    const seq = ++previewSeq;
     openPreviewSheet({ spot, swellFt: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
-    loadSpot(spot).then(d => openPreviewSheet(d)).catch(() => closeSheet());
+    loadSpot(spot).then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
   }
   const $ = (s, r) => (r || document).querySelector(s);
   document.addEventListener("gesturestart", e => e.preventDefault());
@@ -1452,10 +1462,10 @@
       } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
       else line = outlet
         ? `past the 72 hour window, but this break drains ${outlet.drain}. The county lifts postings on passing samples, not on the clock, so read the county line above before you call it clean.`
-        : `clean. ${rs.g72.toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
+        : `clean. ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
       const gMi = d.gauge.lat != null ? ` (${Math.hypot((d.gauge.lat - d.spot.lat) * 69, (d.gauge.lon - d.spot.lon) * 55).toFixed(1)} mi away)` : "";
-      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${rs.g72.toFixed(2)} in storm total</div>`;
+      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in storm total</div>`;
       const temp = nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out of the water at this break.</b></div>` : "";
@@ -1538,28 +1548,40 @@
       g.innerHTML = `<div class="glance-card"><div class="g-k">Quick check</div><div class="g-v">Best now: ${esc(best.spot.name)}, ${best.swellFt == null ? "—" : best.swellFt.toFixed(1)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div><div class="g-s">${near ? `Nearest: ${esc(near.spot.name)}, ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi away.` : ""}${bg}</div>${bwTxt}</div>`;
     }
   }
+  // Re-entrancy guard: a second loadSurf while one is running used to
+  // race it and could drop a just-added spot. Now it queues one rerun.
+  let surfInFlight = false, surfQueued = false, pageListenersOn = false;
   async function loadSurf() {
+    if (surfInFlight) { surfQueued = true; return; }
+    surfInFlight = true;
+    try { await loadSurfInner(); }
+    finally { surfInFlight = false; if (surfQueued) { surfQueued = false; loadSurf(); } }
+  }
+  async function loadSurfInner() {
     const box = $("#spots"); if (!box) return;
-    // Modern dialog behavior: Escape closes the topmost layer.
-    document.addEventListener("keydown", e => {
-      if (e.key !== "Escape") return;
-      const wrap = $("#so-inwrap");
-      if (wrap && !wrap.hidden) { closeSearch(); return; }
-      if (document.body.classList.contains("sheet-open")) closeSheet();
-    });
-    // Day-timeline cells are buttons: tapping an hour moves the lever
-    // to it, so the card shows that hour's call (panel fix: the bars
-    // carried no detail and did nothing on tap).
-    document.addEventListener("click", e => {
-      const c = e.target.closest && e.target.closest(".dl-c");
-      if (!c || c.dataset.idx == null) return;
-      stopPlay();
-      selIdx = +c.dataset.idx;
-      const r = $("#sc-range"); if (r) r.value = selIdx;
-      syncScrub();
-      if (lastAll) paintSpots(lastAll);
-      if (sheetName) renderSheet(sheetName);
-    });
+    if (!pageListenersOn) {
+      pageListenersOn = true;
+      // Modern dialog behavior: Escape closes the topmost layer.
+      document.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        const wrap = $("#so-inwrap");
+        if (wrap && !wrap.hidden) { closeSearch(); return; }
+        if (document.body.classList.contains("sheet-open")) closeSheet();
+      });
+      // Day-timeline cells are buttons: tapping an hour moves the lever
+      // to it, so the card shows that hour's call (panel fix: the bars
+      // carried no detail and did nothing on tap).
+      document.addEventListener("click", e => {
+        const c = e.target.closest && e.target.closest(".dl-c");
+        if (!c || c.dataset.idx == null) return;
+        stopPlay();
+        selIdx = +c.dataset.idx;
+        const r = $("#sc-range"); if (r) r.value = selIdx;
+        syncScrub();
+        if (lastAll) paintSpots(lastAll);
+        if (sheetName) renderSheet(sheetName);
+      });
+    }
     // Offline shell: register the service worker (progressive enhancement).
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => { }); } catch (e) { } }
     addSpotUI(); scrubUI();
@@ -1671,6 +1693,7 @@
   }
   function openSpotSheet(name) {
     buildChrome();
+    previewSeq++;
     sheetName = name; previewData = null;
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
@@ -1829,7 +1852,8 @@
       <h3>Map</h3>
       <label class="tog"><input type="checkbox" data-proxy="landmarks"> Landmarks</label>
       <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
-      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>`;
+      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>
+      <label class="tog"><input type="checkbox" data-proxy="drops"> Raindrops <small>follows the rain on its own; this tap overrides it</small></label>`;
     tab.appendChild(el);
     const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn, fronts: frontsOn };
     $$("[data-surf]", el).forEach(inp => {
@@ -1857,6 +1881,7 @@
       inp.checked = up.checked;
       inp.onchange = () => {
         up.checked = inp.checked; up.dispatchEvent(new Event("change"));
+        if (inp.dataset.proxy === "drops") dropsTouched = true;
         // Classic radar always uses the default (blue) model colors;
         // the palette choice is retired.
         if (inp.dataset.proxy === "rain" && inp.checked) {

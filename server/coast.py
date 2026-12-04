@@ -35,6 +35,9 @@ import re
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+PT = ZoneInfo("America/Los_Angeles")
 
 UA = {"User-Agent": "socal-coast-server (github.com/LincolnBeard/socal-coast)"}
 M2FT = 3.28084
@@ -524,15 +527,18 @@ def pick_gauge(gauges, lat, lon):
 
 
 def next_tide():
-    now = datetime.now()
-    ymd = now.strftime("%Y%m%d")
+    # Predictions come back in station-local time (lst_ldt). Both the
+    # begin date and the parsed times must be read in Pacific time;
+    # host-local readings shift the answer by the host's offset (the
+    # audit's S1: wrong by hours on a UTC host).
+    ymd = datetime.now(PT).strftime("%Y%m%d")
     url = ("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions"
            f"&application=socal-coast&begin_date={ymd}&range=48&datum=MLLW&station=9410580"
            "&time_zone=lst_ldt&units=english&interval=hilo&format=json")
     preds = fetch_json(url).get("predictions") or []
     now_ts = time.time()
     for p in preds:
-        t = datetime.strptime(p["t"], "%Y-%m-%d %H:%M").astimezone()
+        t = datetime.strptime(p["t"], "%Y-%m-%d %H:%M").replace(tzinfo=PT)
         if t.timestamp() > now_ts:
             return {"kind": "High" if p["type"] == "H" else "Low",
                     "ft": float(p["v"]), "when": t.isoformat()}

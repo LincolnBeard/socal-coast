@@ -1539,6 +1539,11 @@ async function syncProducts(P) {
     if (FR.has(p.id)) S.products[k] = { id: p.id, valid: p.valid, v: FR.get(p.id) };
   }
 }
+// The frame manifest and its data run about 965 KB per sync. Only two
+// features consume frames: the rain field (Classic radar) and the
+// falling raindrops. Load frames only while one of them is on, and
+// fetch on demand when one is switched on (see initControls).
+const framesNeeded = () => layerOn("rain") || layerOn("drops");
 async function loadManifest() {
   try {
     const m = await getJSON(API + "/api/manifest");
@@ -1620,6 +1625,7 @@ function initControls() {
       S.layers[cb.dataset.layer] = cb.checked; localStorage.setItem("layers", JSON.stringify(S.layers));
       applyVisibility();
       if (cb.dataset.layer === "rain") { viewCache.key = null; render(); }
+      if ((cb.dataset.layer === "rain" || cb.dataset.layer === "drops") && cb.checked) loadManifest();
       if (cb.dataset.layer === "otheralerts") updateFeed();
     };
   });
@@ -1643,16 +1649,11 @@ function initControls() {
   $("#btn-tv").onclick = () => S.tv.on ? stopTv() : startTv();
   map.on("dragstart", stopTv);
   document.addEventListener("keydown", e => {
-    if (e.target.matches("input, textarea")) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); if (S.play.on) stopPlay(); stepTime(e.key === "ArrowRight" ? 1 : -1, e.shiftKey); }
-    else if (e.key === " ") { e.preventDefault(); $("#btn-play").click(); }
-    else if (e.key === "t" || e.key === "T") $("#btn-tv").click();
-    else if (e.key === "u" || e.key === "U") $("#btn-units").click();
-    else if (e.key === "p" || e.key === "P") $("#btn-panel").click();
-    else if (e.key === "m" || e.key === "M") setMode(S.mode === "total" ? "moment" : "total");
-    else if (e.key === "n" || e.key === "N") setTime(0);
-    else if (e.key === "c" || e.key === "C") setPalette(S.palette === "classic" ? "blue" : "classic");
-    else if (e.key === "Escape") { if (S.play.on) stopPlay(); stopTv(); if (popup) popup.remove(); }
+    // Surf product: the upstream rain shortcuts (Space for rain play,
+    // T for the TV tour, arrows for the rain clock, U/P/M/N/C for
+    // hidden state) drove UI this product no longer shows, and Space
+    // hijacked any focused button. Only Escape survives.
+    if (e.key === "Escape") { if (S.play.on) stopPlay(); stopTv(); if (popup) popup.remove(); }
   });
   if (innerWidth < 760) document.body.classList.add("panel-hidden");
 }
@@ -1666,12 +1667,15 @@ if (S.flash) setFlash(S.flash, true);
 if (S.season) setSeason(true, true);
 resizeDrops();
 requestAnimationFrame(animateDrops);
-loadManifest();
+// Deferred past surf.js's first autoDrops pass (2.5 s), so a dry day
+// never downloads the frame set for raindrops that are about to be
+// switched off.
+setTimeout(() => { if (framesNeeded()) loadManifest(); }, 3000);
 Object.keys(LOADERS).forEach(loadFeed);
 loadStatus();
 render();
-setInterval(() => { if (!document.hidden) loadManifest(); }, 30000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadManifest(); loadStatus(); } });
+setInterval(() => { if (!document.hidden && framesNeeded()) loadManifest(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (framesNeeded()) loadManifest(); loadStatus(); } });
 setInterval(() => !document.hidden && ["gauges", "chp", "alerts"].forEach(loadFeed), 120000);
 setInterval(() => !document.hidden && ["nwps", "usgs", "flow", "lsr", "asos", "power"].forEach(loadFeed), 300000);
 setInterval(() => ["afd", "burn"].forEach(loadFeed), 1800000);
