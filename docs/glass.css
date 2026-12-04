@@ -263,6 +263,34 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .fb-b { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; }
 .fb-b.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .fb-note { font-size: 0.75rem; color: var(--text-2); }
+.cirow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ci-done { font-size: 0.8125rem; font-weight: 650; }
+.ci-open { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.ci-form { padding: 4px 2px 8px; }
+.ci-h { font-size: 1.0625rem; font-weight: 700; }
+.ci-sub { font-size: 0.8125rem; color: var(--text-2); margin-top: 2px; }
+.ci-call { font-size: 0.875rem; color: var(--text-2); margin-top: 12px; }
+.ci-q { font-size: 0.8125rem; font-weight: 650; margin-top: 14px; }
+.ci-opt { font-weight: 400; color: var(--text-2); }
+.ci-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ci-btns.ci-col { flex-direction: column; align-items: stretch; }
+.ci-b { min-height: 40px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; text-align: left; }
+.ci-b.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ci-b small { display: block; font-size: 0.6875rem; font-weight: 400; opacity: 0.75; }
+.ci-save { display: block; width: 100%; min-height: 46px; margin-top: 18px; border: none; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.9375rem; font-weight: 650; cursor: pointer; }
+.ci-save[disabled] { opacity: 0.4; cursor: default; }
+.ci-hint { font-size: 0.75rem; color: var(--text-2); margin-top: 8px; text-align: center; }
+.ci-back { display: block; margin: 12px auto 0; min-height: 40px; padding: 8px 16px; border: none; background: transparent; color: var(--text-2); font-size: 0.8125rem; font-weight: 550; cursor: pointer; }
+.ci-receipt { font-size: 0.875rem; line-height: 1.45; margin-top: 10px; }
+.surf-logbook { padding: 2px 0 6px; }
+.lb-line { font-size: 0.8125rem; color: var(--text-2); margin: 4px 0 8px; }
+.lb-open { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.lb-tally { font-size: 0.875rem; line-height: 1.45; margin-top: 10px; }
+.lb-row { border-top: 1px solid var(--line); padding: 10px 0; }
+.lb-when { font-size: 0.8125rem; font-weight: 650; }
+.lb-what { font-size: 0.8125rem; line-height: 1.45; margin-top: 3px; }
+.lb-inst { font-size: 0.75rem; color: var(--text-2); margin-top: 3px; }
+.lb-empty { font-size: 0.875rem; color: var(--text-2); margin-top: 10px; }
 
 /* spot pins on the map */
 .pin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #338ce9; box-shadow: 0 1px 5px rgba(0,0,0,.45); cursor: pointer; padding: 0; color: #7a5b00; font-size: 0.5625rem; line-height: 1; display: grid; place-items: center; }
@@ -319,7 +347,7 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
 /* Layers tab: upstream rain list out, surf layers in */
-#tab-layers > :not(.surf-layers) { display: none !important; }
+#tab-layers > :not(.surf-layers):not(.surf-logbook) { display: none !important; }
 #flowbtn { display: none !important; }
 
 /* --- mobile pass: spots are the product, chrome gets out of the way --- */

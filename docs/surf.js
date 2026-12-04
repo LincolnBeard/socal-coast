@@ -536,7 +536,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, ...scored };
+    return { spot, swellFt, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -1415,6 +1415,53 @@
     if (window.SOCAL_API) { try { fetch(window.SOCAL_API + "/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec), keepalive: true }).catch(() => { }); } catch (e) { } }
     return rec;
   }
+  // ---------------- post-session check-in + logbook ----------------
+  // Spec: research/checkin-build-spec.md. The logbook lives on the
+  // device (localStorage "socal-logbook"); records also POST to
+  // /api/checkin, which stores them only when configured, like
+  // feedback. One check-in per break per local day; saving again edits.
+  // Nothing from the logbook is ever displayed publicly, and water
+  // answers are graded model input, never a displayed verdict.
+  const CI_KEY = "socal-logbook";
+  const SIZE_BANDS = [
+    { label: "Flat to ankle", feet: "under 1 ft" },
+    { label: "Knee to waist", feet: "about 1 to 3 ft" },
+    { label: "Waist to chest", feet: "about 3 to 4 ft" },
+    { label: "Chest to head", feet: "about 4 to 6 ft" },
+    { label: "Overhead and up", feet: "6 ft and up" },
+  ];
+  const WATER_OPTS = [
+    { v: "normal", label: "Looked normal" },
+    { v: "clear", label: "Clear" },
+    { v: "murky", label: "Murky or foamy" },
+    { v: "smell", label: "Smelled bad" },
+    { v: "trash", label: "Trash in the water" },
+  ];
+  const RATING_WORDS = { better: "Better than that", right: "About right", worse: "Worse than that" };
+  function ciLocalDate(dt) { const t = dt || new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
+  function ciLoad() { try { return JSON.parse(localStorage.getItem(CI_KEY)) || []; } catch (e) { return []; } }
+  function ciTodayRec(spot) { const today = ciLocalDate(); return ciLoad().find(r => r.spot === spot && r.date === today) || null; }
+  function ciBandOf(ft) { return ft < 1 ? 0 : ft < 3 ? 1 : ft < 4 ? 2 : ft < 6 ? 3 : 4; }
+  function ciPost(rec) {
+    if (window.SOCAL_API) { try { fetch(window.SOCAL_API + "/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec), keepalive: true }).catch(() => { }); } catch (e) { } }
+  }
+  function ciCount(k) {
+    if (window.SOCAL_API) { try { fetch(window.SOCAL_API + "/api/count", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k }), keepalive: true }).catch(() => { }); } catch (e) { } }
+  }
+  function ciSave(rec) {
+    const list = ciLoad().filter(r => !(r.spot === rec.spot && r.date === rec.date));
+    list.push(rec);
+    try { localStorage.setItem(CI_KEY, JSON.stringify(list.slice(-500))); } catch (e) { }
+    ciPost(rec);
+    return rec;
+  }
+  function ciInstruments(d) {
+    const inst = {};
+    if (d.buoyWvht != null) inst.buoy_ft = Math.round(d.buoyWvht * 100) / 100;
+    if (d.period != null) inst.buoy_period_s = Math.round(d.period);
+    if (d.mop && d.mop.hs_m != null) inst.mop_ft = Math.round(d.mop.hs_m * 3.28084 * 100) / 100;
+    return Object.keys(inst).length ? inst : null;
+  }
   function spotView(d) {
     // Everything a card shows, for the current selection: live (buoy-fed)
     // when selIdx is null, the forecast hour otherwise.
@@ -1515,13 +1562,10 @@
       dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
-    let fb = "";
-    if (inSheet && (selIdx == null || Math.abs(selIdx - nowIdx()) <= 1)) {
-      const bucket = fbBucket();
-      const ex = fbExisting(d.spot.name, bucket);
-      const fbtn = (r, label) => `<button type="button" class="fb-b${ex && ex.rating === r ? " on" : ""}" data-fb-rate="${r}">${label}</button>`;
-      const callTxt = `We said: ${view.verdict}${view.big == null ? "" : `, ${view.big.toFixed(1)} ft`}.`;
-      fb = `<div class="fbrow" data-fb-spot="${esc(d.spot.name)}" data-fb-bucket="${bucket}" data-fb-verdict="${esc(view.verdict)}" data-fb-swell="${view.big == null ? "" : view.big.toFixed(2)}" data-fb-per="${view.per == null ? "" : Math.round(view.per)}" data-fb-runoff="${fbRunoff || ""}"><span class="fb-call">${esc(callTxt)}</span><span class="fb-q">How was it?</span><span class="fb-btns">${fbtn("better", "Better than that")}${fbtn("right", "About right")}${fbtn("worse", "Worse than that")}</span><span class="fb-note">${ex ? "Noted. Tap to change." : "One tap. This is how the scoreboard stays honest."}</span></div>`;
+    let ci = "";
+    if (inSheet) {
+      const exCi = ciTodayRec(d.spot.name);
+      ci = `<div class="cirow">${exCi ? `<span class="ci-done">Checked in today.</span>` : ""}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Surfing here? Check in when you get out"}</button></div>`;
     }
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
@@ -1531,7 +1575,7 @@
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
       ${water}
-      ${fb}
+      ${ci}
     </div>`;
   }
   function paintSpots(all) {
@@ -1722,6 +1766,7 @@
   function openSpotSheet(name) {
     buildChrome();
     previewSeq++;
+    ciMode = false; lbMode = false; sheetRegions(true);
     sheetName = name; previewData = null;
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
@@ -1732,6 +1777,7 @@
   }
   function openPreviewSheet(d) {
     buildChrome();
+    ciMode = false; lbMode = false; sheetRegions(true);
     previewData = d; sheetName = null;
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
@@ -1744,9 +1790,18 @@
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
     document.body.classList.remove("sheet-open");
     sheetName = null; previewData = null;
+    ciMode = false; lbMode = false; sheetRegions(true);
+  }
+  // The check-in form and the logbook take over the sheet's card box;
+  // while either is up, renderSheet stands down and the sheet's other
+  // regions hide.
+  let ciMode = false, lbMode = false;
+  function sheetRegions(show) {
+    for (const id of ["#sheet-top", "#sheet-save", "#sheet-all"]) { const n = $(id); if (n) n.style.display = show ? "" : "none"; }
   }
   function renderSheet() {
     const cardBox = $("#sheet-card"); if (!cardBox) return;
+    if (ciMode || lbMode) return;
     if (!sheetName && !previewData) { return; }
     moveTop();
     let d = previewData;
@@ -1757,16 +1812,7 @@
     $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
     fillCountyLines(cardBox);
-    $$("[data-fb-rate]", cardBox).forEach(b => b.onclick = () => {
-      const row = b.closest("[data-fb-spot]"); if (!row) return;
-      fbRate(row.dataset.fbSpot, row.dataset.fbBucket, b.dataset.fbRate, {
-        verdict: row.dataset.fbVerdict || null,
-        swell_ft: row.dataset.fbSwell === "" ? null : parseFloat(row.dataset.fbSwell),
-        period_s: row.dataset.fbPer === "" ? null : parseFloat(row.dataset.fbPer),
-        runoff: row.dataset.fbRunoff || null,
-      });
-      renderSheet();
-    });
+    $$("[data-ci]", cardBox).forEach(b => b.onclick = () => { if (d) openCheckin(d); });
     const saveBox = $("#sheet-save");
     if (previewData) {
       const nm = previewData.spot.name;
@@ -1791,6 +1837,131 @@
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
     } else allBox.innerHTML = "";
+  }
+  // ---------------- check-in sheet + logbook view ----------------
+  let ciView = null, ciDraft = null;
+  function openCheckin(d) {
+    ciView = d;
+    const ex = ciTodayRec(d.spot.name);
+    ciDraft = ex
+      ? { rating: ex.rating, size: ex.size_band != null ? ex.size_band : null, water: [...(ex.water || [])] }
+      : { rating: null, size: null, water: [] };
+    ciMode = true; lbMode = false;
+    sheetRegions(false);
+    renderCheckin();
+  }
+  function exitCi() { ciMode = false; ciView = null; sheetRegions(true); renderSheet(); }
+  function renderCheckin() {
+    const cardBox = $("#sheet-card"); if (!cardBox || !ciView) return;
+    const d = ciView, dr = ciDraft;
+    const callTxt = `We said: ${d.verdict}${d.swellFt == null ? "" : `, ${d.swellFt.toFixed(1)} ft`}.`;
+    const rateBtns = ["better", "right", "worse"].map(r => `<button type="button" class="ci-b${dr.rating === r ? " on" : ""}" data-ci-rate="${r}">${RATING_WORDS[r]}</button>`).join("");
+    const sizeBtns = SIZE_BANDS.map((b, i) => `<button type="button" class="ci-b ci-size${dr.size === i ? " on" : ""}" data-ci-size="${i}">${b.label}<small>${b.feet}</small></button>`).join("");
+    const waterBtns = WATER_OPTS.map(o => `<button type="button" class="ci-b${dr.water.includes(o.v) ? " on" : ""}" data-ci-water="${o.v}">${o.label}</button>`).join("");
+    cardBox.innerHTML = `<div class="ci-form">
+      <div class="ci-h">Quick session check</div>
+      <div class="ci-sub">${esc(d.spot.name)} · Today</div>
+      <div class="ci-call">${esc(callTxt)}</div>
+      <div class="ci-q">How was it?</div>
+      <div class="ci-btns">${rateBtns}</div>
+      <div class="ci-q">What size were most sets? <span class="ci-opt">optional</span></div>
+      <div class="ci-btns ci-col">${sizeBtns}</div>
+      <div class="ci-q">What did the water look like? <span class="ci-opt">optional</span></div>
+      <div class="ci-btns">${waterBtns}</div>
+      <button type="button" class="ci-save" data-ci-save${dr.rating ? "" : " disabled"}>Save check-in</button>
+      ${dr.rating ? "" : `<div class="ci-hint">Pick how it was to log the session. The rest is optional.</div>`}
+      <button type="button" class="ci-back" data-ci-back>Back to ${esc(d.spot.name)}</button>
+    </div>`;
+    $$("[data-ci-rate]", cardBox).forEach(b => b.onclick = () => { ciDraft.rating = b.dataset.ciRate; renderCheckin(); });
+    $$("[data-ci-size]", cardBox).forEach(b => b.onclick = () => { const i = parseInt(b.dataset.ciSize, 10); ciDraft.size = ciDraft.size === i ? null : i; renderCheckin(); });
+    $$("[data-ci-water]", cardBox).forEach(b => b.onclick = () => {
+      const v = b.dataset.ciWater, w = ciDraft.water;
+      if (w.includes(v)) ciDraft.water = w.filter(x => x !== v);
+      else if (v === "normal" || v === "clear") ciDraft.water = [v];
+      else ciDraft.water = [...w.filter(x => x !== "normal" && x !== "clear"), v];
+      renderCheckin();
+    });
+    const sv = $("[data-ci-save]", cardBox); if (sv) sv.onclick = () => saveCheckin();
+    const bk = $("[data-ci-back]", cardBox); if (bk) bk.onclick = () => exitCi();
+  }
+  function saveCheckin() {
+    const d = ciView, dr = ciDraft; if (!d || !dr.rating) return;
+    const now = new Date();
+    const rec = {
+      v: 1, ts: now.toISOString(), device: fbDevice(), spot: d.spot.name,
+      date: ciLocalDate(now), hour: now.getHours(),
+      call: { verdict: d.verdict, swell_ft: d.swellFt == null ? null : Math.round(d.swellFt * 100) / 100 },
+      rating: dr.rating,
+    };
+    if (dr.size != null) rec.size_band = dr.size;
+    if (dr.water.length) rec.water = [...dr.water];
+    const inst = ciInstruments(d); if (inst) rec.instruments = inst;
+    ciSave(rec);
+    buildLogbookLink();
+    const parts = [`call graded ${RATING_WORDS[rec.rating]}`];
+    if (rec.size_band != null) parts.push(`size ${SIZE_BANDS[rec.size_band].label}`);
+    if (rec.water && rec.water.length) parts.push(`water ${rec.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ")}`);
+    const cardBox = $("#sheet-card"); if (!cardBox) return;
+    cardBox.innerHTML = `<div class="ci-form">
+      <div class="ci-h">Logged</div>
+      <p class="ci-receipt">Logged: ${esc(rec.spot)}, today, ${esc(parts.join(", "))}. A random ID on your phone links your answers. No name, no account.</p>
+      <button type="button" class="ci-save" data-ci-done>Done</button>
+    </div>`;
+    const dn = $("[data-ci-done]", cardBox); if (dn) dn.onclick = () => exitCi();
+  }
+  function ciSeason() {
+    const list = ciLoad(); const now = new Date(); const m = now.getMonth();
+    let start, word;
+    if (m === 11) { start = new Date(now.getFullYear(), 11, 1); word = "this season"; }
+    else if (m <= 3) { start = new Date(now.getFullYear() - 1, 11, 1); word = "this season"; }
+    else { start = new Date(now.getFullYear(), 0, 1); word = "this year"; }
+    return { n: list.filter(r => new Date(r.ts) >= start).length, word };
+  }
+  function ciTally() {
+    let graded = 0, landed = 0;
+    for (const r of ciLoad()) {
+      if (r.size_band == null || !r.instruments) continue;
+      const ft = r.instruments.mop_ft != null ? r.instruments.mop_ft : r.instruments.buoy_ft;
+      if (ft == null) continue;
+      graded++; if (ciBandOf(ft) === r.size_band) landed++;
+    }
+    return { graded, landed };
+  }
+  function buildLogbookLink() {
+    const tab = $("#tab-layers"); if (!tab) return;
+    let el = $(".surf-logbook", tab);
+    if (!el) { el = document.createElement("div"); el.className = "surf-logbook"; tab.insertBefore(el, tab.firstChild); }
+    const s = ciSeason();
+    el.innerHTML = `<h3>Your logbook</h3><p class="lb-line">${s.n ? `You have surfed ${s.n} time${s.n === 1 ? "" : "s"} ${s.word}. It lives on this phone only.` : "No sessions logged yet. It lives on this phone only."}</p><button type="button" class="lb-open">View logbook</button>`;
+    $(".lb-open", el).onclick = () => openLogbook();
+  }
+  function openLogbook() {
+    buildChrome();
+    ciCount("logbook");
+    lbMode = true; ciMode = false;
+    document.body.classList.add("sheet-open");
+    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    sheetRegions(false);
+    renderLogbook();
+  }
+  function renderLogbook() {
+    const cardBox = $("#sheet-card"); if (!cardBox) return;
+    const list = [...ciLoad()].sort((a, b) => b.ts.localeCompare(a.ts));
+    const t = ciTally();
+    let tallyHtml = "";
+    if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">So far, ${t.landed} of your ${t.graded} size calls landed in the same band as the instruments.</p>`; ciCount("tally"); }
+    const rows = list.map(r => {
+      const when = new Date(r.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      const inst = r.instruments ? [
+        r.instruments.buoy_ft != null ? `Buoy read ${r.instruments.buoy_ft.toFixed(1)} ft${r.instruments.buoy_period_s != null ? ` at ${r.instruments.buoy_period_s} s` : ""} at check-in.` : "",
+        r.instruments.mop_ft != null ? `Nearshore model ${r.instruments.mop_ft.toFixed(1)} ft.` : "",
+      ].filter(Boolean).join(" ") : "";
+      const size = r.size_band != null ? ` Size: ${SIZE_BANDS[r.size_band].label.toLowerCase()}.` : "";
+      const water = r.water && r.water.length ? ` Water: ${r.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ").toLowerCase()}.` : "";
+      return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.swell_ft != null ? `, ${r.call.swell_ft.toFixed(1)} ft` : ""}. You said ${esc(RATING_WORDS[r.rating] || r.rating)}.${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
+    }).join("");
+    cardBox.innerHTML = `<div class="lb"><div class="ci-h">Your logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions logged yet. Check in from any spot page after a surf.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
+    const cb = $("[data-lb-close]", cardBox); if (cb) cb.onclick = () => closeSheet();
   }
   function openSearch() {
     buildChrome();
@@ -1964,6 +2135,7 @@
     else setMode("surf");
   } catch (e) { setMode("surf"); }
   buildLayers(); // after the preset lands, so proxy states start in sync
+  buildLogbookLink();
   buildSources();
   showTab("layers"); // the drawer is settings now: Layers first, Sources second
   // The drawer stays closed on load, on every screen. The hamburger
