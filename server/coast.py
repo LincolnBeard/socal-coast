@@ -303,6 +303,207 @@ def _load_outlook_breaks():
     return _outlook_breaks
 
 
+# ---------------- storm ledger ----------------
+# The gauge feed publishes only trailing windows, so on its own the
+# outlook forgets a storm about 72 hours after the rain ends, while
+# the fitted curves run to 21 days. The ledger is the server's memory
+# of the last storm at each gauge: the largest storm total observed
+# and the latest instant the rain can have ended (the observation
+# time minus the runoff engine's dry-window bound, so a storm's age
+# counts from its latest plausible end and the call clears late,
+# never early). It lives in the public repo at data/storms/ledger.json
+# (rain observations only, no fitted material) and is written through
+# the same GitHub token as the feedback store. Every part of it is
+# best-effort: a missing ledger or a failed write degrades the
+# outlook to the gauge-only behavior, never to an error.
+# SOCAL_STORM_LEDGER_FILE points at a local file instead (the archive
+# collector and tests use it).
+
+STORM_LEDGER_PATH = "data/storms/ledger.json"
+STORM_LEDGER_RAW = ("https://raw.githubusercontent.com/LincolnBeard/"
+                    "socal-coast/main/" + STORM_LEDGER_PATH)
+STORM_LEDGER_TTL_S = 600
+STORM_MERGE_GAP_H = 96      # dry gap under which two wet spells read as one storm
+STORM_SAVE_MIN_S = 60       # at most one ledger write per minute per instance
+
+_ledger = None
+_ledger_at = 0.0
+_ledger_dirty = False
+_ledger_saved_at = 0.0
+
+
+def _parse_iso(s):
+    try:
+        d = datetime.fromisoformat(s)
+    except Exception:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _age_hours(now, end):
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return (now - end).total_seconds() / 3600.0
+
+
+def _ledger_load():
+    global _ledger, _ledger_at
+    import time
+    if _ledger is not None and time.monotonic() - _ledger_at < STORM_LEDGER_TTL_S:
+        return _ledger
+    doc = None
+    path = os.environ.get("SOCAL_STORM_LEDGER_FILE")
+    if path:
+        try:
+            with open(path) as f:
+                doc = json.load(f)
+        except Exception:
+            doc = None
+    if doc is None:
+        try:
+            doc = fetch_json(STORM_LEDGER_RAW, timeout=10)
+        except Exception:
+            doc = None
+    if not (isinstance(doc, dict) and isinstance(doc.get("gauges"), dict)):
+        doc = {"gauges": {}}
+    _ledger = doc
+    _ledger_at = time.monotonic()
+    return _ledger
+
+
+def _ledger_observe(gid, storm_in, runoff, now):
+    """Fold one live gauge observation into the ledger. Only an
+    observation at or over the advisory threshold counts as a storm.
+    Marks the ledger dirty only on a material change, so writes stay
+    rare: a new storm, a size that grew, or an end bound that moved."""
+    global _ledger_dirty
+    if not gid:
+        return
+    state = (runoff or {}).get("state")
+    if state not in ("raining", "dirty"):
+        return
+    if storm_in is None or storm_in < RAIN_THRESHOLD_IN:
+        return
+    led = _ledger_load()
+    dry_h = 0 if state == "raining" else ADVISORY_HOURS - (runoff.get("hours_left") or 0)
+    end_latest = now - timedelta(hours=dry_h)
+    old = led["gauges"].get(gid)
+    old_end = _parse_iso((old or {}).get("end_latest"))
+    if old and old_end and _age_hours(end_latest, old_end) <= STORM_MERGE_GAP_H:
+        size = max(old.get("size_in") or 0, storm_in)
+        moved_h = abs(_age_hours(end_latest, old_end))
+        if size - (old.get("size_in") or 0) >= 0.05 or moved_h >= 6:
+            _ledger_dirty = True
+    else:
+        size = storm_in
+        _ledger_dirty = True
+    led["gauges"][gid] = {"size_in": round(size, 3),
+                          "end_latest": end_latest.isoformat(),
+                          "last_obs": now.isoformat()}
+
+
+def _ledger_storm(gid, now):
+    """The remembered storm for a gauge, when it is still inside the
+    outlook horizon: (size_in, age_days) or None."""
+    if not gid:
+        return None
+    ent = _ledger_load()["gauges"].get(gid)
+    if not ent:
+        return None
+    end = _parse_iso(ent.get("end_latest"))
+    size = ent.get("size_in") or 0
+    if not end or size < RAIN_THRESHOLD_IN:
+        return None
+    age_h = _age_hours(now, end)
+    if age_h < -24 or age_h > OUTLOOK_HORIZON_DAYS * 24:
+        return None
+    return size, max(0, int(age_h // 24))
+
+
+def _ledger_save(now, force=False):
+    global _ledger_dirty, _ledger_saved_at
+    import time
+    if not _ledger_dirty or _ledger is None:
+        return
+    if not force and time.monotonic() - _ledger_saved_at < STORM_SAVE_MIN_S:
+        return
+    _ledger_dirty = False
+    _ledger_saved_at = time.monotonic()
+    keep = {}
+    for gid, e in _ledger["gauges"].items():
+        end = _parse_iso(e.get("end_latest"))
+        if end and _age_hours(now, end) <= (OUTLOOK_HORIZON_DAYS + 2) * 24:
+            keep[gid] = e
+    doc = {"v": 1, "gauges": keep}
+    path = os.environ.get("SOCAL_STORM_LEDGER_FILE")
+    if path:
+        try:
+            with open(path, "w") as f:
+                json.dump(doc, f, indent=1, sort_keys=True)
+        except Exception:
+            pass
+        return
+    env_name = "SOCAL_FEEDBACK_" + "GITHUB_TOKEN"
+    token = os.environ.get(env_name)
+    if not token:
+        return
+    try:
+        _gh_put_ledger(doc, token)
+    except Exception:
+        pass
+
+
+def _gh_put_ledger(doc, token):
+    """Read-merge-write the ledger through the GitHub contents API,
+    mirroring the feedback store. The merge keeps, per gauge, the
+    entry with the later last_obs, so two instances racing lose an
+    update at worst, never an entry. One retry on a sha conflict."""
+    import base64
+    import urllib.error
+    import urllib.request
+    url = ("https://api.github.com/repos/LincolnBeard/socal-coast/contents/"
+           + STORM_LEDGER_PATH)
+
+    def gh(method, payload=None):
+        data = json.dumps(payload).encode() if payload is not None else None
+        req = urllib.request.Request(url, data=data, method=method, headers={
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "socal-coast-server",
+            "Content-Type": "application/json",
+        })
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode())
+
+    for attempt in range(2):
+        sha, merged = None, {"v": 1, "gauges": {}}
+        try:
+            cur = gh("GET")
+            sha = cur.get("sha")
+            remote = json.loads(base64.b64decode(cur["content"]).decode())
+            if isinstance(remote, dict) and isinstance(remote.get("gauges"), dict):
+                merged = remote
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        for gid, e in doc["gauges"].items():
+            cur_e = merged["gauges"].get(gid)
+            if cur_e is None or (e.get("last_obs") or "") >= (cur_e.get("last_obs") or ""):
+                merged["gauges"][gid] = e
+        payload = {"message": "storm ledger update",
+                   "content": base64.b64encode(
+                       json.dumps(merged, indent=1, sort_keys=True).encode()).decode(),
+                   "branch": "main"}
+        if sha:
+            payload["sha"] = sha
+        try:
+            gh("PUT", payload)
+            return
+        except urllib.error.HTTPError as e:
+            if e.code not in (409, 422) or attempt == 1:
+                raise
+
+
 def _norm_name(s):
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
@@ -427,11 +628,14 @@ def outlook_for(name, lat, lon, gauges, county, now):
     gauge = pick_gauge(gauges, lat, lon) if gauges else None
     gin = gauge.get("in") if gauge else None
     runoff = runoff_status(gin, now)
-    if runoff.get("state") == "unknown":
-        return None
     storm_in = storm_total(gin) if gin else None
     posted = _county_posted(name, county)
     base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
+    gid = gauge.get("id") if gauge else None
+    if gid:
+        _ledger_observe(gid, storm_in, runoff, now)
+    live = (runoff.get("state") in ("raining", "dirty")
+            and storm_in is not None and storm_in >= RAIN_THRESHOLD_IN)
     if runoff.get("state") == "raining":
         t_now = 0
     elif runoff.get("state") == "dirty":
@@ -439,6 +643,21 @@ def outlook_for(name, lat, lon, gauges, county, now):
         t_now = max(0, int(dry_h // 24))
     else:
         t_now = 0
+    if not live and not partial:
+        # The gauge windows have forgotten the storm (or this gauge
+        # never published one). The ledger remembers it for the
+        # curve's full horizon. Partial breaks keep riding the flat
+        # engine alone, as the spec has them.
+        remembered = _ledger_storm(gid, now)
+        if remembered:
+            storm_in, t_now = remembered
+        elif runoff.get("state") == "unknown":
+            _ledger_save(now)
+            return None
+    elif runoff.get("state") == "unknown":
+        _ledger_save(now)
+        return None
+    _ledger_save(now)
     levels = [_outlook_level(_outlook_risk(entry, storm_in, t_now + d, partial, runoff), base)
               for d in range(OUTLOOK_HORIZON_DAYS + 1)]
     level = "high" if posted else levels[0]
@@ -477,6 +696,7 @@ def all_outlooks(now=None):
         o = outlook_for(name, pin[0], pin[1], gauges, county, now)
         if o:
             out.append({"name": name, "pin": pin, "outlook": o})
+    _ledger_save(now, force=True)
     return {"updated": now.isoformat(), "breaks": out}
 
 
@@ -705,6 +925,7 @@ def build(now=None):
             "mop": mop,
             **scored,
         })
+    _ledger_save(now, force=True)
     return {"updated": now.isoformat(), "nws": nws,
             "basin_buoy": buoys.get("46086"), "spots": spots}
 
