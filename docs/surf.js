@@ -29,9 +29,9 @@
   const SPOT_LIBRARY = [
     { name: "Seal Beach Pier", area: "Seal Beach", lat: 33.7396, lon: -118.1065 },
     { name: "Bolsa Chica", area: "Huntington Beach", lat: 33.6985, lon: -118.0510 },
-    { name: "Huntington Cliffs", area: "Huntington Beach", lat: 33.6855, lon: -118.0195, aka: ["dog beach", "goldenwest"] },
+    { name: "Huntington Cliffs", area: "Huntington Beach", lat: 33.6736, lon: -118.0256, aka: ["dog beach", "goldenwest"] },
     { name: "Huntington Beach Pier", area: "Huntington Beach", lat: 33.655, lon: -118.003 },
-    { name: "Magnolia Street", area: "Huntington Beach", lat: 33.6408, lon: -117.9658 },
+    { name: "Magnolia Street", area: "Huntington Beach", lat: 33.6392, lon: -117.9746 },
     { name: "River Jetties", area: "Newport Beach", lat: 33.6295, lon: -117.9565, aka: ["river mouth", "santa ana river"] },
     { name: "56th Street", area: "Newport Beach", lat: 33.6239, lon: -117.9459 },
     { name: "54th Street", area: "Newport Beach", lat: 33.6237, lon: -117.9445 },

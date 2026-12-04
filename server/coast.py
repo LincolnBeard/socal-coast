@@ -812,8 +812,8 @@ def next_tide():
 MOP_BASE = "https://thredds.cdip.ucsd.edu/thredds/ncss/point/cdip/model/MOP_alongshore/"
 MOP_SPOTS = [
     ("Seal Beach Pier", "OC660", False), ("Bolsa Chica", "OC580", False),
-    ("Huntington Cliffs", "OC549", False), ("Huntington Pier", "OC515", False),
-    ("Huntington Beach Pier", "OC515", False), ("Magnolia Street", "OC477", False),
+    ("Huntington Cliffs", "OC544", False), ("Huntington Pier", "OC515", False),
+    ("Huntington Beach Pier", "OC515", False), ("Magnolia Street", "OC483", False),
     ("River Jetties", "OC463", False), ("56th Street", "OC451", False),
     ("54th Street", "OC450", False), ("40th Street", "OC441", False),
     ("36th Street", "OC438", False), ("Blackies / Newport Pier", "OC427", False),
