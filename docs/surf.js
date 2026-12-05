@@ -181,6 +181,16 @@
   if (dropsBox) dropsBox.addEventListener("click", () => { dropsTouched = true; });
   async function autoDrops() {
     if (dropsTouched || !dropsBox) return;
+    // Reduce Motion (audit finding 5): the weather never turns the
+    // full-screen drops on. The layer's default or remembered "on" is
+    // cleared the same way a dry day clears it; a manual toggle in
+    // Layers still wins (dropsTouched, above). REDUCED is the module
+    // constant declared with the lever; autoDrops first runs on a
+    // timer, after it is initialized.
+    if (REDUCED) {
+      if (dropsBox.checked) { dropsBox.checked = false; dropsBox.dispatchEvent(new Event("change", { bubbles: true })); }
+      return;
+    }
     try {
       if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
       if (!gaugesCache.length) return;
