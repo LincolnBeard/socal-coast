@@ -1493,10 +1493,33 @@
     el.style.display = "none";
     document.body.appendChild(el);
     window.addEventListener("resize", positionHomeStrip);
+    // The strip's dock is computed from the lever's rect, so any later
+    // change in the lever's height (its content settling after data
+    // loads) silently eats the gap. Track the lever's size and
+    // re-dock whenever it changes.
+    hsWatchLever();
+  }
+  // The lever is built by app.js at runtime and its content settles
+  // in passes after the strip first docks, so watch the lever's DOM:
+  // any change inside it re-docks the strip. (A ResizeObserver was
+  // tried first and never re-fired here: the lever's content box
+  // does not move when its content does.) The observer re-attaches
+  // whenever positionHomeStrip sees a different lever node, and it
+  // cannot loop: positionHomeStrip writes the strip's style, never
+  // the lever's DOM.
+  let hsMO = null, hsNode = null;
+  function hsWatchLever() {
+    const sc = $("#scrub");
+    if (!sc || typeof MutationObserver === "undefined" || sc === hsNode) return;
+    if (hsMO) hsMO.disconnect();
+    hsNode = sc;
+    hsMO = new MutationObserver(() => positionHomeStrip());
+    hsMO.observe(sc, { childList: true, subtree: true, attributes: true, characterData: true });
   }
   function positionHomeStrip() {
     const el = $("#homestrip"), sc = $("#scrub");
     if (!el || !sc) return;
+    hsWatchLever();
     const r = sc.getBoundingClientRect();
     if (r.height) {
       // The strip docks above the lever; while the check-in card is up
@@ -1506,7 +1529,7 @@
       let lift = 0;
       const cic = $("#cicard");
       if (cic && cic.style.display !== "none" && !cic.classList.contains("cic-out")) lift = cic.offsetHeight + 8;
-      el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+      el.style.bottom = (window.innerHeight - r.top + 18) + "px";
       el.style.setProperty("--hs-lift", lift + "px");
     }
   }
