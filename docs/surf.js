@@ -1933,8 +1933,7 @@
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
     const s = allSpots().find(x => x.name === name);
-    const m = window.__socalMap;
-    if (s && m) m.easeTo({ center: [s.lon, s.lat], offset: [0, -110], duration: 700 });
+    if (s) sheetCamera(s.lon, s.lat);
   }
   function openPreviewSheet(d) {
     stopPlay(); // the sheet covers the play button (audit finding 3)
@@ -1944,8 +1943,22 @@
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
-    const m = window.__socalMap;
-    if (m) m.easeTo({ center: [d.spot.lon, d.spot.lat], offset: [0, -110], duration: 700 });
+    sheetCamera(d.spot.lon, d.spot.lat);
+  }
+  // Camera on sheet open (motion audit finding 17): it lands with the
+  // sheet (340 ms, --dur-3) and puts the spot in the middle of the map
+  // left visible above the sheet, measured from the sheet just rendered.
+  // It is clamped to sit at least 28 px below the top capsule (#brand),
+  // so a tall sheet never pushes the spot up under the header. (It was
+  // 700 ms with a fixed -110 px offset, which a tall sheet covered.)
+  function sheetCamera(lon, lat) {
+    const m = window.__socalMap; if (!m) return;
+    const box = m.getContainer().getBoundingClientRect();
+    const sh = $("#sheet"), brand = $("#brand");
+    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight : 0) - box.top;
+    const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
+    const y = Math.max(minY, sheetTop / 2);
+    m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
   }
   function closeSheet() {
     const el = $("#sheet"); if (el) el.classList.remove("open");
