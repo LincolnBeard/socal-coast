@@ -1857,7 +1857,10 @@
     }
     moveTop();
   }
-  let chipSpots = [], chipIdx = 0, chipTimer = null;
+  // chipReadIdx / chipFadeUntil (motion audit finding 9): through the
+  // whole crossfade (out 360 ms, swap, in 360 ms) a click opens the spot
+  // that was fully shown before the fade began, the one the user read.
+  let chipSpots = [], chipIdx = 0, chipTimer = null, chipReadIdx = 0, chipFadeUntil = 0;
   function chipText() {
     const c = chipSpots[chipIdx % chipSpots.length];
     return c ? `${esc(c.name)} · ${c.ft == null ? "—" : fmtFt(c.ft) + " ft"}${selIdx != null ? " · " + esc(selLabel()) : ""}` : "";
@@ -1875,12 +1878,14 @@
       const fc = selIdx != null ? scoreForHour(d, selIdx) : null;
       return { name: d.spot.name, ft: fc ? fc.tot : d.totalFt, score: fc ? fc.score : d.score };
     }).sort((a, b) => b.score - a.score);
-    chipIdx = 0;
+    chipIdx = 0; chipReadIdx = 0; chipFadeUntil = 0;
     chip.textContent = chipText();
     chip.hidden = false;
-    chip.onclick = () => { const c = chipSpots[chipIdx % chipSpots.length]; if (c) openSpotSheet(c.name); };
+    chip.onclick = () => { const i = Date.now() < chipFadeUntil ? chipReadIdx : chipIdx; const c = chipSpots[i % chipSpots.length]; if (c) openSpotSheet(c.name); };
     if (chipTimer) clearInterval(chipTimer);
     if (chipSpots.length > 1 && !REDUCED) chipTimer = setInterval(() => {
+      if (document.body.classList.contains("sheet-open")) return; // no rotation under an open sheet
+      chipReadIdx = chipIdx; chipFadeUntil = Date.now() + 720;
       chip.classList.add("fade");
       setTimeout(() => { chipIdx = (chipIdx + 1) % chipSpots.length; chip.textContent = chipText(); chip.classList.remove("fade"); }, 360);
     }, 4200);
