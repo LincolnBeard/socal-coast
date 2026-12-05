@@ -526,7 +526,14 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
   width: min(620px, calc(100vw - 20px));
   transition: opacity .3s, transform .3s;
 }
-body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
+body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, calc(18px - var(--hs-lift, 0px))); }
+/* --hs-lift: the strip's rise above the check-in card, a transform so it
+   glides (set by positionHomeStrip). The card enters and leaves with the
+   strip's language: 18px and a fade. */
+#homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+#cicard.cic-in { animation: cic-in .3s ease backwards; }
+@keyframes cic-in { from { opacity: 0; transform: translate(-50%, 18px); } }
+#cicard.cic-out { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 @media (max-width: 760px) { body:not(.panel-hidden) #homestrip { opacity: 0; pointer-events: none; } }
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .hs-row::-webkit-scrollbar { display: none; }
@@ -653,7 +660,9 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   #panel { transition: opacity .25s ease, transform 0s linear .25s !important; }
   body:not(.panel-hidden) #panel { transition: opacity .25s ease, transform 0s !important; }
   #scrub, #homestrip, #cicard { transition: opacity .3s !important; }
-  body.sheet-open #scrub, body.sheet-open #homestrip, body.sheet-open #cicard { transform: translateX(-50%); }
+  body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
+  body.sheet-open #homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+  #cicard.cic-in { animation-name: so-fade; }
   #searchov { animation-name: so-fade; }
   .tabs button, .hdr-buttons button, #modes button { transition: background .18s ease, color .18s ease !important; }
 }

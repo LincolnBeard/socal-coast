@@ -1403,10 +1403,15 @@
     if (!el || !sc) return;
     const r = sc.getBoundingClientRect();
     if (r.height) {
-      let off = 0;
+      // The strip docks above the lever; while the check-in card is up
+      // (and not on its way out) it rides above the card too. That lift
+      // is a transform offset (--hs-lift), not part of bottom, so it
+      // glides with the card instead of jumping (motion audit finding 11).
+      let lift = 0;
       const cic = $("#cicard");
-      if (cic && cic.style.display !== "none") off = cic.offsetHeight + 8;
-      el.style.bottom = (window.innerHeight - r.top + 10 + off) + "px";
+      if (cic && cic.style.display !== "none" && !cic.classList.contains("cic-out")) lift = cic.offsetHeight + 8;
+      el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+      el.style.setProperty("--hs-lift", lift + "px");
     }
   }
   function capWord(x, when) {
@@ -2120,8 +2125,15 @@
     if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
     positionHomeStrip();
   }
+  // The card leaves the way it came: it fades and drops 18px (.cic-out)
+  // while the strip glides down, then leaves the layout.
   function hideCiCard() {
-    const el = $("#cicard"); if (el) el.style.display = "none";
+    const el = $("#cicard");
+    if (el && el.style.display !== "none") {
+      el.classList.remove("cic-in");
+      el.classList.add("cic-out");
+      setTimeout(() => { if (el.classList.contains("cic-out")) { el.style.display = "none"; el.classList.remove("cic-out"); } }, 300);
+    }
     positionHomeStrip();
   }
   function maybeShowCiCard() {
@@ -2138,7 +2150,10 @@
     buildCiCard();
     const el = $("#cicard"); if (!el) return;
     el.innerHTML = `<span class="cic-q">Log today at ${esc(best.name)}?</span><span class="cic-btns"><button type="button" class="cic-b go" data-cic="log">Log it</button><button type="button" class="cic-b" data-cic="elsewhere">Somewhere else</button><button type="button" class="cic-b" data-cic="nosurf">Didn't surf</button></span>`;
+    el.classList.remove("cic-out");
     el.style.display = "";
+    el.classList.add("cic-in"); // the strip's entrance language: rise 18px and fade in
+    el.addEventListener("animationend", () => el.classList.remove("cic-in"), { once: true });
     positionCiCard();
     $("[data-cic='log']", el).onclick = () => {
       ciCardSet("logged"); hideCiCard();
