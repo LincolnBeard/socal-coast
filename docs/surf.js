@@ -1120,9 +1120,26 @@
       for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
-    const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
+    // About 30 fps (motion audit finding 7): frames closer than 30 ms
+    // are skipped, and each drawn frame advances the particles by the
+    // time that actually passed (k = elapsed / 16.7 ms, so about 2), so
+    // speeds and lifetimes stay what they were at 60 fps. The per-frame
+    // trail fade is unchanged, so the field's density does not change.
+    // While a sheet is open the loop stops outright, keeping its last
+    // frame; closeSheet resumes it.
+    let last = 0;
+    const step = ts => {
+      if (document.body.classList.contains("sheet-open")) { flowRAF = null; flowPaused = true; return; }
+      flowRAF = requestAnimationFrame(step);
+      if (last && ts - last < 30) return;
+      const k = last ? Math.min(3, (ts - last) / (1000 / 60)) : 1;
+      last = ts;
+      drawFlow(k);
+    };
     flowRAF = requestAnimationFrame(step);
   }
+  let flowPaused = false;
+  function resumeFlow() { if (!flowPaused) return; flowPaused = false; startFlow(); }
   // Reduce Motion: the field is one static frame, not a loop, so it
   // must be redrawn whenever what it shows changes: a new hour on the
   // lever (syncScrub) or a new view after a pan or zoom (moveend, with
@@ -1157,7 +1174,7 @@
     const r = Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), g = Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), bl = Math.round(a[1][2] + (b[1][2] - a[1][2]) * t);
     return `rgba(${r},${g},${bl},${(a[1][3] + (b[1][3] - a[1][3]) * t) * mul})`;
   }
-  function drawFlow() {
+  function drawFlow(k = 1) {
     const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
     if (!m || !c || !ctx) return;
     const mapEl = document.getElementById("map");
@@ -1296,7 +1313,7 @@
         wd = 1.3; len = 12 + Math.min(24, mph * 2.0);
         ctx.setLineDash([]);
       }
-      p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
+      p.lon += v.x * sp * k / cosLat; p.lat += v.y * sp * k; p.age += k;
       const cur = m.project([p.lon, p.lat]);
       const ahead = m.project([p.lon + v.x * 0.012 / cosLat, p.lat + v.y * 0.012]);
       let dx = ahead.x - cur.x, dy = ahead.y - cur.y;
@@ -1323,7 +1340,7 @@
         const h = f.swH || 0, per = f.swP || 10;
         const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
         const sp = 0.00016 * (0.5 + per / 12);
-        p.lon += f.swV.x * sp / cosLat; p.lat += f.swV.y * sp; p.age++;
+        p.lon += f.swV.x * sp * k / cosLat; p.lat += f.swV.y * sp * k; p.age += k;
         const dist = coastDist(p.lon, p.lat);
         if (!isWater(p.lon, p.lat) || dist < 0.006 || p.age > 1200) { Object.assign(p, spawnPart()); continue; }
         const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
@@ -1896,6 +1913,7 @@
     const el = $("#sheet"); if (el) el.classList.remove("open");
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
     document.body.classList.remove("sheet-open");
+    resumeFlow();
     sheetName = null; previewData = null;
     ciMode = false; lbMode = false; sheetRegions(true);
   }
