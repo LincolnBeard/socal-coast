@@ -25,7 +25,8 @@ async def main():
         assert top["chip"] == "none", "spot chip still visible on phone"
         assert top["legendTop"] <= 92, "legend not tucked under the capsule"
         await pg.evaluate("document.body.classList.remove('panel-hidden')")
-        await pg.wait_for_timeout(700)
+        await pg.wait_for_function("getComputedStyle(document.querySelector('#panel')).transform === 'none'", timeout=6000)
+        await pg.wait_for_timeout(200)
         out = await pg.evaluate("""() => {
           const panel = document.querySelector('#panel');
           const r = panel.getBoundingClientRect();
