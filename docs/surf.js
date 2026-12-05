@@ -709,6 +709,74 @@
     if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReducedChange);
     else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
   }
+  // ---------------- cold-open intro (research/LOAD_INTRO_BRIEF.md) ----------------
+  // A short brand beat over the app, which keeps booting underneath on
+  // its normal path. index.html decided cold open before first paint and
+  // painted the bare gradient; this fills it with clones of the capsule's
+  // own mark and wordmark (his outlined paths, no webfont), plays the
+  // beats, or under REDUCED (the live flag above, read here at play
+  // time) holds them still for about 600 ms, then fades it out and
+  // removes it. Its clock is its own: it never waits on data. A tap
+  // anywhere skips straight to the fade.
+  (function intro() {
+    const el = document.getElementById("intro"), root = document.documentElement;
+    if (!el) return;
+    const done = () => { el.remove(); root.classList.remove("intro"); };
+    if (!root.classList.contains("intro")) { done(); return; } // not a cold open: it was never shown
+    const cs = getComputedStyle(root), tok = v => parseFloat(cs.getPropertyValue(v)) || 0;
+    const d3 = tok("--dur-3");
+    let out = false, timer = 0;
+    function exit() {
+      if (out) return; out = true; clearTimeout(timer);
+      el.classList.add("in-out"); // the --dur-3 fade; it keeps taking taps until it is removed
+      setTimeout(done, d3);
+    }
+    // Scripts that arrive late (slow network) find the bare gradient has
+    // already stood a while: no beats, just the fade. 1.8 s leaves the
+    // full intro (about 2.1 s) room to end before the 4 s CSS failsafe.
+    if (performance.now() > 1800) { exit(); return; }
+    const stack = el.querySelector(".in-stack");
+    const mark = document.querySelector("#brand .logo .mark");
+    if (mark) {
+      const m = mark.cloneNode(true);
+      m.setAttribute("class", "in-mark"); m.removeAttribute("width"); m.removeAttribute("height");
+      stack.appendChild(m);
+    }
+    // Beat 2: the wordmark's outlined paths rise in left to right, 60 ms
+    // apart. Their order in the file is not left to right, so --i comes
+    // from each path's measured left edge.
+    const word = document.querySelector("#brand .logo .word");
+    let letters = 0;
+    if (word) {
+      const w = word.cloneNode(true);
+      w.setAttribute("class", "in-word"); w.removeAttribute("height");
+      stack.appendChild(w);
+      const ps = [...w.querySelectorAll("path")];
+      const x = p => { try { return p.getBBox().x; } catch (e) { return 0; } };
+      ps.map((p, i) => ({ p, x: x(p), i })).sort((a, b) => a.x - b.x || a.i - b.i).forEach((o, k) => o.p.style.setProperty("--i", k));
+      letters = ps.length;
+    }
+    const d2 = tok("--dur-2");
+    const wordEnd = letters ? d2 + (letters - 1) * 60 + d3 : 0; // last path: starts at --dur-2 + 5 x 60, runs --dur-3
+    // Beat 3: one thin swell line under the wordmark draws across once
+    // (a stroke draw, the wave-front lines' gesture on the map). It starts
+    // as the last letter is landing, --dur-2 after that letter starts.
+    const swell = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    swell.setAttribute("class", "in-swell"); swell.setAttribute("viewBox", "0 0 260 16"); swell.setAttribute("aria-hidden", "true");
+    swell.innerHTML = '<path d="M3 10 C 38 3, 72 3, 108 9 S 176 15, 214 8 S 250 4, 257 6" pathLength="1"/>';
+    swell.style.setProperty("--in-lag", (letters ? (letters - 1) * 60 : 0) + "ms");
+    stack.appendChild(swell);
+    const swellEnd = d2 + (letters ? (letters - 1) * 60 : 0) + d2 + (d2 + d3); // starts 2 x --dur-2 + 5 x 60 = 780, draws --dur-2 + --dur-3 = 580
+    const beatsEnd = Math.max(d3 * 1.5, wordEnd, swellEnd); // the mark's rise, the word's last path, the swell line
+    // Beat 4: hold the finished lockup about 400 ms, then the --dur-3
+    // fade reveals the map in whatever state the app has reached.
+    // Timeline: beats done 1360 ms, fade at 1760, gone at 2100 (about 2.2 s).
+    const HOLD = 400;
+    el.addEventListener("pointerdown", exit);
+    if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade
+    el.classList.add("in-play");
+    timer = setTimeout(exit, beatsEnd + HOLD);
+  })();
   const nowIdx = () => new Date().getHours();
   const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
   function selLabel() {

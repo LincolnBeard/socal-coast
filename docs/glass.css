@@ -802,6 +802,45 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 :root[data-theme="light"] .tabs-pill { background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
 .tabs.has-pill button.active, :root[data-theme="light"] .tabs.has-pill button.active { background: transparent; box-shadow: none; }
 
+/* Cold-open intro (research/LOAD_INTRO_BRIEF.md). Brand content, not
+   chrome: the app icon's ocean gradient, no glass. Shown only when the
+   head script marks a cold open (html.intro); surf.js fills it with the
+   capsule's own mark and wordmark, plays the beats (or holds them still
+   under Reduce Motion), fades it (.in-out) and removes it. The failsafe
+   fades it out and stops it taking taps at 4 s, even if no script ever
+   runs, so it can never gate the app. Transform and opacity only. */
+#intro { display: none; }
+html.intro #intro {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #07335F 0%, #0B5FA5 55%, #0E8DB8 100%); color: #fff;
+  transition: opacity var(--dur-3) var(--ease);
+  animation: in-failsafe var(--dur-3) var(--ease) 4s forwards;
+}
+#intro.in-out { opacity: 0; }
+@keyframes in-failsafe { to { opacity: 0; visibility: hidden; } }
+/* The capsule lockup's proportions, stacked: the mark stands 25/20 the
+   wordmark's height, as in the capsule (25px mark, 20px word). */
+.in-stack { --in-w: min(260px, 64vw); --in-h: calc(var(--in-w) * 121 / 661); display: flex; flex-direction: column; align-items: center; }
+.in-mark { display: block; height: calc(var(--in-h) * 1.25); width: calc(var(--in-h) * 1.25 * 270 / 260); color: #fff; }
+/* Beat 1: the mark rises in (12px, .96 to 1, fade), about 500 ms on the shared curve */
+#intro.in-play .in-mark { animation: in-mark calc(var(--dur-3) * 1.5) var(--ease) both; }
+@keyframes in-mark { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+.in-word { display: block; width: var(--in-w); height: var(--in-h); margin-top: calc(var(--in-h) * .42); color: #fff; overflow: visible; }
+/* Beat 2: the wordmark's paths rise in left to right, 60 ms apart
+   (--i is set from each path's left edge), starting at --dur-2 and each
+   running --dur-3: six paths finish at 240 + 5 x 60 + 340 = 880 ms. The
+   rise is in the word's own units: 15 of its 121 is about 6px on screen. */
+#intro.in-play .in-word path { transform-box: fill-box; animation: in-letter var(--dur-3) var(--ease) both; animation-delay: calc(var(--dur-2) + var(--i, 0) * 60ms); }
+@keyframes in-letter { from { opacity: 0; transform: translateY(15px); } }
+.in-swell { display: block; width: var(--in-w); height: calc(var(--in-w) * 16 / 260); margin-top: calc(var(--in-h) * .34); overflow: visible; }
+.in-swell path { fill: none; stroke: #fff; stroke-opacity: .7; stroke-width: 1.6px; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+/* Beat 3: the swell line draws across once (stroke-dashoffset, the one
+   non-transform property here, a stroke, not layout): it starts at
+   2 x --dur-2 plus the letters' lag (780 ms) and draws over --dur-2 +
+   --dur-3 (580 ms), done at 1360 ms. */
+#intro.in-play .in-swell path { animation: in-draw calc(var(--dur-2) + var(--dur-3)) var(--ease) both; animation-delay: calc(var(--dur-2) * 2 + var(--in-lag, 0ms)); }
+@keyframes in-draw { from { stroke-dashoffset: 1; } }
+
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="light"] { color-scheme: light; }
