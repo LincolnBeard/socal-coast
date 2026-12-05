@@ -629,6 +629,21 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   #sheet, #scrub, #bestchip { transition: none !important; }
   .star { transition: none !important; }
 }
+/* Reduce Motion, finished (motion audit finding 6): every surface
+   fades in place and nothing slides. The drawer moves only while it is
+   invisible (instantly on open, after its fade on close); the lever,
+   home strip and check-in card fade together without the 18px drop;
+   the search overlay fades without its drop; presses snap instead of
+   tweening. The sheet and the chip keep their instant switch (above). */
+@media (prefers-reduced-motion: reduce) {
+  #panel { transition: opacity .25s ease, transform 0s linear .25s !important; }
+  body:not(.panel-hidden) #panel { transition: opacity .25s ease, transform 0s !important; }
+  #scrub, #homestrip, #cicard { transition: opacity .3s !important; }
+  body.sheet-open #scrub, body.sheet-open #homestrip, body.sheet-open #cicard { transform: translateX(-50%); }
+  #searchov { animation-name: so-fade; }
+  .tabs button, .hdr-buttons button, #modes button { transition: background .18s ease, color .18s ease !important; }
+}
+@keyframes so-fade { from { opacity: 0; } }
 @media (prefers-reduced-transparency: reduce) {
   #brand, .tabs, #scrub, #bestchip, .maplibregl-ctrl-group, .maplibregl-popup-content { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   #scrub { background: #232c42; }
