@@ -742,7 +742,23 @@
       m.setAttribute("class", "in-mark"); m.removeAttribute("width"); m.removeAttribute("height");
       stack.appendChild(m);
     }
-    const beatsEnd = d3 * 1.5; // the mark's rise
+    // Beat 2: the wordmark's outlined paths rise in left to right, 60 ms
+    // apart. Their order in the file is not left to right, so --i comes
+    // from each path's measured left edge.
+    const word = document.querySelector("#brand .logo .word");
+    let letters = 0;
+    if (word) {
+      const w = word.cloneNode(true);
+      w.setAttribute("class", "in-word"); w.removeAttribute("height");
+      stack.appendChild(w);
+      const ps = [...w.querySelectorAll("path")];
+      const x = p => { try { return p.getBBox().x; } catch (e) { return 0; } };
+      ps.map((p, i) => ({ p, x: x(p), i })).sort((a, b) => a.x - b.x || a.i - b.i).forEach((o, k) => o.p.style.setProperty("--i", k));
+      letters = ps.length;
+    }
+    const d2 = tok("--dur-2");
+    const wordEnd = letters ? d2 + (letters - 1) * 60 + d3 : 0; // last path: starts at --dur-2 + 5 x 60, runs --dur-3
+    const beatsEnd = Math.max(d3 * 1.5, wordEnd); // the mark's rise, the word's last path
     const HOLD = 0;
     el.addEventListener("pointerdown", exit);
     if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade

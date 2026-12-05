@@ -825,6 +825,13 @@ html.intro #intro {
 /* Beat 1: the mark rises in (12px, .96 to 1, fade), about 500 ms on the shared curve */
 #intro.in-play .in-mark { animation: in-mark calc(var(--dur-3) * 1.5) var(--ease) both; }
 @keyframes in-mark { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+.in-word { display: block; width: var(--in-w); height: var(--in-h); margin-top: calc(var(--in-h) * .42); color: #fff; overflow: visible; }
+/* Beat 2: the wordmark's paths rise in left to right, 60 ms apart
+   (--i is set from each path's left edge), starting at --dur-2 and each
+   running --dur-3: six paths finish at 240 + 5 x 60 + 340 = 880 ms. The
+   rise is in the word's own units: 15 of its 121 is about 6px on screen. */
+#intro.in-play .in-word path { transform-box: fill-box; animation: in-letter var(--dur-3) var(--ease) both; animation-delay: calc(var(--dur-2) + var(--i, 0) * 60ms); }
+@keyframes in-letter { from { opacity: 0; transform: translateY(15px); } }
 
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }
