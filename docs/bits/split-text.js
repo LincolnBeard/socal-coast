@@ -6,6 +6,7 @@
  *
  * Load as a classic script (with split-text.css), then:
  *   var st = window.splitText(el, { delay: 50, duration: 1.25 });
+ *   st.play();    // with trigger 'manual': start the entrance (once)
  *   st.destroy(); // puts the original text back
  *
  * Options (defaults match the original component):
@@ -15,7 +16,8 @@
  *   ease         null     CSS timing function (default: the effect's ease)
  *   effect       'rise'   rise | fade | blur | flip | pop | skew | wave
  *   staggerFrom  'start'  start | end | center | edges | random | <index>
- *   trigger      'view'   view (plays on scroll into view, once) | load
+ *   trigger      'view'   view (plays on scroll into view, once) | load |
+ *                         manual (waits for the handle's play())
  *   threshold    0.1      plays when the top passes (1 - threshold) of the viewport...
  *   rootMargin   '-100px' ...offset by this (px, %, em, rem)
  *   textAlign    'center'
@@ -138,7 +140,7 @@
     if (reducedMotion() || !text) {
       el.textContent = text;
       finish();
-      return { destroy: function () { el.innerHTML = originalHTML; el.style.textAlign = ''; } };
+      return { play: function () { }, destroy: function () { el.innerHTML = originalHTML; el.style.textAlign = ''; } };
     }
 
     // Build: an sr-only copy for assistive tech, and an aria-hidden visual copy
@@ -192,7 +194,9 @@
       el.classList.add('is-in');
     }
 
-    if (trigger === 'load' || typeof IntersectionObserver === 'undefined') {
+    if (trigger === 'manual') {
+      // the caller starts it with the handle's play()
+    } else if (trigger === 'load' || typeof IntersectionObserver === 'undefined') {
       play();
     } else {
       var inset = bottomInset(el, threshold, rootMargin);
@@ -207,6 +211,7 @@
     }
 
     return {
+      play: function () { if (!destroyed && !done) play(); },
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
