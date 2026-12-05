@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="tokens-dark.css">
 <link rel="stylesheet" href="tokens-light.css">
 <link rel="stylesheet" href="glass.css?v=69">
+<link rel="stylesheet" href="bits/split-text.css?v=1">
 <!-- surf-first build 2026-12-02 -->
 </head>
 <body>
@@ -157,6 +158,28 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js?v=15"></script>
+<script src="bits/split-text.js?v=1"></script>
+<script>
+/* SplitText entrance on the Quick check card's verdict line (.g-v).
+   surf.js rebuilds #glance on every reload, so watch it and split the
+   first Quick check render; stop once one has played (or rendered
+   static under reduced motion). Later renders stay plain text. */
+(function () {
+  var g = document.getElementById("glance");
+  if (!g || !window.splitText || !window.MutationObserver) return;
+  var cur = null, played = false;
+  var mo = new MutationObserver(function () {
+    if (played || (cur && cur.el.classList.contains("is-in"))) { mo.disconnect(); return; }
+    var card = g.querySelector(".glance-card");
+    var k = card && card.querySelector(".g-k");
+    var v = card && card.querySelector(".g-v");
+    if (!v || k.textContent.trim() !== "Quick check" || (cur && cur.el === v)) return;
+    if (cur) cur.st.destroy();
+    cur = { el: v, st: window.splitText(v, { textAlign: "start", onComplete: function () { played = true; } }) };
+  });
+  mo.observe(g, { childList: true });
+})();
+</script>
 <script src="surf.js?v=76"></script>
 </body>
 </html>
