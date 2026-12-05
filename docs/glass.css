@@ -802,6 +802,30 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 :root[data-theme="light"] .tabs-pill { background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
 .tabs.has-pill button.active, :root[data-theme="light"] .tabs.has-pill button.active { background: transparent; box-shadow: none; }
 
+/* Cold-open intro (research/LOAD_INTRO_BRIEF.md). Brand content, not
+   chrome: the app icon's ocean gradient, no glass. Shown only when the
+   head script marks a cold open (html.intro); surf.js fills it with the
+   capsule's own mark and wordmark, plays the beats (or holds them still
+   under Reduce Motion), fades it (.in-out) and removes it. The failsafe
+   fades it out and stops it taking taps at 4 s, even if no script ever
+   runs, so it can never gate the app. Transform and opacity only. */
+#intro { display: none; }
+html.intro #intro {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #07335F 0%, #0B5FA5 55%, #0E8DB8 100%); color: #fff;
+  transition: opacity var(--dur-3) var(--ease);
+  animation: in-failsafe var(--dur-3) var(--ease) 4s forwards;
+}
+#intro.in-out { opacity: 0; }
+@keyframes in-failsafe { to { opacity: 0; visibility: hidden; } }
+/* The capsule lockup's proportions, stacked: the mark stands 25/20 the
+   wordmark's height, as in the capsule (25px mark, 20px word). */
+.in-stack { --in-w: min(260px, 64vw); --in-h: calc(var(--in-w) * 121 / 661); display: flex; flex-direction: column; align-items: center; }
+.in-mark { display: block; height: calc(var(--in-h) * 1.25); width: calc(var(--in-h) * 1.25 * 270 / 260); color: #fff; }
+/* Beat 1: the mark rises in (12px, .96 to 1, fade), about 500 ms on the shared curve */
+#intro.in-play .in-mark { animation: in-mark calc(var(--dur-3) * 1.5) var(--ease) both; }
+@keyframes in-mark { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="light"] { color-scheme: light; }

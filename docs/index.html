@@ -19,11 +19,19 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tokens-dark.css">
 <link rel="stylesheet" href="tokens-light.css">
-<link rel="stylesheet" href="glass.css?v=79">
+<link rel="stylesheet" href="glass.css?v=80">
 <link rel="stylesheet" href="bits/split-text.css?v=1">
 <!-- surf-first build 2026-12-02 -->
+<script>
+/* Cold-open intro (research/LOAD_INTRO_BRIEF.md): decided before first
+   paint so a soft reload, tab switch or visibility return inside the
+   session never shows it. The flag is set here, at the decision, so a
+   reload mid-intro does not replay it either. surf.js plays it. */
+try { if (!sessionStorage.getItem("socal-intro")) { sessionStorage.setItem("socal-intro", "1"); document.documentElement.classList.add("intro"); } } catch (e) { }
+</script>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="in-stack"></div></div>
 <div id="map"></div>
 <div class="edge-strip top" aria-hidden="true"></div>
 <div class="edge-strip bottom" aria-hidden="true"></div>
@@ -217,6 +225,6 @@
   mo.observe(g, { childList: true });
 })();
 </script>
-<script src="surf.js?v=89"></script>
+<script src="surf.js?v=90"></script>
 </body>
 </html>

@@ -709,6 +709,46 @@
     if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReducedChange);
     else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
   }
+  // ---------------- cold-open intro (research/LOAD_INTRO_BRIEF.md) ----------------
+  // A short brand beat over the app, which keeps booting underneath on
+  // its normal path. index.html decided cold open before first paint and
+  // painted the bare gradient; this fills it with clones of the capsule's
+  // own mark and wordmark (his outlined paths, no webfont), plays the
+  // beats, or under REDUCED (the live flag above, read here at play
+  // time) holds them still for about 600 ms, then fades it out and
+  // removes it. Its clock is its own: it never waits on data. A tap
+  // anywhere skips straight to the fade.
+  (function intro() {
+    const el = document.getElementById("intro"), root = document.documentElement;
+    if (!el) return;
+    const done = () => { el.remove(); root.classList.remove("intro"); };
+    if (!root.classList.contains("intro")) { done(); return; } // not a cold open: it was never shown
+    const cs = getComputedStyle(root), tok = v => parseFloat(cs.getPropertyValue(v)) || 0;
+    const d3 = tok("--dur-3");
+    let out = false, timer = 0;
+    function exit() {
+      if (out) return; out = true; clearTimeout(timer);
+      el.classList.add("in-out"); // the --dur-3 fade; it keeps taking taps until it is removed
+      setTimeout(done, d3);
+    }
+    // Scripts that arrive late (slow network) find the bare gradient has
+    // already stood a while: no beats, just the fade. 1.8 s leaves the
+    // full intro (about 2.1 s) room to end before the 4 s CSS failsafe.
+    if (performance.now() > 1800) { exit(); return; }
+    const stack = el.querySelector(".in-stack");
+    const mark = document.querySelector("#brand .logo .mark");
+    if (mark) {
+      const m = mark.cloneNode(true);
+      m.setAttribute("class", "in-mark"); m.removeAttribute("width"); m.removeAttribute("height");
+      stack.appendChild(m);
+    }
+    const beatsEnd = d3 * 1.5; // the mark's rise
+    const HOLD = 0;
+    el.addEventListener("pointerdown", exit);
+    if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade
+    el.classList.add("in-play");
+    timer = setTimeout(exit, beatsEnd + HOLD);
+  })();
   const nowIdx = () => new Date().getHours();
   const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
   function selLabel() {
