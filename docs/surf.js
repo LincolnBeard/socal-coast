@@ -181,6 +181,16 @@
   if (dropsBox) dropsBox.addEventListener("click", () => { dropsTouched = true; });
   async function autoDrops() {
     if (dropsTouched || !dropsBox) return;
+    // Reduce Motion (audit finding 5): the weather never turns the
+    // full-screen drops on. The layer's default or remembered "on" is
+    // cleared the same way a dry day clears it; a manual toggle in
+    // Layers still wins (dropsTouched, above). REDUCED is the module
+    // constant declared with the lever; autoDrops first runs on a
+    // timer, after it is initialized.
+    if (REDUCED) {
+      if (dropsBox.checked) { dropsBox.checked = false; dropsBox.dispatchEvent(new Event("change", { bubbles: true })); }
+      return;
+    }
     try {
       if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
       if (!gaugesCache.length) return;
@@ -710,6 +720,7 @@
     if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
     renderTide();
     renderSwell();
+    drawStaticFlow(false);
   }
   // Tide lives in the lever as a vertical gauge: the level rises and
   // falls with the selected hour, ticks mark the five-day high and low.
@@ -778,6 +789,19 @@
       syncScrub(); if (lastAll) paintSpots(lastAll);
       if (selIdx >= 143) stopPlay();
     }, 650);
+  }
+  // Opening the drawer stops playback too (audit finding 3): on a phone
+  // it covers the play button. Every path that opens it (the upstream
+  // hamburger, showTab) does so by dropping body.panel-hidden, so watch
+  // for that transition rather than patching app.js. Closing does not
+  // resume; the user restarts play.
+  if (window.MutationObserver) {
+    let drawerWasOpen = !document.body.classList.contains("panel-hidden");
+    new MutationObserver(() => {
+      const open = !document.body.classList.contains("panel-hidden");
+      if (open && !drawerWasOpen) stopPlay();
+      drawerWasOpen = open;
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
   function scrubUI() {
     if ($("#scrub")) return;
@@ -1072,7 +1096,7 @@
     flowCtx = flowCanvas.getContext("2d");
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
-    window.__socalMap.on("moveend", () => renderSwell());
+    window.__socalMap.on("moveend", () => { renderSwell(); drawStaticFlow(true); });
     window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
     const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
     window.__socalMap.on("zoomend", zClass); zClass();
@@ -1086,7 +1110,7 @@
         for (let i = 0, n = mob ? 240 : 320; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart("swell") });
         for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       }
-      setTimeout(() => { try { drawFlow(); } catch (e) { } }, 350);
+      setTimeout(() => drawStaticFlow(false), 350);
       return;
     }
     if (!flowParts.length) {
@@ -1098,6 +1122,17 @@
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
     flowRAF = requestAnimationFrame(step);
+  }
+  // Reduce Motion: the field is one static frame, not a loop, so it
+  // must be redrawn whenever what it shows changes: a new hour on the
+  // lever (syncScrub) or a new view after a pan or zoom (moveend, with
+  // the particles respawned into that view). A hard clear first, so the
+  // old frame never smears into the new one. No-op on the animated path.
+  function drawStaticFlow(newView) {
+    if (!REDUCED || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (newView) { flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = []; }
+    flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
+    try { drawFlow(); } catch (e) { }
   }
   function stopFlow() {
     if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
@@ -1834,6 +1869,7 @@
     }, 4200);
   }
   function openSpotSheet(name) {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     previewSeq++;
     ciMode = false; lbMode = false; sheetRegions(true);
@@ -1846,6 +1882,7 @@
     if (s && m) m.easeTo({ center: [s.lon, s.lat], offset: [0, -110], duration: 700 });
   }
   function openPreviewSheet(d) {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     ciMode = false; lbMode = false; sheetRegions(true);
     previewData = d; sheetName = null;
@@ -2008,6 +2045,7 @@
     $(".lb-open", el).onclick = () => openLogbook();
   }
   function openLogbook() {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     ciCount("logbook");
     lbMode = true; ciMode = false;
