@@ -2338,7 +2338,20 @@
   buildLayers(); // after the preset lands, so proxy states start in sync
   buildLogbookLink();
   buildSources();
+  // Layers/Sources thumb (motion audit finding 14): one pill that
+  // slides to the active segment. Measured from the active button after
+  // app.js's own tab click handler (registered first) has moved .active.
+  function placeTabThumb() {
+    const t = $(".tabs"), a = t && $(".tabs button.active");
+    if (!t || !a || !a.offsetWidth) return;
+    t.style.setProperty("--tab-x", a.offsetLeft + "px");
+    t.style.setProperty("--tab-w", a.offsetWidth + "px");
+    if (!t.classList.contains("thumb-on")) requestAnimationFrame(() => t.classList.add("thumb-on"));
+  }
+  $$(".tabs button").forEach(b => b.addEventListener("click", placeTabThumb));
+  window.addEventListener("resize", placeTabThumb);
   showTab("layers"); // the drawer is settings now: Layers first, Sources second
+  placeTabThumb();
   // The drawer stays closed on load, on every screen. The hamburger
   // (#btn-panel, wired upstream) is what opens it.
   document.body.classList.add("panel-hidden");
