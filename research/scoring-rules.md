@@ -144,18 +144,45 @@ graded calls open the tally more than once, that is the evidence to
 test a private level: private, graded on being right, never on
 frequency.
 
-## Outlook validation scores the served representation (2026-12-04)
+## Check-in weighting rules (written 2026-12-04)
 
-From this date, any validation of runoff outlook parameters (the
-leave-one-water-year-out fit validation and any later re-validation)
-scores held-out predictions through the representation production
-serves: the compiled `risk_curve` looked up by day since the storm
-(by storm-size bucket where the entry has bucket curves), and the
-component formula only where an entry has no curve, as
-`server/coast.py` does. Predictions are never scored through an
-intermediate representation that the server does not read. This
-changes how a prediction is produced for scoring. It does not change
-any threshold, scope, competitor, fold, or bar. No published numbers
-are affected: Rule 5 has no scores yet, and the outlook validations
-to date are research reports, restated three ways in
-research/outlook-compiled-rescore.md.
+Criterion 4 above needs these rules to exist, dated, before they are
+first applied. Written the same day as the criteria, when the only
+check-ins in the store were the setup test records. They are applied
+only when criterion 4 is scored, only over server-received records
+(`data/checkins/checkins.jsonl`), and they produce a per-device flag
+for that scoring run only. A flag is never shown in the app, never
+attached to anything but the random on-device id, and is a statement
+about answer patterns, not about a person.
+
+**Minimum evidence.** A device with fewer than 5 check-ins in the
+season window cannot be flagged under either rule. Devices under the
+minimum count as unflagged in the criterion 4 share.
+
+**Zero-variance flag.** A device with 8 or more check-ins spanning
+4 or more distinct dates is flagged if every recorded answer is
+identical: the same Q1 rating on every check-in, the same size band
+on every check-in that answered Q2 (with Q2 answered at least 3
+times), and water answers either absent throughout or the identical
+set throughout. One differing answer anywhere clears the flag. (The
+bar is set high on purpose: a creature of habit at one break can
+honestly answer the same way for weeks. This flag is for answer
+streams with no variance at all, ever.)
+
+**Off-instrument flag.** A graded size call is a check-in with a
+size band and an instrument snapshot; the instrument band uses the
+tally's rule (MOP feet preferred, buoy feet otherwise, the same band
+edges). A call is off if the instrument band differs from the
+reported band by 2 or more bands. One-band differences are the
+known instrument mismatch (offshore significant height vs wave
+faces) and never count. A device with 5 or more graded calls is
+flagged if 60 percent or more of its graded calls are off.
+
+**Criterion 4 share.** Check-ins from flagged devices divided by
+all server check-ins in the season window. If the server store
+covers only part of the window, the share is reported with its
+coverage dates, under the same honesty clause as the criteria.
+
+**Changing these rules.** Only by a new dated section in this file,
+with any criterion 4 verdict already published restated under the
+new rules alongside the old.
