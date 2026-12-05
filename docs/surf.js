@@ -710,6 +710,7 @@
     if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
     renderTide();
     renderSwell();
+    drawStaticFlow(false);
   }
   // Tide lives in the lever as a vertical gauge: the level rises and
   // falls with the selected hour, ticks mark the five-day high and low.
@@ -1072,7 +1073,7 @@
     flowCtx = flowCanvas.getContext("2d");
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
-    window.__socalMap.on("moveend", () => renderSwell());
+    window.__socalMap.on("moveend", () => { renderSwell(); drawStaticFlow(true); });
     window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
     const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
     window.__socalMap.on("zoomend", zClass); zClass();
@@ -1086,7 +1087,7 @@
         for (let i = 0, n = mob ? 240 : 320; i < n; i++) flowParts.push({ kind: "swell", ...spawnPart("swell") });
         for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       }
-      setTimeout(() => { try { drawFlow(); } catch (e) { } }, 350);
+      setTimeout(() => drawStaticFlow(false), 350);
       return;
     }
     if (!flowParts.length) {
@@ -1098,6 +1099,17 @@
     }
     const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
     flowRAF = requestAnimationFrame(step);
+  }
+  // Reduce Motion: the field is one static frame, not a loop, so it
+  // must be redrawn whenever what it shows changes: a new hour on the
+  // lever (syncScrub) or a new view after a pan or zoom (moveend, with
+  // the particles respawned into that view). A hard clear first, so the
+  // old frame never smears into the new one. No-op on the animated path.
+  function drawStaticFlow(newView) {
+    if (!REDUCED || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (newView) { flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = []; }
+    flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
+    try { drawFlow(); } catch (e) { }
   }
   function stopFlow() {
     if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
