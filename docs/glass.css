@@ -402,6 +402,7 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 .edge-strip.top { top: 0; }
 #hover { display: none !important; }
 .edge-strip.bottom { bottom: 0; }
+#wash { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }

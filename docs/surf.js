@@ -1151,6 +1151,7 @@
   function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
   let washCanvas = null, washFor = -1, washModeFor = "", washFeatherKey = "";
+  let washView = null, washViewCtx = null, washPainted = false;
   let washMode = "bands";
   try { washMode = localStorage.getItem("socal-wash") || "bands"; } catch (e) { }
   let frontParts = [];
@@ -1178,6 +1179,10 @@
   function initFlow() {
     const mapEl = document.getElementById("map");
     if (!mapEl || !window.__socalMap || flowCanvas) return;
+    washView = document.createElement("canvas");
+    washView.id = "wash";
+    mapEl.appendChild(washView);
+    washViewCtx = washView.getContext("2d");
     flowCanvas = document.createElement("canvas");
     flowCanvas.id = "flow";
     mapEl.appendChild(flowCanvas);
@@ -1185,7 +1190,7 @@
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
     window.__socalMap.on("moveend", () => { renderSwell(); drawStaticFlow(true); });
-    window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); });
+    window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; } });
     const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
     window.__socalMap.on("zoomend", zClass); zClass();
     fetchFlow().then(() => syncFlow());
@@ -1250,6 +1255,7 @@
   function stopFlow() {
     if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
     if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
+    if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; }
   }
   // One color language for size, shared by the lever scale, the map
   // wash, and every streak: pale at 1 ft, full blue at 4, bright at 6,
@@ -1269,6 +1275,47 @@
     const t = b[0] === a[0] ? 0 : (h - a[0]) / (b[0] - a[0]);
     const r = Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), g = Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), bl = Math.round(a[1][2] + (b[1][2] - a[1][2]) * t);
     return `rgba(${r},${g},${bl},${(a[1][3] + (b[1][3] - a[1][3]) * t) * mul})`;
+  }
+  // The wash lives on its own canvas under the flow canvas. It used
+  // to be blitted onto the flow canvas every frame, whose comet-tail
+  // fade (destination-out at 0.20) let each frame's wash land on top
+  // of 80 percent of the last, compounding a nominal ~0.42 alpha to
+  // about 0.78: a solid slab that drowned the coast. On its own
+  // canvas it is cleared and repainted at exactly its stated alpha.
+  // After painting, it is clipped to the water side of the CDIP
+  // coastline at screen resolution: the 120x76 grid still carries
+  // the field (that is the model's real resolution), but the edge
+  // now follows the shoreline instead of smearing smoothed cells
+  // across the beach, the harbor channels and the islands.
+  function paintWash(m, W, H, dpr, zFade) {
+    if (!washView || !washViewCtx || !washCanvas) return;
+    if (washView.width !== Math.round(W * dpr) || washView.height !== Math.round(H * dpr)) {
+      washView.width = W * dpr; washView.height = H * dpr;
+      washView.style.width = W + "px"; washView.style.height = H + "px";
+    }
+    const vc = washViewCtx;
+    vc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    vc.clearRect(0, 0, W, H);
+    const tl = m.project([FLOW_BOX.lon0, FLOW_BOX.lat1]), br = m.project([FLOW_BOX.lon1, FLOW_BOX.lat0]);
+    vc.globalCompositeOperation = "source-over";
+    vc.globalAlpha = (washMode === "smooth" ? 0.5 : washMode === "bands" ? 0.55 : 0.65) * zFade;
+    vc.imageSmoothingEnabled = true;
+    vc.drawImage(washCanvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    vc.globalAlpha = 1;
+    // Water polygon: the coastline, closed through the flow box's
+    // south and west edges (the ocean side for this coast).
+    const path = new Path2D();
+    COAST.forEach((pt, i) => { const p = m.project(pt); if (i === 0) path.moveTo(p.x, p.y); else path.lineTo(p.x, p.y); });
+    const last = COAST[COAST.length - 1], first = COAST[0];
+    [[last[0], FLOW_BOX.lat0], [FLOW_BOX.lon0, FLOW_BOX.lat0], [FLOW_BOX.lon0, first[1]]].forEach(pt => {
+      const p = m.project(pt); path.lineTo(p.x, p.y);
+    });
+    path.closePath();
+    vc.globalCompositeOperation = "destination-in";
+    vc.fillStyle = "#fff";
+    vc.fill(path);
+    vc.globalCompositeOperation = "source-over";
+    washPainted = true;
   }
   function drawFlow(k = 1) {
     const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
@@ -1309,6 +1356,12 @@
         wc.clearRect(0, 0, WW, HH);
         const level = h => h < 1.5 ? 0 : h < 3 ? 1 : h < 4.5 ? 2 : h < 6.5 ? 3 : 4;
         const bandMid = [0.8, 2.2, 3.7, 5.5, 7.5];
+        // The wash's own strength tapers at the big end (the shared
+        // ramp is untouched: the lever, pins and streaks keep it).
+        // swellRGBA's alpha saturates as size grows, so at 5 ft and
+        // up the wash was laying down near-solid color; the taper
+        // keeps the top of the scale a tint the map survives under.
+        const washMul = (base, h) => base * (h <= 3 ? 1 : h >= 7 ? 0.6 : 1 - 0.4 * ((h - 3) / 4));
         const hg = washMode === "smooth" ? null : new Float32Array(WW * HH).fill(NaN);
         for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
           const lon = FLOW_BOX.lon0 + ((px + 0.5) / WW) * (FLOW_BOX.lon1 - FLOW_BOX.lon0);
@@ -1316,8 +1369,8 @@
           if (!isWater(lon, lat)) continue;
           const f = flowAt(lon, lat, idx);
           if (!f || f.swH == null) continue;
-          if (hg) { hg[py * WW + px] = f.swH; wc.fillStyle = swellRGBA(bandMid[level(f.swH)], washMode === "contour" ? 0.45 : 0.9); }
-          else wc.fillStyle = swellRGBA(f.swH, 0.85);
+          if (hg) { hg[py * WW + px] = f.swH; wc.fillStyle = swellRGBA(bandMid[level(f.swH)], washMul(washMode === "contour" ? 0.45 : 0.9, f.swH)); }
+          else wc.fillStyle = swellRGBA(f.swH, washMul(0.85, f.swH));
           wc.fillRect(px, py, 1, 1);
         }
         if (washMode === "contour" && hg) {
@@ -1359,12 +1412,10 @@
         fadeEdge(0, HH2, 0, HH2 - fy, 0, HH2 - fy, WW2, fy);
         wc2.globalCompositeOperation = "source-over";
       }
-      const tl = m.project([FLOW_BOX.lon0, FLOW_BOX.lat1]), br = m.project([FLOW_BOX.lon1, FLOW_BOX.lat0]);
-      ctx.save();
-      ctx.globalAlpha = (washMode === "smooth" ? 0.5 : washMode === "bands" ? 0.55 : 0.65) * zFade;
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(washCanvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-      ctx.restore();
+      paintWash(m, W, H, dpr, zFade);
+    } else if (washPainted && washViewCtx && washView) {
+      washViewCtx.clearRect(0, 0, washView.width, washView.height);
+      washPainted = false;
     }
     if (washMode === "dots" && (flowSwell || frontsOn) && flowGrid) {
       const step = W < 700 ? 26 : 30;
