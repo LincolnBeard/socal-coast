@@ -7,13 +7,13 @@
  "theme_color": "#0c0c0c",
  "icons": [
   {
-   "src": "https://socal-coast-api.vercel.app/api/icon?s=192&v=4",
+   "src": "https://socal-coast-api.vercel.app/api/icon?s=192&v=5",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "https://socal-coast-api.vercel.app/api/icon?s=512&v=4",
+   "src": "https://socal-coast-api.vercel.app/api/icon?s=512&v=5",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
