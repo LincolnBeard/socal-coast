@@ -758,7 +758,16 @@
     }
     const d2 = tok("--dur-2");
     const wordEnd = letters ? d2 + (letters - 1) * 60 + d3 : 0; // last path: starts at --dur-2 + 5 x 60, runs --dur-3
-    const beatsEnd = Math.max(d3 * 1.5, wordEnd); // the mark's rise, the word's last path
+    // Beat 3: one thin swell line under the wordmark draws across once
+    // (a stroke draw, the wave-front lines' gesture on the map). It starts
+    // as the last letter is landing, --dur-2 after that letter starts.
+    const swell = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    swell.setAttribute("class", "in-swell"); swell.setAttribute("viewBox", "0 0 260 16"); swell.setAttribute("aria-hidden", "true");
+    swell.innerHTML = '<path d="M3 10 C 38 3, 72 3, 108 9 S 176 15, 214 8 S 250 4, 257 6" pathLength="1"/>';
+    swell.style.setProperty("--in-lag", (letters ? (letters - 1) * 60 : 0) + "ms");
+    stack.appendChild(swell);
+    const swellEnd = d2 + (letters ? (letters - 1) * 60 : 0) + d2 + (d2 + d3); // starts 2 x --dur-2 + 5 x 60 = 780, draws --dur-2 + --dur-3 = 580
+    const beatsEnd = Math.max(d3 * 1.5, wordEnd, swellEnd); // the mark's rise, the word's last path, the swell line
     const HOLD = 0;
     el.addEventListener("pointerdown", exit);
     if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade

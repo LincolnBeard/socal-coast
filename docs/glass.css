@@ -832,6 +832,14 @@ html.intro #intro {
    rise is in the word's own units: 15 of its 121 is about 6px on screen. */
 #intro.in-play .in-word path { transform-box: fill-box; animation: in-letter var(--dur-3) var(--ease) both; animation-delay: calc(var(--dur-2) + var(--i, 0) * 60ms); }
 @keyframes in-letter { from { opacity: 0; transform: translateY(15px); } }
+.in-swell { display: block; width: var(--in-w); height: calc(var(--in-w) * 16 / 260); margin-top: calc(var(--in-h) * .34); overflow: visible; }
+.in-swell path { fill: none; stroke: #fff; stroke-opacity: .7; stroke-width: 1.6px; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+/* Beat 3: the swell line draws across once (stroke-dashoffset, the one
+   non-transform property here, a stroke, not layout): it starts at
+   2 x --dur-2 plus the letters' lag (780 ms) and draws over --dur-2 +
+   --dur-3 (580 ms), done at 1360 ms. */
+#intro.in-play .in-swell path { animation: in-draw calc(var(--dur-2) + var(--dur-3)) var(--ease) both; animation-delay: calc(var(--dur-2) * 2 + var(--in-lag, 0ms)); }
+@keyframes in-draw { from { stroke-dashoffset: 1; } }
 
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }
