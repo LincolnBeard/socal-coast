@@ -780,6 +780,19 @@
       if (selIdx >= 143) stopPlay();
     }, 650);
   }
+  // Opening the drawer stops playback too (audit finding 3): on a phone
+  // it covers the play button. Every path that opens it (the upstream
+  // hamburger, showTab) does so by dropping body.panel-hidden, so watch
+  // for that transition rather than patching app.js. Closing does not
+  // resume; the user restarts play.
+  if (window.MutationObserver) {
+    let drawerWasOpen = !document.body.classList.contains("panel-hidden");
+    new MutationObserver(() => {
+      const open = !document.body.classList.contains("panel-hidden");
+      if (open && !drawerWasOpen) stopPlay();
+      drawerWasOpen = open;
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
   function scrubUI() {
     if ($("#scrub")) return;
     // The player is the map's lever now, styled after the original rain
@@ -1846,6 +1859,7 @@
     }, 4200);
   }
   function openSpotSheet(name) {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     previewSeq++;
     ciMode = false; lbMode = false; sheetRegions(true);
@@ -1858,6 +1872,7 @@
     if (s && m) m.easeTo({ center: [s.lon, s.lat], offset: [0, -110], duration: 700 });
   }
   function openPreviewSheet(d) {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     ciMode = false; lbMode = false; sheetRegions(true);
     previewData = d; sheetName = null;
@@ -2020,6 +2035,7 @@
     $(".lb-open", el).onclick = () => openLogbook();
   }
   function openLogbook() {
+    stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     ciCount("logbook");
     lbMode = true; ciMode = false;
