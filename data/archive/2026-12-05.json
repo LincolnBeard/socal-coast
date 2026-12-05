@@ -1,0 +1,7108 @@
+{
+ "meta": {
+  "date": "2026-12-05",
+  "captured_at": "2026-12-05T14:13:39.426530+00:00",
+  "collector": "server/collect_archive.py v3",
+  "note": "Daily verification snapshot. See data/archive/README.md."
+ },
+ "ours": {
+  "status": "ok",
+  "doc": {
+   "updated": "2026-12-05T14:13:39.426548+00:00",
+   "nws": {
+    "source": "NWS San Diego, Surf Zone Forecast, Orange County Coastal Areas",
+    "rip_risk": "Moderate",
+    "surf_height": "2 to 4 feet",
+    "water_temp": "68 to 71 degrees",
+    "remarks": "Mixed west swell from 270 degrees and south swell from 190 degrees."
+   },
+   "basin_buoy": {
+    "station": "46086",
+    "lat": 32.49,
+    "lon": -118.052,
+    "wtmp_f": null,
+    "time_utc": "2026-12-05T13:40:00+00:00",
+    "wvht_ft": 9.5,
+    "swell_ft": 9.2,
+    "swell_period": 12.1,
+    "swell_dir": "W",
+    "windwave_ft": 2.0,
+    "windwave_period": 4.0
+   },
+   "spots": [
+    {
+     "name": "Blackies / Newport Pier",
+     "lat": 33.607,
+     "lon": -117.929,
+     "buoy": {
+      "station": "46222",
+      "lat": 33.614,
+      "lon": -118.314,
+      "wtmp_f": 72.0,
+      "time_utc": "2026-12-05T13:56:00+00:00",
+      "wvht_ft": 4.6,
+      "swell_ft": 2.6,
+      "swell_period": 13.3,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 9.1
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 5.88,
+      "when": "2026-12-05T06:21:00-08:00"
+     },
+     "gauge": {
+      "name": "Santa Ana 5th St"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 24,
+      "clears_at": "2026-12-06T14:13:39.426548+00:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 0.91
+     },
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     },
+     "mop": {
+      "point": "OC427",
+      "t": "2026-12-05T13:00Z",
+      "hs_m": 0.771,
+      "tp_s": 6.2,
+      "dp_deg": 242,
+      "proxy": false
+     },
+     "score": 20,
+     "verdict": "Skip it",
+     "why": [
+      "Water: dirty from rain.",
+      "Waves over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 13s period."
+     ]
+    },
+    {
+     "name": "Newport, low 30s",
+     "lat": 33.618,
+     "lon": -117.945,
+     "buoy": {
+      "station": "46222",
+      "lat": 33.614,
+      "lon": -118.314,
+      "wtmp_f": 72.0,
+      "time_utc": "2026-12-05T13:56:00+00:00",
+      "wvht_ft": 4.6,
+      "swell_ft": 2.6,
+      "swell_period": 13.3,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 9.1
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 5.88,
+      "when": "2026-12-05T06:21:00-08:00"
+     },
+     "gauge": {
+      "name": "Santa Ana 5th St"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 24,
+      "clears_at": "2026-12-06T14:13:39.426548+00:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 0.91
+     },
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     },
+     "mop": {
+      "point": "OC447",
+      "t": "2026-12-05T13:00Z",
+      "hs_m": 0.976,
+      "tp_s": 7.1,
+      "dp_deg": 249,
+      "proxy": false
+     },
+     "score": 20,
+     "verdict": "Skip it",
+     "why": [
+      "Water: dirty from rain.",
+      "Waves over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 13s period."
+     ]
+    },
+    {
+     "name": "Huntington Pier",
+     "lat": 33.655,
+     "lon": -118.003,
+     "buoy": {
+      "station": "46222",
+      "lat": 33.614,
+      "lon": -118.314,
+      "wtmp_f": 72.0,
+      "time_utc": "2026-12-05T13:56:00+00:00",
+      "wvht_ft": 4.6,
+      "swell_ft": 2.6,
+      "swell_period": 13.3,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 9.1
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 5.88,
+      "when": "2026-12-05T06:21:00-08:00"
+     },
+     "gauge": {
+      "name": "Santa Ana 5th St"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 24,
+      "clears_at": "2026-12-06T14:13:39.426548+00:00",
+      "rain_24h_in": 0,
+      "rain_72h_in": 0.91
+     },
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     },
+     "mop": {
+      "point": "OC515",
+      "t": "2026-12-05T13:00Z",
+      "hs_m": 1.044,
+      "tp_s": 12.3,
+      "dp_deg": 226,
+      "proxy": false
+     },
+     "score": 20,
+     "verdict": "Skip it",
+     "why": [
+      "Water: dirty from rain.",
+      "Waves over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 13s period."
+     ]
+    },
+    {
+     "name": "Crystal Cove",
+     "lat": 33.575,
+     "lon": -117.842,
+     "buoy": {
+      "station": "46222",
+      "lat": 33.614,
+      "lon": -118.314,
+      "wtmp_f": 72.0,
+      "time_utc": "2026-12-05T13:56:00+00:00",
+      "wvht_ft": 4.6,
+      "swell_ft": 2.6,
+      "swell_period": 13.3,
+      "swell_dir": "W",
+      "windwave_ft": 3.9,
+      "windwave_period": 9.1
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 5.88,
+      "when": "2026-12-05T06:21:00-08:00"
+     },
+     "gauge": {
+      "name": "Silverado Canyon COE"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 48,
+      "clears_at": "2026-12-07T14:13:39.426548+00:00",
+      "rain_24h_in": 0.01,
+      "rain_72h_in": 2.53
+     },
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     },
+     "mop": {
+      "point": "OC337",
+      "t": "2026-12-05T13:00Z",
+      "hs_m": 0.859,
+      "tp_s": 7.1,
+      "dp_deg": 246,
+      "proxy": false
+     },
+     "score": 20,
+     "verdict": "Skip it",
+     "why": [
+      "Water: dirty from rain.",
+      "Waves over 4.5 ft offshore, serious size.",
+      "Wind waves 3.9 ft stacked on the swell, mixed up and rough.",
+      "Clean 13s period."
+     ]
+    },
+    {
+     "name": "San Clemente Pier",
+     "lat": 33.418,
+     "lon": -117.622,
+     "buoy": {
+      "station": "46224",
+      "lat": 33.178,
+      "lon": -117.472,
+      "wtmp_f": 72.3,
+      "time_utc": "2026-12-05T13:56:00+00:00",
+      "wvht_ft": 4.6,
+      "swell_ft": 1.6,
+      "swell_period": 11.8,
+      "swell_dir": "W",
+      "windwave_ft": 4.3,
+      "windwave_period": 9.1
+     },
+     "wind": {
+      "label": null,
+      "good": 0,
+      "mph": null,
+      "dir": null
+     },
+     "tide_next": {
+      "kind": "High",
+      "ft": 5.88,
+      "when": "2026-12-05T06:21:00-08:00"
+     },
+     "gauge": {
+      "name": "Silverado Canyon COE"
+     },
+     "runoff": {
+      "state": "dirty",
+      "hours_left": 48,
+      "clears_at": "2026-12-07T14:13:39.426548+00:00",
+      "rain_24h_in": 0.01,
+      "rain_72h_in": 2.53
+     },
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     },
+     "mop": {
+      "point": "OC043",
+      "t": "2026-12-05T13:00Z",
+      "hs_m": 1.042,
+      "tp_s": 6.2,
+      "dp_deg": 260,
+      "proxy": false
+     },
+     "score": 20,
+     "verdict": "Skip it",
+     "why": [
+      "Water: dirty from rain.",
+      "Waves over 4.5 ft offshore, serious size.",
+      "Wind waves 4.3 ft stacked on the swell, mixed up and rough.",
+      "Clean 12s period."
+     ]
+    }
+   ]
+  },
+  "library_outlooks": {
+   "updated": "2026-12-05T14:14:02.819343+00:00",
+   "breaks": [
+    {
+     "name": "15th Street",
+     "pin": [
+      33.6072,
+      -117.9206
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "204s",
+     "pin": [
+      33.4249,
+      -117.6141
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "36th Street",
+     "pin": [
+      33.617,
+      -117.9341
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "40th Street",
+     "pin": [
+      33.6197,
+      -117.9345
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "54th Street",
+     "pin": [
+      33.6237,
+      -117.9445
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-17"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "56th Street",
+     "pin": [
+      33.6239,
+      -117.9459
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-17"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Agate Street",
+     "pin": [
+      33.5291,
+      -117.7726
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-06"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Aliso Beach",
+     "pin": [
+      33.5083,
+      -117.7518
+     ],
+     "outlook": {
+      "level": "high",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-15"
+      },
+      "reason": "County posting in effect for this beach. OC Health has the official status."
+     }
+    },
+    {
+     "name": "Blackies",
+     "pin": [
+      33.607,
+      -117.929
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Blackies / Newport Pier",
+     "pin": [
+      33.607,
+      -117.929
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Bolsa Chica",
+     "pin": [
+      33.6985,
+      -118.051
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Brooks Street",
+     "pin": [
+      33.5091,
+      -117.749
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-15"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Corona del Mar",
+     "pin": [
+      33.5939,
+      -117.8765
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-06"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Crescent Bay",
+     "pin": [
+      33.5456,
+      -117.8023
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Crystal Cove",
+     "pin": [
+      33.575,
+      -117.842
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Doheny State Beach",
+     "pin": [
+      33.4602,
+      -117.6768
+     ],
+     "outlook": {
+      "level": "high",
+      "window": {
+       "from": "2026-12-26",
+       "to": null
+      },
+      "reason": "Creek mouth: after rain this size, samples here usually fail for a week or more."
+     }
+    },
+    {
+     "name": "Huntington Beach Pier",
+     "pin": [
+      33.655,
+      -118.003
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Huntington Cliffs",
+     "pin": [
+      33.6855,
+      -118.0195
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-06"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Huntington Pier",
+     "pin": [
+      33.655,
+      -118.003
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Magnolia Street",
+     "pin": [
+      33.6408,
+      -117.9658
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-12"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "Newport Pier",
+     "pin": [
+      33.6065,
+      -117.9275
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Newport, low 30s",
+     "pin": [
+      33.618,
+      -117.945
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Poche Beach",
+     "pin": [
+      33.4469,
+      -117.6539
+     ],
+     "outlook": {
+      "level": "high",
+      "window": {
+       "from": "2026-12-07",
+       "to": null
+      },
+      "reason": "Creek mouth: after rain this size, samples here usually fail for a week or more."
+     }
+    },
+    {
+     "name": "River Jetties",
+     "pin": [
+      33.6295,
+      -117.9565
+     ],
+     "outlook": {
+      "level": "high",
+      "window": {
+       "from": "2026-12-06",
+       "to": "2026-12-20"
+      },
+      "reason": "Creek mouth: after rain this size, samples here usually fail for a week or more."
+     }
+    },
+    {
+     "name": "Rockpile",
+     "pin": [
+      33.5438,
+      -117.7905
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Salt Creek",
+     "pin": [
+      33.4788,
+      -117.7237
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "San Clemente Pier",
+     "pin": [
+      33.418,
+      -117.622
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "San Clemente State Beach",
+     "pin": [
+      33.4039,
+      -117.6017
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Seal Beach Pier",
+     "pin": [
+      33.7396,
+      -118.1065
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-12"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "T-Street",
+     "pin": [
+      33.4162,
+      -117.6176
+     ],
+     "outlook": {
+      "level": "low",
+      "window": null,
+      "reason": "Nothing beyond the 72-hour rule."
+     }
+    },
+    {
+     "name": "Thalia Street",
+     "pin": [
+      33.5362,
+      -117.7779
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-06"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    },
+    {
+     "name": "The Wedge",
+     "pin": [
+      33.5932,
+      -117.8825
+     ],
+     "outlook": {
+      "level": "elevated",
+      "window": {
+       "from": "2026-12-05",
+       "to": "2026-12-06"
+      },
+      "reason": "After rain this size, this break fails more often than usual."
+     }
+    }
+   ]
+  }
+ },
+ "nws_srf": {
+  "status": "ok",
+  "product_id": "45154603-9f7b-41a6-98af-6496e13305f1",
+  "issued": "2026-12-05T08:15:00+00:00",
+  "section_text": "1215 AM PST Sat Dec 5 2026\n\n...OBSERVED TIDES ARE 1.2 TO 1.3 FEET ABOVE ASTRONOMICAL TIDE PREDICTIONS...\n\n...BEACH HAZARDS STATEMENT THROUGH 3 PM THIS AFTERNOON...\n\n.TODAY...\nRip Current Risk*.............Moderate.\nSurf Height...................2 to 4 feet with sets to 5 feet.\nThunderstorm Potential........None expected.\nWater Temperature.............68 to 71 degrees.\nAstronomical Tides............\n        Newport Beach.........High 5.8 feet (MLLW) 06:21 AM PST.\n                              Low -0.2 feet (MLLW) 01:32 PM PST.\n                              High 3.5 feet (MLLW) 07:48 PM PST.\nRemarks.......................Mixed west swell from 270 degrees and south swell from 190 degrees.\n\n.SUNDAY...\nRip Current Risk*.............Moderate.\nSurf Height...................2 to 4 feet.\nThunderstorm Potential........None expected.\nAstronomical Tides............\n        Newport Beach.........Low 2.0 feet (MLLW) 12:28 AM PST.\n                              High 6.0 feet (MLLW) 06:51 AM PST.\n                              Low -0.5 feet (MLLW) 02:09 PM PST.\n                              High 3.5 feet (MLLW) 08:34 PM PST.\nRemarks.......................South swell from 190 degrees.\n\n\n&&\n\nRip Current Risks:\n* Low Risk - Life threatening rip currents are unlikely but still could occur.\n* Moderate Risk - Life threatening rip currents are possible.\n* High Risk - Life threatening rip currents are likely.",
+  "parsed": {
+   "rip": "Moderate",
+   "surf": "2 to 4 feet",
+   "temp": "68 to 71 degrees",
+   "advisory": null
+  }
+ },
+ "openmeteo": {
+  "status": "error",
+  "error": "HTTPError: HTTP Error 429: Too Many Requests"
+ },
+ "ndbc": {
+  "status": "ok",
+  "stations": {
+   "46222": {
+    "latest": {
+     "t": "2026-12-05T13:26Z",
+     "wdir": null,
+     "wspd_ms": null,
+     "wvht_m": 1.4,
+     "dpd": 14.0,
+     "apd": 6.6,
+     "mwd": 271.0,
+     "wtmp_c": 22.2
+    },
+    "rows_tail": [
+     {
+      "t": "2026-12-05T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 14.0,
+      "apd": 6.6,
+      "mwd": 271.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 13.0,
+      "apd": 6.4,
+      "mwd": 273.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T12:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 13.0,
+      "apd": 6.5,
+      "mwd": 251.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T11:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 11.0,
+      "apd": 6.8,
+      "mwd": 268.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T11:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 10.0,
+      "apd": 6.5,
+      "mwd": 273.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T10:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 11.0,
+      "apd": 6.3,
+      "mwd": 270.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T10:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 6.4,
+      "mwd": 267.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T09:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 13.0,
+      "apd": 6.2,
+      "mwd": 274.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T09:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 7.0,
+      "apd": 6.0,
+      "mwd": 277.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T08:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 6.0,
+      "mwd": 274.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T08:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.9,
+      "mwd": 287.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T07:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 6.2,
+      "mwd": 280.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T07:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 6.0,
+      "apd": 6.2,
+      "mwd": 282.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T06:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 6.2,
+      "mwd": 285.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T06:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 6.3,
+      "mwd": 275.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T05:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 7.0,
+      "apd": 6.3,
+      "mwd": 278.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T05:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 7.0,
+      "apd": 6.4,
+      "mwd": 274.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T04:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 12.0,
+      "apd": 6.5,
+      "mwd": 295.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T04:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 7.0,
+      "apd": 6.5,
+      "mwd": 282.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T03:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 11.0,
+      "apd": 6.4,
+      "mwd": 288.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T03:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 10.0,
+      "apd": 6.5,
+      "mwd": 277.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T02:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 10.0,
+      "apd": 6.6,
+      "mwd": 273.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-05T02:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 11.0,
+      "apd": 6.4,
+      "mwd": 271.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T01:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 7.0,
+      "apd": 6.1,
+      "mwd": 275.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T01:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 10.0,
+      "apd": 6.4,
+      "mwd": 267.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T00:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 10.0,
+      "apd": 6.1,
+      "mwd": 275.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-05T00:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 10.0,
+      "apd": 6.2,
+      "mwd": 268.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T23:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 10.0,
+      "apd": 6.4,
+      "mwd": 270.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T23:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 10.0,
+      "apd": 6.0,
+      "mwd": 268.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T22:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 9.0,
+      "apd": 6.3,
+      "mwd": 270.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T22:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 10.0,
+      "apd": 6.3,
+      "mwd": 273.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T21:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 10.0,
+      "apd": 6.4,
+      "mwd": 268.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T21:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 11.0,
+      "apd": 6.5,
+      "mwd": 264.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T20:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 7.0,
+      "apd": 6.0,
+      "mwd": 273.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 7.0,
+      "apd": 6.1,
+      "mwd": 274.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-04T19:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 6.0,
+      "mwd": 277.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-04T19:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 11.0,
+      "apd": 5.9,
+      "mwd": 267.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-04T18:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 6.0,
+      "mwd": 268.0,
+      "wtmp_c": 22.2
+     },
+     {
+      "t": "2026-12-04T18:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 8.0,
+      "apd": 5.9,
+      "mwd": 266.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T17:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 266.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T17:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 6.0,
+      "mwd": 275.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T16:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 271.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T16:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 264.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T15:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 7.0,
+      "apd": 6.2,
+      "mwd": 285.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T15:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 6.1,
+      "mwd": 280.0,
+      "wtmp_c": 22.3
+     },
+     {
+      "t": "2026-12-04T14:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 8.0,
+      "apd": 6.3,
+      "mwd": 270.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-04T14:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 8.0,
+      "apd": 6.3,
+      "mwd": 274.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-04T13:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 7.0,
+      "apd": 6.4,
+      "mwd": 282.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-04T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 7.0,
+      "apd": 6.3,
+      "mwd": 277.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-04T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.4,
+      "dpd": 8.0,
+      "apd": 6.6,
+      "mwd": 277.0,
+      "wtmp_c": 22.4
+     }
+    ],
+    "spec_rows": [
+     [
+      "2026-12-05T13:56Z",
+      1.4,
+      0.8,
+      13.3,
+      1.2,
+      "W"
+     ],
+     [
+      "2026-12-05T13:26Z",
+      1.4,
+      0.8,
+      14.3,
+      1.1,
+      "W"
+     ],
+     [
+      "2026-12-05T12:56Z",
+      1.4,
+      0.7,
+      12.5,
+      1.2,
+      "W"
+     ],
+     [
+      "2026-12-05T12:26Z",
+      1.4,
+      0.7,
+      13.3,
+      1.2,
+      "WSW"
+     ],
+     [
+      "2026-12-05T11:56Z",
+      1.5,
+      0.8,
+      10.5,
+      1.3,
+      "W"
+     ],
+     [
+      "2026-12-05T11:26Z",
+      1.6,
+      0.8,
+      11.8,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T10:56Z",
+      1.6,
+      0.7,
+      10.5,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T10:26Z",
+      1.6,
+      0.8,
+      12.5,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T09:56Z",
+      1.6,
+      0.7,
+      12.5,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T09:26Z",
+      1.7,
+      0.7,
+      12.5,
+      1.5,
+      "WSW"
+     ],
+     [
+      "2026-12-05T08:56Z",
+      1.7,
+      0.7,
+      13.3,
+      1.5,
+      "WSW"
+     ],
+     [
+      "2026-12-05T08:26Z",
+      1.7,
+      0.7,
+      13.3,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T07:56Z",
+      1.7,
+      0.8,
+      11.8,
+      1.5,
+      "W"
+     ],
+     [
+      "2026-12-05T07:26Z",
+      1.8,
+      0.8,
+      12.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T06:56Z",
+      1.9,
+      0.8,
+      13.3,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T06:26Z",
+      1.9,
+      0.8,
+      12.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T05:56Z",
+      2.1,
+      0.8,
+      11.1,
+      1.9,
+      "W"
+     ],
+     [
+      "2026-12-05T05:26Z",
+      2.0,
+      1.0,
+      11.8,
+      1.8,
+      "WNW"
+     ],
+     [
+      "2026-12-05T04:56Z",
+      2.2,
+      1.1,
+      11.8,
+      1.9,
+      "WNW"
+     ],
+     [
+      "2026-12-05T04:26Z",
+      2.0,
+      0.9,
+      10.5,
+      1.8,
+      "WNW"
+     ],
+     [
+      "2026-12-05T03:56Z",
+      2.0,
+      1.0,
+      11.1,
+      1.8,
+      "WNW"
+     ],
+     [
+      "2026-12-05T03:26Z",
+      2.2,
+      0.9,
+      11.1,
+      2.0,
+      "WNW"
+     ],
+     [
+      "2026-12-05T02:56Z",
+      2.2,
+      0.9,
+      11.1,
+      2.0,
+      "W"
+     ],
+     [
+      "2026-12-05T02:26Z",
+      1.9,
+      0.9,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T01:56Z",
+      2.0,
+      0.8,
+      10.5,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-05T01:26Z",
+      2.0,
+      0.7,
+      10.5,
+      1.9,
+      "W"
+     ],
+     [
+      "2026-12-05T00:56Z",
+      1.8,
+      0.7,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T00:26Z",
+      1.9,
+      0.7,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T23:56Z",
+      1.9,
+      0.8,
+      12.5,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T23:26Z",
+      1.8,
+      0.7,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T22:56Z",
+      1.8,
+      0.8,
+      11.1,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T22:26Z",
+      1.8,
+      0.6,
+      11.8,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T21:56Z",
+      1.7,
+      0.7,
+      11.1,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T21:26Z",
+      1.8,
+      0.7,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T20:56Z",
+      1.6,
+      0.6,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T20:26Z",
+      1.6,
+      0.6,
+      11.1,
+      1.5,
+      "W"
+     ],
+     [
+      "2026-12-04T19:56Z",
+      1.7,
+      0.6,
+      11.1,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T19:26Z",
+      1.7,
+      0.6,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-04T18:56Z",
+      1.9,
+      0.6,
+      13.3,
+      1.8,
+      "WSW"
+     ],
+     [
+      "2026-12-04T18:26Z",
+      1.8,
+      0.6,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T17:56Z",
+      2.0,
+      0.6,
+      10.5,
+      1.9,
+      "W"
+     ],
+     [
+      "2026-12-04T17:26Z",
+      1.9,
+      0.6,
+      11.1,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T16:56Z",
+      2.0,
+      0.6,
+      11.1,
+      1.9,
+      "W"
+     ],
+     [
+      "2026-12-04T16:26Z",
+      1.9,
+      0.6,
+      11.1,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T15:56Z",
+      2.0,
+      0.6,
+      11.1,
+      2.0,
+      "W"
+     ],
+     [
+      "2026-12-04T15:26Z",
+      1.9,
+      0.6,
+      10.5,
+      1.9,
+      "W"
+     ],
+     [
+      "2026-12-04T14:56Z",
+      2.1,
+      0.6,
+      13.3,
+      2.0,
+      "WSW"
+     ],
+     [
+      "2026-12-04T14:26Z",
+      2.1,
+      0.5,
+      11.1,
+      2.1,
+      "W"
+     ],
+     [
+      "2026-12-04T13:56Z",
+      2.2,
+      0.6,
+      10.5,
+      2.2,
+      "W"
+     ],
+     [
+      "2026-12-04T13:26Z",
+      2.1,
+      0.6,
+      11.1,
+      2.0,
+      "W"
+     ]
+    ]
+   },
+   "46224": {
+    "latest": {
+     "t": "2026-12-05T13:26Z",
+     "wdir": null,
+     "wspd_ms": null,
+     "wvht_m": 1.5,
+     "dpd": 11.0,
+     "apd": 6.3,
+     "mwd": 267.0,
+     "wtmp_c": 22.4
+    },
+    "rows_tail": [
+     {
+      "t": "2026-12-05T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 11.0,
+      "apd": 6.3,
+      "mwd": 267.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.4,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 274.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T12:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 11.0,
+      "apd": 6.3,
+      "mwd": 268.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T11:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 7.0,
+      "apd": 6.3,
+      "mwd": 278.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T11:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 10.0,
+      "apd": 6.3,
+      "mwd": 268.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T10:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 277.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T10:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.5,
+      "dpd": 7.0,
+      "apd": 6.2,
+      "mwd": 278.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T09:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 273.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T09:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 11.0,
+      "apd": 6.2,
+      "mwd": 277.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T08:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 13.0,
+      "apd": 7.0,
+      "mwd": 260.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T08:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 10.0,
+      "apd": 6.9,
+      "mwd": 268.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T07:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 13.0,
+      "apd": 6.7,
+      "mwd": 264.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-05T07:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.4,
+      "mwd": 270.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T06:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 10.0,
+      "apd": 6.3,
+      "mwd": 267.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T06:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 10.0,
+      "apd": 6.4,
+      "mwd": 270.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T05:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 6.0,
+      "apd": 5.9,
+      "mwd": 278.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T05:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.7,
+      "mwd": 285.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T04:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.7,
+      "mwd": 285.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T04:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.6,
+      "mwd": 288.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-05T03:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 6.0,
+      "apd": 5.5,
+      "mwd": 278.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T03:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 7.0,
+      "apd": 5.6,
+      "mwd": 281.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-05T02:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 8.0,
+      "apd": 5.5,
+      "mwd": 274.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-05T02:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.5,
+      "mwd": 287.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-05T01:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 6.0,
+      "apd": 5.3,
+      "mwd": 288.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T01:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 6.0,
+      "apd": 5.0,
+      "mwd": 292.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T00:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 5.0,
+      "apd": 5.1,
+      "mwd": 289.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-05T00:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 6.0,
+      "apd": 5.0,
+      "mwd": 295.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T23:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.6,
+      "dpd": 6.0,
+      "apd": 5.1,
+      "mwd": 292.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T23:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 6.0,
+      "apd": 5.3,
+      "mwd": 299.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T22:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 6.0,
+      "apd": 5.2,
+      "mwd": 288.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T22:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 7.0,
+      "apd": 5.2,
+      "mwd": 280.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T21:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 7.0,
+      "apd": 5.4,
+      "mwd": 285.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T21:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 6.0,
+      "apd": 5.4,
+      "mwd": 287.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T20:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 5.5,
+      "mwd": 271.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T20:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 6.0,
+      "apd": 5.5,
+      "mwd": 282.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T19:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 6.0,
+      "apd": 5.5,
+      "mwd": 282.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T19:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 9.0,
+      "apd": 5.4,
+      "mwd": 266.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T18:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.7,
+      "dpd": 8.0,
+      "apd": 5.6,
+      "mwd": 275.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T18:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 280.0,
+      "wtmp_c": 22.6
+     },
+     {
+      "t": "2026-12-04T17:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.8,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 278.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T17:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 281.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T16:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 282.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T16:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 5.9,
+      "mwd": 278.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T15:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 275.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T15:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 281.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T14:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.0,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 277.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T14:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 8.0,
+      "apd": 6.2,
+      "mwd": 281.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T13:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 1.9,
+      "dpd": 8.0,
+      "apd": 6.0,
+      "mwd": 289.0,
+      "wtmp_c": 22.5
+     },
+     {
+      "t": "2026-12-04T13:26Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.1,
+      "dpd": 8.0,
+      "apd": 6.1,
+      "mwd": 292.0,
+      "wtmp_c": 22.4
+     },
+     {
+      "t": "2026-12-04T12:56Z",
+      "wdir": null,
+      "wspd_ms": null,
+      "wvht_m": 2.2,
+      "dpd": 8.0,
+      "apd": 6.2,
+      "mwd": 287.0,
+      "wtmp_c": 22.5
+     }
+    ],
+    "spec_rows": [
+     [
+      "2026-12-05T13:56Z",
+      1.4,
+      0.5,
+      11.8,
+      1.3,
+      "W"
+     ],
+     [
+      "2026-12-05T13:26Z",
+      1.5,
+      0.7,
+      10.5,
+      1.3,
+      "W"
+     ],
+     [
+      "2026-12-05T12:56Z",
+      1.4,
+      0.6,
+      10.5,
+      1.3,
+      "W"
+     ],
+     [
+      "2026-12-05T12:26Z",
+      1.5,
+      0.7,
+      11.1,
+      1.3,
+      "W"
+     ],
+     [
+      "2026-12-05T11:56Z",
+      1.5,
+      0.6,
+      10.5,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T11:26Z",
+      1.5,
+      0.7,
+      11.1,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T10:56Z",
+      1.5,
+      0.6,
+      13.3,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T10:26Z",
+      1.5,
+      0.6,
+      12.5,
+      1.4,
+      "W"
+     ],
+     [
+      "2026-12-05T09:56Z",
+      1.6,
+      0.6,
+      10.5,
+      1.5,
+      "W"
+     ],
+     [
+      "2026-12-05T09:26Z",
+      1.7,
+      0.7,
+      10.5,
+      1.5,
+      "W"
+     ],
+     [
+      "2026-12-05T08:56Z",
+      1.9,
+      0.9,
+      13.3,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T08:26Z",
+      1.9,
+      1.0,
+      12.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T07:56Z",
+      1.9,
+      1.0,
+      12.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T07:26Z",
+      1.9,
+      0.8,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T06:56Z",
+      1.8,
+      0.8,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T06:26Z",
+      1.8,
+      0.8,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T05:56Z",
+      1.8,
+      0.7,
+      12.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T05:26Z",
+      1.7,
+      0.6,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T04:56Z",
+      1.7,
+      0.5,
+      12.5,
+      1.6,
+      "WSW"
+     ],
+     [
+      "2026-12-05T04:26Z",
+      1.7,
+      0.5,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T03:56Z",
+      1.8,
+      0.5,
+      11.1,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-05T03:26Z",
+      1.6,
+      0.6,
+      11.8,
+      1.5,
+      "W"
+     ],
+     [
+      "2026-12-05T02:56Z",
+      1.7,
+      0.5,
+      11.1,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T02:26Z",
+      1.7,
+      0.6,
+      10.5,
+      1.6,
+      "W"
+     ],
+     [
+      "2026-12-05T01:56Z",
+      1.6,
+      0.5,
+      12.5,
+      1.5,
+      "WSW"
+     ],
+     [
+      "2026-12-05T01:26Z",
+      1.6,
+      0.4,
+      12.5,
+      1.6,
+      "WSW"
+     ],
+     [
+      "2026-12-05T00:56Z",
+      1.6,
+      0.5,
+      13.3,
+      1.5,
+      "SSW"
+     ],
+     [
+      "2026-12-05T00:26Z",
+      1.6,
+      0.4,
+      13.3,
+      1.5,
+      "WSW"
+     ],
+     [
+      "2026-12-04T23:56Z",
+      1.6,
+      0.4,
+      10.5,
+      1.5,
+      "WSW"
+     ],
+     [
+      "2026-12-04T23:26Z",
+      1.7,
+      0.4,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T22:56Z",
+      1.8,
+      0.4,
+      12.5,
+      1.7,
+      "SW"
+     ],
+     [
+      "2026-12-04T22:26Z",
+      1.8,
+      0.4,
+      13.3,
+      1.8,
+      "SSW"
+     ],
+     [
+      "2026-12-04T21:56Z",
+      1.9,
+      0.5,
+      11.1,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T21:26Z",
+      1.8,
+      0.5,
+      13.3,
+      1.8,
+      "SSW"
+     ],
+     [
+      "2026-12-04T20:56Z",
+      1.9,
+      0.5,
+      10.5,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T20:26Z",
+      1.9,
+      0.4,
+      13.3,
+      1.9,
+      "SSW"
+     ],
+     [
+      "2026-12-04T19:56Z",
+      1.9,
+      0.4,
+      11.1,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T19:26Z",
+      1.8,
+      0.4,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T18:56Z",
+      1.7,
+      0.5,
+      10.5,
+      1.7,
+      "W"
+     ],
+     [
+      "2026-12-04T18:26Z",
+      1.8,
+      0.5,
+      11.1,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T17:56Z",
+      1.8,
+      0.5,
+      12.5,
+      1.7,
+      "WSW"
+     ],
+     [
+      "2026-12-04T17:26Z",
+      1.9,
+      0.5,
+      11.8,
+      1.8,
+      "WSW"
+     ],
+     [
+      "2026-12-04T16:56Z",
+      1.9,
+      0.5,
+      13.3,
+      1.9,
+      "SW"
+     ],
+     [
+      "2026-12-04T16:26Z",
+      1.9,
+      0.5,
+      13.3,
+      1.8,
+      "SW"
+     ],
+     [
+      "2026-12-04T15:56Z",
+      1.9,
+      0.5,
+      12.5,
+      1.8,
+      "WSW"
+     ],
+     [
+      "2026-12-04T15:26Z",
+      2.0,
+      0.6,
+      13.3,
+      1.9,
+      "SW"
+     ],
+     [
+      "2026-12-04T14:56Z",
+      2.0,
+      0.5,
+      12.5,
+      1.9,
+      "WSW"
+     ],
+     [
+      "2026-12-04T14:26Z",
+      2.1,
+      0.5,
+      13.3,
+      2.0,
+      "SSW"
+     ],
+     [
+      "2026-12-04T13:56Z",
+      1.9,
+      0.5,
+      10.5,
+      1.8,
+      "W"
+     ],
+     [
+      "2026-12-04T13:26Z",
+      2.1,
+      0.5,
+      11.1,
+      2.0,
+      "WSW"
+     ]
+    ]
+   }
+  }
+ },
+ "ochca": {
+  "status": "ok",
+  "source": "https://ocbeachinfo.com/",
+  "sections": {
+   "closures": {
+    "none_in_effect": true,
+    "text": "Ocean and bay waters are closed when an immediate health hazard is identified. Click a closure when displayed to see the location. No ocean, harbor, or bay water closures are currently in effect."
+   },
+   "warnings": {
+    "none_in_effect": true,
+    "text": "Ocean and bay waters are posted with warning signs when bacterial levels in ocean or bay waters exceed health standards. Click a posting when displayed to see the location. No ocean, harbor, or bay water warnings are currently in effect."
+   },
+   "advisories": {
+    "none_in_effect": false,
+    "text": "Ocean or bay water advisories are issued to alert the public of real or possible elevated bacteria levels associated with urban and storm runoff at outlets, such as storm drains, creeks and rivers that can impact ocean and bay waters. Click an advisory when displayed to see the outlet location where ocean bacterial levels have exceeded health standards in the mixing zone between the runoff and the receiving ocean water. Laguna Beach \u2013 From 75 feet upcoast to 75 feet downcoast of the Aliso Creek at Aliso Beach (posted on 11/25/2026)"
+   }
+  }
+ },
+ "cdip_mop": {
+  "status": "ok",
+  "source": "CDIP MOP v1.1 alongshore, THREDDS NCSS",
+  "attribution": "Data courtesy of CDIP, Scripps Institution of Oceanography (https://cdip.ucsd.edu/)",
+  "label": "model-as-truth: modeled Hs at 10 m depth, not surf face height",
+  "forecast_issued": "2026-12-05T13:09:42Z",
+  "nowcast_day": "2026-12-03",
+  "points": {
+   "OC427": {
+    "spot": "Blackies / Newport Pier",
+    "lat": 33.6042,
+    "lon": -117.93244,
+    "shore_normal": 222.0,
+    "shore_type": 2,
+    "depth_m": 10.0,
+    "nowcast": [
+     [
+      "2026-12-03T08:00Z",
+      0.984,
+      7.1,
+      230.5,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T09:00Z",
+      0.923,
+      7.1,
+      231.0,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T10:00Z",
+      0.878,
+      7.1,
+      230.3,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T11:00Z",
+      0.83,
+      7.1,
+      229.3,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.795,
+      7.1,
+      228.3,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T13:00Z",
+      0.776,
+      7.1,
+      228.5,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T14:00Z",
+      0.775,
+      7.1,
+      228.9,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.779,
+      6.2,
+      239.9,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T16:00Z",
+      0.768,
+      6.2,
+      240.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T17:00Z",
+      0.764,
+      6.2,
+      240.1,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.777,
+      6.2,
+      240.2,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T19:00Z",
+      0.799,
+      6.2,
+      239.1,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T20:00Z",
+      0.799,
+      6.2,
+      239.0,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.778,
+      6.2,
+      239.5,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T22:00Z",
+      0.788,
+      6.2,
+      238.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T23:00Z",
+      0.837,
+      4.8,
+      248.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.864,
+      4.8,
+      248.2,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T01:00Z",
+      0.858,
+      4.8,
+      248.2,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T02:00Z",
+      0.815,
+      4.8,
+      248.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.807,
+      4.8,
+      250.0,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T04:00Z",
+      0.823,
+      4.8,
+      250.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T05:00Z",
+      0.885,
+      5.6,
+      245.6,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.934,
+      5.6,
+      245.8,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T07:00Z",
+      0.993,
+      5.6,
+      246.4,
+      null,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ]
+    ],
+    "forecast": [
+     [
+      "2026-12-02T00:00Z",
+      1.333,
+      7.7,
+      204.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T03:00Z",
+      1.159,
+      7.7,
+      203.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T06:00Z",
+      1.033,
+      7.7,
+      202.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T09:00Z",
+      0.894,
+      7.7,
+      202.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T12:00Z",
+      0.801,
+      7.7,
+      203.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T15:00Z",
+      0.726,
+      7.7,
+      205.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T18:00Z",
+      0.714,
+      6.7,
+      222.4,
+      null,
+      1
+     ],
+     [
+      "2026-12-02T21:00Z",
+      0.833,
+      6.7,
+      230.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T00:00Z",
+      0.842,
+      6.7,
+      232.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T03:00Z",
+      0.811,
+      6.7,
+      233.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T06:00Z",
+      0.78,
+      6.7,
+      234.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T09:00Z",
+      0.713,
+      6.7,
+      235.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.626,
+      6.7,
+      234.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.563,
+      6.7,
+      231.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.534,
+      6.7,
+      229.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.535,
+      4.2,
+      242.4,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.519,
+      4.2,
+      242.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.549,
+      4.3,
+      252.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.578,
+      4.8,
+      253.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T09:00Z",
+      0.955,
+      6.2,
+      238.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T12:00Z",
+      0.984,
+      6.7,
+      236.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T15:00Z",
+      0.769,
+      6.7,
+      236.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T18:00Z",
+      0.66,
+      6.7,
+      237.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-04T21:00Z",
+      0.627,
+      6.7,
+      237.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T00:00Z",
+      0.582,
+      6.2,
+      241.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T03:00Z",
+      0.626,
+      6.2,
+      240.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T06:00Z",
+      0.72,
+      6.2,
+      238.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T09:00Z",
+      0.649,
+      6.2,
+      238.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T12:00Z",
+      0.532,
+      6.2,
+      239.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T15:00Z",
+      0.457,
+      5.6,
+      248.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T18:00Z",
+      0.406,
+      5.6,
+      248.6,
+      null,
+      1
+     ],
+     [
+      "2026-12-05T21:00Z",
+      0.379,
+      6.7,
+      236.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T00:00Z",
+      0.363,
+      6.7,
+      237.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T03:00Z",
+      0.327,
+      6.7,
+      237.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T06:00Z",
+      0.286,
+      6.7,
+      237.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T09:00Z",
+      0.259,
+      6.7,
+      237.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T12:00Z",
+      0.256,
+      6.7,
+      237.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T15:00Z",
+      0.265,
+      5.6,
+      249.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T18:00Z",
+      0.256,
+      5.6,
+      249.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-06T21:00Z",
+      0.24,
+      6.7,
+      237.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T00:00Z",
+      0.227,
+      6.7,
+      237.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T03:00Z",
+      0.217,
+      6.7,
+      237.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T06:00Z",
+      0.205,
+      6.7,
+      238.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T09:00Z",
+      0.193,
+      6.7,
+      238.5,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T12:00Z",
+      0.179,
+      13.3,
+      208.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T15:00Z",
+      0.167,
+      13.3,
+      208.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T18:00Z",
+      0.158,
+      13.3,
+      208.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-07T21:00Z",
+      0.153,
+      13.3,
+      209.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T00:00Z",
+      0.148,
+      13.3,
+      209.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T03:00Z",
+      0.144,
+      12.5,
+      209.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T06:00Z",
+      0.149,
+      12.5,
+      208.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T09:00Z",
+      0.161,
+      6.7,
+      236.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T12:00Z",
+      0.18,
+      6.7,
+      236.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T15:00Z",
+      0.197,
+      6.7,
+      236.4,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T18:00Z",
+      0.202,
+      6.7,
+      236.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-08T21:00Z",
+      0.202,
+      6.7,
+      236.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T00:00Z",
+      0.198,
+      6.7,
+      236.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T03:00Z",
+      0.192,
+      6.7,
+      236.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T06:00Z",
+      0.19,
+      6.7,
+      236.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T09:00Z",
+      0.186,
+      6.7,
+      237.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T12:00Z",
+      0.182,
+      6.7,
+      237.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T15:00Z",
+      0.182,
+      6.7,
+      237.5,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T18:00Z",
+      0.175,
+      6.7,
+      237.9,
+      null,
+      1
+     ],
+     [
+      "2026-12-09T21:00Z",
+      0.165,
+      6.7,
+      238.0,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T00:00Z",
+      0.157,
+      6.7,
+      238.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T03:00Z",
+      0.148,
+      6.7,
+      238.6,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T06:00Z",
+      0.14,
+      14.3,
+      209.5,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T09:00Z",
+      0.132,
+      14.3,
+      209.5,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T12:00Z",
+      0.125,
+      13.3,
+      209.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T15:00Z",
+      0.118,
+      13.3,
+      209.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T18:00Z",
+      0.113,
+      13.3,
+      209.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-10T21:00Z",
+      0.108,
+      13.3,
+      209.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T00:00Z",
+      0.104,
+      13.3,
+      209.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T03:00Z",
+      0.099,
+      13.3,
+      209.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T06:00Z",
+      0.101,
+      13.3,
+      209.1,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T09:00Z",
+      0.213,
+      4.8,
+      258.3,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T12:00Z",
+      0.383,
+      6.2,
+      240.8,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T15:00Z",
+      0.452,
+      6.7,
+      237.2,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T18:00Z",
+      0.465,
+      6.7,
+      237.7,
+      null,
+      1
+     ],
+     [
+      "2026-12-11T21:00Z",
+      0.459,
+      6.7,
+      237.6,
+      null,
+      1
+     ]
+    ]
+   },
+   "OC447": {
+    "spot": "Newport, low 30s",
+    "lat": 33.61363,
+    "lon": -117.94897,
+    "shore_normal": 216.0,
+    "shore_type": 1,
+    "depth_m": 10.0,
+    "nowcast": [
+     [
+      "2026-12-03T08:00Z",
+      1.381,
+      8.2,
+      233.1,
+      227.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.292,
+      8.2,
+      233.1,
+      226.9,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T10:00Z",
+      1.233,
+      8.2,
+      232.2,
+      226.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T11:00Z",
+      1.179,
+      9.1,
+      227.9,
+      225.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T12:00Z",
+      1.142,
+      9.1,
+      228.3,
+      224.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T13:00Z",
+      1.12,
+      9.1,
+      228.7,
+      224.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T14:00Z",
+      1.111,
+      9.1,
+      228.9,
+      224.5,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T15:00Z",
+      1.103,
+      11.1,
+      222.2,
+      224.8,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T16:00Z",
+      1.084,
+      11.1,
+      222.6,
+      225.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T17:00Z",
+      1.088,
+      11.1,
+      223.5,
+      225.2,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T18:00Z",
+      1.11,
+      11.1,
+      223.6,
+      225.6,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T19:00Z",
+      1.118,
+      11.1,
+      224.1,
+      226.5,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T20:00Z",
+      1.088,
+      11.1,
+      224.0,
+      226.7,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T21:00Z",
+      1.029,
+      11.1,
+      223.9,
+      226.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T22:00Z",
+      1.017,
+      11.1,
+      223.2,
+      225.5,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T23:00Z",
+      1.048,
+      11.1,
+      222.7,
+      226.3,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T00:00Z",
+      1.069,
+      9.1,
+      233.5,
+      227.7,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T01:00Z",
+      1.069,
+      9.1,
+      234.0,
+      228.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T02:00Z",
+      1.041,
+      9.1,
+      233.8,
+      227.9,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T03:00Z",
+      1.039,
+      9.1,
+      233.3,
+      227.7,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T04:00Z",
+      1.054,
+      10.0,
+      228.5,
+      228.2,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T05:00Z",
+      1.1,
+      10.0,
+      228.8,
+      229.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T06:00Z",
+      1.127,
+      5.6,
+      252.8,
+      230.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T07:00Z",
+      1.169,
+      5.6,
+      254.0,
+      231.8,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ]
+    ],
+    "forecast": [
+     [
+      "2026-12-02T00:00Z",
+      2.233,
+      7.7,
+      189.0,
+      196.5,
+      1
+     ],
+     [
+      "2026-12-02T03:00Z",
+      1.958,
+      7.7,
+      190.0,
+      196.1,
+      1
+     ],
+     [
+      "2026-12-02T06:00Z",
+      1.655,
+      7.7,
+      193.0,
+      197.0,
+      1
+     ],
+     [
+      "2026-12-02T09:00Z",
+      1.475,
+      7.7,
+      194.4,
+      197.5,
+      1
+     ],
+     [
+      "2026-12-02T12:00Z",
+      1.331,
+      7.7,
+      197.0,
+      199.8,
+      1
+     ],
+     [
+      "2026-12-02T15:00Z",
+      1.212,
+      8.3,
+      207.0,
+      206.5,
+      1
+     ],
+     [
+      "2026-12-02T18:00Z",
+      1.113,
+      7.7,
+      215.1,
+      214.6,
+      1
+     ],
+     [
+      "2026-12-02T21:00Z",
+      1.165,
+      7.7,
+      225.3,
+      222.8,
+      1
+     ],
+     [
+      "2026-12-03T00:00Z",
+      1.159,
+      7.7,
+      230.5,
+      226.4,
+      1
+     ],
+     [
+      "2026-12-03T03:00Z",
+      1.111,
+      7.7,
+      233.6,
+      228.4,
+      1
+     ],
+     [
+      "2026-12-03T06:00Z",
+      1.036,
+      7.7,
+      234.4,
+      229.4,
+      1
+     ],
+     [
+      "2026-12-03T09:00Z",
+      0.928,
+      7.7,
+      233.5,
+      228.6,
+      1
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.825,
+      14.3,
+      187.3,
+      226.6,
+      1
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.754,
+      14.3,
+      186.5,
+      224.3,
+      1
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.717,
+      14.3,
+      186.2,
+      222.8,
+      1
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.722,
+      13.3,
+      191.7,
+      220.2,
+      1
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.713,
+      13.3,
+      191.2,
+      218.2,
+      1
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.734,
+      13.3,
+      190.6,
+      219.1,
+      1
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.758,
+      13.3,
+      189.9,
+      221.3,
+      1
+     ],
+     [
+      "2026-12-04T09:00Z",
+      1.142,
+      6.7,
+      247.6,
+      233.3,
+      1
+     ],
+     [
+      "2026-12-04T12:00Z",
+      1.192,
+      6.7,
+      251.0,
+      234.9,
+      1
+     ],
+     [
+      "2026-12-04T15:00Z",
+      1.024,
+      7.7,
+      246.4,
+      231.3,
+      1
+     ],
+     [
+      "2026-12-04T18:00Z",
+      0.894,
+      18.2,
+      187.0,
+      228.1,
+      1
+     ],
+     [
+      "2026-12-04T21:00Z",
+      0.844,
+      18.2,
+      187.0,
+      226.9,
+      1
+     ],
+     [
+      "2026-12-05T00:00Z",
+      0.779,
+      18.2,
+      186.6,
+      224.7,
+      1
+     ],
+     [
+      "2026-12-05T03:00Z",
+      0.83,
+      16.7,
+      187.1,
+      225.9,
+      1
+     ],
+     [
+      "2026-12-05T06:00Z",
+      0.929,
+      16.7,
+      187.2,
+      228.7,
+      1
+     ],
+     [
+      "2026-12-05T09:00Z",
+      0.857,
+      16.7,
+      187.2,
+      226.9,
+      1
+     ],
+     [
+      "2026-12-05T12:00Z",
+      0.748,
+      16.7,
+      186.9,
+      222.9,
+      1
+     ],
+     [
+      "2026-12-05T15:00Z",
+      0.688,
+      16.7,
+      186.6,
+      219.9,
+      1
+     ],
+     [
+      "2026-12-05T18:00Z",
+      0.65,
+      16.7,
+      186.2,
+      216.9,
+      1
+     ],
+     [
+      "2026-12-05T21:00Z",
+      0.644,
+      15.4,
+      185.4,
+      214.5,
+      1
+     ],
+     [
+      "2026-12-06T00:00Z",
+      0.639,
+      15.4,
+      185.0,
+      212.1,
+      1
+     ],
+     [
+      "2026-12-06T03:00Z",
+      0.609,
+      15.4,
+      184.8,
+      208.8,
+      1
+     ],
+     [
+      "2026-12-06T06:00Z",
+      0.582,
+      15.4,
+      184.3,
+      205.5,
+      1
+     ],
+     [
+      "2026-12-06T09:00Z",
+      0.564,
+      15.4,
+      184.0,
+      203.3,
+      1
+     ],
+     [
+      "2026-12-06T12:00Z",
+      0.565,
+      15.4,
+      183.9,
+      202.4,
+      1
+     ],
+     [
+      "2026-12-06T15:00Z",
+      0.573,
+      15.4,
+      183.9,
+      202.2,
+      1
+     ],
+     [
+      "2026-12-06T18:00Z",
+      0.568,
+      14.3,
+      181.7,
+      201.5,
+      1
+     ],
+     [
+      "2026-12-06T21:00Z",
+      0.551,
+      14.3,
+      181.8,
+      201.0,
+      1
+     ],
+     [
+      "2026-12-07T00:00Z",
+      0.534,
+      14.3,
+      181.9,
+      200.7,
+      1
+     ],
+     [
+      "2026-12-07T03:00Z",
+      0.522,
+      14.3,
+      182.1,
+      200.1,
+      1
+     ],
+     [
+      "2026-12-07T06:00Z",
+      0.511,
+      14.3,
+      182.3,
+      199.2,
+      1
+     ],
+     [
+      "2026-12-07T09:00Z",
+      0.5,
+      14.3,
+      182.6,
+      198.2,
+      1
+     ],
+     [
+      "2026-12-07T12:00Z",
+      0.483,
+      14.3,
+      182.8,
+      197.5,
+      1
+     ],
+     [
+      "2026-12-07T15:00Z",
+      0.467,
+      13.3,
+      180.9,
+      197.1,
+      1
+     ],
+     [
+      "2026-12-07T18:00Z",
+      0.457,
+      13.3,
+      181.3,
+      197.0,
+      1
+     ],
+     [
+      "2026-12-07T21:00Z",
+      0.452,
+      13.3,
+      181.8,
+      197.5,
+      1
+     ],
+     [
+      "2026-12-08T00:00Z",
+      0.452,
+      13.3,
+      182.2,
+      198.5,
+      1
+     ],
+     [
+      "2026-12-08T03:00Z",
+      0.454,
+      13.3,
+      182.3,
+      200.8,
+      1
+     ],
+     [
+      "2026-12-08T06:00Z",
+      0.454,
+      13.3,
+      182.5,
+      203.4,
+      1
+     ],
+     [
+      "2026-12-08T09:00Z",
+      0.452,
+      13.3,
+      182.7,
+      205.6,
+      1
+     ],
+     [
+      "2026-12-08T12:00Z",
+      0.453,
+      12.5,
+      182.0,
+      207.5,
+      1
+     ],
+     [
+      "2026-12-08T15:00Z",
+      0.454,
+      12.5,
+      182.1,
+      209.0,
+      1
+     ],
+     [
+      "2026-12-08T18:00Z",
+      0.451,
+      12.5,
+      182.2,
+      209.4,
+      1
+     ],
+     [
+      "2026-12-08T21:00Z",
+      0.443,
+      12.5,
+      182.6,
+      209.1,
+      1
+     ],
+     [
+      "2026-12-09T00:00Z",
+      0.432,
+      12.5,
+      183.1,
+      208.2,
+      1
+     ],
+     [
+      "2026-12-09T03:00Z",
+      0.423,
+      12.5,
+      183.5,
+      207.0,
+      1
+     ],
+     [
+      "2026-12-09T06:00Z",
+      0.422,
+      12.5,
+      183.7,
+      206.1,
+      1
+     ],
+     [
+      "2026-12-09T09:00Z",
+      0.427,
+      12.5,
+      183.8,
+      205.2,
+      1
+     ],
+     [
+      "2026-12-09T12:00Z",
+      0.435,
+      15.4,
+      188.2,
+      204.5,
+      1
+     ],
+     [
+      "2026-12-09T15:00Z",
+      0.446,
+      15.4,
+      187.7,
+      204.2,
+      1
+     ],
+     [
+      "2026-12-09T18:00Z",
+      0.455,
+      15.4,
+      186.8,
+      203.7,
+      1
+     ],
+     [
+      "2026-12-09T21:00Z",
+      0.458,
+      15.4,
+      185.9,
+      203.3,
+      1
+     ],
+     [
+      "2026-12-10T00:00Z",
+      0.457,
+      14.3,
+      185.8,
+      203.1,
+      1
+     ],
+     [
+      "2026-12-10T03:00Z",
+      0.456,
+      14.3,
+      185.4,
+      202.8,
+      1
+     ],
+     [
+      "2026-12-10T06:00Z",
+      0.452,
+      14.3,
+      185.3,
+      202.4,
+      1
+     ],
+     [
+      "2026-12-10T09:00Z",
+      0.447,
+      14.3,
+      185.4,
+      202.0,
+      1
+     ],
+     [
+      "2026-12-10T12:00Z",
+      0.441,
+      14.3,
+      185.6,
+      201.8,
+      1
+     ],
+     [
+      "2026-12-10T15:00Z",
+      0.437,
+      14.3,
+      185.8,
+      201.5,
+      1
+     ],
+     [
+      "2026-12-10T18:00Z",
+      0.431,
+      13.3,
+      189.8,
+      201.1,
+      1
+     ],
+     [
+      "2026-12-10T21:00Z",
+      0.427,
+      13.3,
+      189.3,
+      200.7,
+      1
+     ],
+     [
+      "2026-12-11T00:00Z",
+      0.425,
+      13.3,
+      189.0,
+      200.2,
+      1
+     ],
+     [
+      "2026-12-11T03:00Z",
+      0.422,
+      13.3,
+      188.9,
+      199.8,
+      1
+     ],
+     [
+      "2026-12-11T06:00Z",
+      0.418,
+      13.3,
+      188.8,
+      199.7,
+      1
+     ],
+     [
+      "2026-12-11T09:00Z",
+      0.462,
+      13.3,
+      188.6,
+      205.8,
+      1
+     ],
+     [
+      "2026-12-11T12:00Z",
+      0.59,
+      12.5,
+      192.2,
+      217.6,
+      1
+     ],
+     [
+      "2026-12-11T15:00Z",
+      0.67,
+      12.5,
+      191.2,
+      222.5,
+      1
+     ],
+     [
+      "2026-12-11T18:00Z",
+      0.678,
+      12.5,
+      190.2,
+      223.4,
+      1
+     ],
+     [
+      "2026-12-11T21:00Z",
+      0.67,
+      12.5,
+      189.5,
+      223.7,
+      1
+     ]
+    ]
+   },
+   "OC515": {
+    "spot": "Huntington Pier",
+    "lat": 33.64867,
+    "lon": -118.01002,
+    "shore_normal": 220.5,
+    "shore_type": 1,
+    "depth_m": 10.0,
+    "nowcast": [
+     [
+      "2026-12-03T08:00Z",
+      1.603,
+      11.1,
+      229.9,
+      231.3,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.534,
+      12.3,
+      229.2,
+      231.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T10:00Z",
+      1.466,
+      12.3,
+      229.5,
+      230.6,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T11:00Z",
+      1.39,
+      12.3,
+      229.4,
+      229.9,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T12:00Z",
+      1.33,
+      12.3,
+      228.4,
+      229.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T13:00Z",
+      1.28,
+      11.1,
+      229.5,
+      229.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T14:00Z",
+      1.248,
+      11.1,
+      229.4,
+      229.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T15:00Z",
+      1.233,
+      11.1,
+      229.8,
+      229.1,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T16:00Z",
+      1.235,
+      11.1,
+      229.8,
+      229.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T17:00Z",
+      1.261,
+      11.1,
+      230.1,
+      229.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T18:00Z",
+      1.287,
+      11.1,
+      229.8,
+      229.7,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T19:00Z",
+      1.296,
+      11.1,
+      229.9,
+      230.2,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T20:00Z",
+      1.256,
+      11.1,
+      229.9,
+      230.2,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T21:00Z",
+      1.188,
+      11.1,
+      230.1,
+      229.9,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T22:00Z",
+      1.169,
+      11.1,
+      230.0,
+      229.9,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-03T23:00Z",
+      1.188,
+      11.1,
+      230.0,
+      230.6,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T00:00Z",
+      1.203,
+      11.1,
+      230.5,
+      231.5,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T01:00Z",
+      1.194,
+      11.1,
+      230.6,
+      231.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T02:00Z",
+      1.171,
+      11.1,
+      230.4,
+      231.6,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T03:00Z",
+      1.173,
+      11.1,
+      230.3,
+      231.5,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T04:00Z",
+      1.173,
+      11.1,
+      230.0,
+      232.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T05:00Z",
+      1.167,
+      11.1,
+      229.1,
+      232.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T06:00Z",
+      1.17,
+      11.1,
+      228.3,
+      233.4,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ],
+     [
+      "2026-12-04T07:00Z",
+      1.2,
+      11.1,
+      227.8,
+      235.0,
+      1,
+      0,
+      "191p1-067p1-071p1:271p1-092p1-028p1"
+     ]
+    ],
+    "forecast": [
+     [
+      "2026-12-02T00:00Z",
+      1.881,
+      7.7,
+      196.5,
+      204.4,
+      1
+     ],
+     [
+      "2026-12-02T03:00Z",
+      1.734,
+      7.7,
+      194.0,
+      201.9,
+      1
+     ],
+     [
+      "2026-12-02T06:00Z",
+      1.519,
+      7.7,
+      194.9,
+      201.8,
+      1
+     ],
+     [
+      "2026-12-02T09:00Z",
+      1.37,
+      7.7,
+      195.1,
+      201.4,
+      1
+     ],
+     [
+      "2026-12-02T12:00Z",
+      1.276,
+      7.7,
+      197.3,
+      205.1,
+      1
+     ],
+     [
+      "2026-12-02T15:00Z",
+      1.288,
+      11.8,
+      229.7,
+      215.2,
+      1
+     ],
+     [
+      "2026-12-02T18:00Z",
+      1.249,
+      11.8,
+      230.5,
+      222.2,
+      1
+     ],
+     [
+      "2026-12-02T21:00Z",
+      1.343,
+      11.8,
+      231.1,
+      228.0,
+      1
+     ],
+     [
+      "2026-12-03T00:00Z",
+      1.413,
+      12.5,
+      231.5,
+      230.3,
+      1
+     ],
+     [
+      "2026-12-03T03:00Z",
+      1.403,
+      12.5,
+      231.5,
+      231.4,
+      1
+     ],
+     [
+      "2026-12-03T06:00Z",
+      1.293,
+      12.5,
+      231.5,
+      231.9,
+      1
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.112,
+      12.5,
+      231.3,
+      231.7,
+      1
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.936,
+      11.8,
+      231.2,
+      230.6,
+      1
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.81,
+      11.8,
+      230.9,
+      229.3,
+      1
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.73,
+      11.8,
+      230.3,
+      228.4,
+      1
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.701,
+      11.8,
+      228.6,
+      226.7,
+      1
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.677,
+      13.3,
+      206.4,
+      225.0,
+      1
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.696,
+      13.3,
+      205.2,
+      225.3,
+      1
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.738,
+      13.3,
+      204.5,
+      227.7,
+      1
+     ],
+     [
+      "2026-12-04T09:00Z",
+      1.167,
+      6.7,
+      247.8,
+      238.3,
+      1
+     ],
+     [
+      "2026-12-04T12:00Z",
+      1.197,
+      6.7,
+      250.8,
+      239.0,
+      1
+     ],
+     [
+      "2026-12-04T15:00Z",
+      1.034,
+      18.2,
+      203.5,
+      235.4,
+      1
+     ],
+     [
+      "2026-12-04T18:00Z",
+      0.891,
+      18.2,
+      203.3,
+      231.8,
+      1
+     ],
+     [
+      "2026-12-04T21:00Z",
+      0.843,
+      18.2,
+      202.9,
+      230.4,
+      1
+     ],
+     [
+      "2026-12-05T00:00Z",
+      0.794,
+      18.2,
+      202.4,
+      228.9,
+      1
+     ],
+     [
+      "2026-12-05T03:00Z",
+      0.884,
+      16.7,
+      203.3,
+      230.3,
+      1
+     ],
+     [
+      "2026-12-05T06:00Z",
+      0.999,
+      16.7,
+      202.9,
+      232.0,
+      1
+     ],
+     [
+      "2026-12-05T09:00Z",
+      0.921,
+      16.7,
+      202.7,
+      230.0,
+      1
+     ],
+     [
+      "2026-12-05T12:00Z",
+      0.816,
+      16.7,
+      202.3,
+      226.8,
+      1
+     ],
+     [
+      "2026-12-05T15:00Z",
+      0.761,
+      16.7,
+      202.0,
+      224.6,
+      1
+     ],
+     [
+      "2026-12-05T18:00Z",
+      0.733,
+      16.7,
+      201.3,
+      222.3,
+      1
+     ],
+     [
+      "2026-12-05T21:00Z",
+      0.732,
+      15.4,
+      202.0,
+      220.1,
+      1
+     ],
+     [
+      "2026-12-06T00:00Z",
+      0.726,
+      15.4,
+      201.4,
+      217.7,
+      1
+     ],
+     [
+      "2026-12-06T03:00Z",
+      0.691,
+      15.4,
+      201.2,
+      214.7,
+      1
+     ],
+     [
+      "2026-12-06T06:00Z",
+      0.658,
+      15.4,
+      200.3,
+      211.8,
+      1
+     ],
+     [
+      "2026-12-06T09:00Z",
+      0.644,
+      15.4,
+      199.6,
+      209.7,
+      1
+     ],
+     [
+      "2026-12-06T12:00Z",
+      0.651,
+      15.4,
+      199.2,
+      208.8,
+      1
+     ],
+     [
+      "2026-12-06T15:00Z",
+      0.662,
+      14.3,
+      199.6,
+      208.4,
+      1
+     ],
+     [
+      "2026-12-06T18:00Z",
+      0.656,
+      14.3,
+      199.4,
+      207.6,
+      1
+     ],
+     [
+      "2026-12-06T21:00Z",
+      0.637,
+      14.3,
+      199.5,
+      207.2,
+      1
+     ],
+     [
+      "2026-12-07T00:00Z",
+      0.616,
+      14.3,
+      199.5,
+      207.0,
+      1
+     ],
+     [
+      "2026-12-07T03:00Z",
+      0.602,
+      14.3,
+      199.2,
+      206.6,
+      1
+     ],
+     [
+      "2026-12-07T06:00Z",
+      0.587,
+      14.3,
+      198.9,
+      206.0,
+      1
+     ],
+     [
+      "2026-12-07T09:00Z",
+      0.571,
+      14.3,
+      198.5,
+      205.4,
+      1
+     ],
+     [
+      "2026-12-07T12:00Z",
+      0.549,
+      14.3,
+      198.3,
+      205.0,
+      1
+     ],
+     [
+      "2026-12-07T15:00Z",
+      0.528,
+      13.3,
+      199.1,
+      204.9,
+      1
+     ],
+     [
+      "2026-12-07T18:00Z",
+      0.518,
+      13.3,
+      199.4,
+      205.6,
+      1
+     ],
+     [
+      "2026-12-07T21:00Z",
+      0.518,
+      13.3,
+      199.6,
+      207.0,
+      1
+     ],
+     [
+      "2026-12-08T00:00Z",
+      0.523,
+      13.3,
+      199.5,
+      208.7,
+      1
+     ],
+     [
+      "2026-12-08T03:00Z",
+      0.523,
+      13.3,
+      199.5,
+      210.5,
+      1
+     ],
+     [
+      "2026-12-08T06:00Z",
+      0.515,
+      13.3,
+      199.8,
+      212.2,
+      1
+     ],
+     [
+      "2026-12-08T09:00Z",
+      0.504,
+      13.3,
+      200.5,
+      213.6,
+      1
+     ],
+     [
+      "2026-12-08T12:00Z",
+      0.501,
+      13.3,
+      201.8,
+      215.2,
+      1
+     ],
+     [
+      "2026-12-08T15:00Z",
+      0.499,
+      12.5,
+      201.9,
+      216.5,
+      1
+     ],
+     [
+      "2026-12-08T18:00Z",
+      0.493,
+      12.5,
+      202.2,
+      217.0,
+      1
+     ],
+     [
+      "2026-12-08T21:00Z",
+      0.48,
+      12.5,
+      202.7,
+      217.0,
+      1
+     ],
+     [
+      "2026-12-09T00:00Z",
+      0.463,
+      12.5,
+      203.2,
+      216.7,
+      1
+     ],
+     [
+      "2026-12-09T03:00Z",
+      0.448,
+      12.5,
+      203.5,
+      216.2,
+      1
+     ],
+     [
+      "2026-12-09T06:00Z",
+      0.44,
+      12.5,
+      203.6,
+      215.8,
+      1
+     ],
+     [
+      "2026-12-09T09:00Z",
+      0.439,
+      12.5,
+      203.7,
+      215.4,
+      1
+     ],
+     [
+      "2026-12-09T12:00Z",
+      0.441,
+      12.5,
+      203.9,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-09T15:00Z",
+      0.446,
+      12.5,
+      204.0,
+      215.2,
+      1
+     ],
+     [
+      "2026-12-09T18:00Z",
+      0.452,
+      20.0,
+      221.8,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-09T21:00Z",
+      0.459,
+      15.4,
+      204.6,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-10T00:00Z",
+      0.461,
+      15.4,
+      204.8,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-10T03:00Z",
+      0.459,
+      14.3,
+      205.2,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-10T06:00Z",
+      0.451,
+      14.3,
+      205.2,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-10T09:00Z",
+      0.441,
+      14.3,
+      205.5,
+      215.2,
+      1
+     ],
+     [
+      "2026-12-10T12:00Z",
+      0.431,
+      14.3,
+      205.9,
+      215.2,
+      1
+     ],
+     [
+      "2026-12-10T15:00Z",
+      0.422,
+      14.3,
+      206.4,
+      215.1,
+      1
+     ],
+     [
+      "2026-12-10T18:00Z",
+      0.416,
+      13.3,
+      207.1,
+      214.7,
+      1
+     ],
+     [
+      "2026-12-10T21:00Z",
+      0.413,
+      13.3,
+      206.5,
+      213.9,
+      1
+     ],
+     [
+      "2026-12-11T00:00Z",
+      0.414,
+      13.3,
+      206.1,
+      213.0,
+      1
+     ],
+     [
+      "2026-12-11T03:00Z",
+      0.414,
+      13.3,
+      205.9,
+      212.1,
+      1
+     ],
+     [
+      "2026-12-11T06:00Z",
+      0.412,
+      13.3,
+      205.9,
+      211.5,
+      1
+     ],
+     [
+      "2026-12-11T09:00Z",
+      0.468,
+      15.4,
+      206.9,
+      216.7,
+      1
+     ],
+     [
+      "2026-12-11T12:00Z",
+      0.602,
+      15.4,
+      205.2,
+      225.4,
+      1
+     ],
+     [
+      "2026-12-11T15:00Z",
+      0.683,
+      15.4,
+      204.0,
+      228.3,
+      1
+     ],
+     [
+      "2026-12-11T18:00Z",
+      0.695,
+      15.4,
+      204.1,
+      228.5,
+      1
+     ],
+     [
+      "2026-12-11T21:00Z",
+      0.695,
+      14.3,
+      203.8,
+      228.7,
+      1
+     ]
+    ]
+   },
+   "OC337": {
+    "spot": "Crystal Cove",
+    "lat": 33.57205,
+    "lon": -117.84492,
+    "shore_normal": 215.6,
+    "shore_type": 1,
+    "depth_m": 10.0,
+    "nowcast": [
+     [
+      "2026-12-03T08:00Z",
+      1.251,
+      11.1,
+      232.7,
+      229.5,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.168,
+      11.1,
+      232.9,
+      229.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T10:00Z",
+      1.128,
+      11.1,
+      232.8,
+      228.9,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T11:00Z",
+      1.084,
+      11.1,
+      232.9,
+      228.2,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T12:00Z",
+      1.054,
+      11.1,
+      232.7,
+      227.8,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T13:00Z",
+      1.032,
+      11.1,
+      232.4,
+      227.6,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T14:00Z",
+      1.02,
+      11.1,
+      232.1,
+      227.9,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T15:00Z",
+      1.026,
+      11.1,
+      232.4,
+      228.5,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T16:00Z",
+      1.005,
+      11.1,
+      232.7,
+      228.8,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T17:00Z",
+      1.009,
+      11.1,
+      233.2,
+      229.1,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T18:00Z",
+      1.014,
+      11.1,
+      233.2,
+      229.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T19:00Z",
+      1.031,
+      11.1,
+      233.3,
+      230.0,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T20:00Z",
+      1.024,
+      11.1,
+      233.3,
+      230.4,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.984,
+      11.1,
+      233.5,
+      230.2,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T22:00Z",
+      0.952,
+      11.1,
+      233.4,
+      229.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T23:00Z",
+      0.962,
+      11.1,
+      233.0,
+      229.5,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.983,
+      11.1,
+      232.0,
+      230.5,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T01:00Z",
+      0.996,
+      11.1,
+      231.1,
+      231.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T02:00Z",
+      0.976,
+      11.1,
+      230.6,
+      231.5,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.956,
+      11.1,
+      230.5,
+      231.2,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T04:00Z",
+      0.951,
+      11.1,
+      230.0,
+      231.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T05:00Z",
+      0.975,
+      11.1,
+      229.2,
+      231.6,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T06:00Z",
+      1.014,
+      5.6,
+      248.4,
+      232.9,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T07:00Z",
+      1.053,
+      5.6,
+      249.6,
+      234.3,
+      1,
+      0,
+      "191p1-067p1-071p1:045p1-271p1-092p1"
+     ]
+    ],
+    "forecast": [
+     [
+      "2026-12-02T00:00Z",
+      1.864,
+      7.7,
+      202.8,
+      204.3,
+      1
+     ],
+     [
+      "2026-12-02T03:00Z",
+      1.619,
+      7.7,
+      202.6,
+      204.3,
+      1
+     ],
+     [
+      "2026-12-02T06:00Z",
+      1.404,
+      7.7,
+      202.9,
+      204.1,
+      1
+     ],
+     [
+      "2026-12-02T09:00Z",
+      1.287,
+      7.7,
+      203.2,
+      204.8,
+      1
+     ],
+     [
+      "2026-12-02T12:00Z",
+      1.169,
+      7.7,
+      204.6,
+      206.7,
+      1
+     ],
+     [
+      "2026-12-02T15:00Z",
+      1.084,
+      8.3,
+      212.8,
+      212.0,
+      1
+     ],
+     [
+      "2026-12-02T18:00Z",
+      0.986,
+      9.1,
+      220.8,
+      217.1,
+      1
+     ],
+     [
+      "2026-12-02T21:00Z",
+      1.008,
+      7.7,
+      224.1,
+      223.4,
+      1
+     ],
+     [
+      "2026-12-03T00:00Z",
+      1.015,
+      7.7,
+      228.1,
+      226.5,
+      1
+     ],
+     [
+      "2026-12-03T03:00Z",
+      0.972,
+      7.7,
+      230.4,
+      228.0,
+      1
+     ],
+     [
+      "2026-12-03T06:00Z",
+      0.905,
+      7.7,
+      231.0,
+      228.7,
+      1
+     ],
+     [
+      "2026-12-03T09:00Z",
+      0.821,
+      7.7,
+      230.1,
+      228.3,
+      1
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.734,
+      14.3,
+      210.9,
+      226.9,
+      1
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.675,
+      14.3,
+      210.1,
+      225.4,
+      1
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.64,
+      14.3,
+      209.8,
+      224.6,
+      1
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.65,
+      13.3,
+      210.1,
+      223.5,
+      1
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.642,
+      13.3,
+      209.5,
+      222.7,
+      1
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.645,
+      13.3,
+      209.1,
+      223.7,
+      1
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.66,
+      13.3,
+      208.8,
+      226.0,
+      1
+     ],
+     [
+      "2026-12-04T09:00Z",
+      0.972,
+      6.2,
+      245.5,
+      235.5,
+      1
+     ],
+     [
+      "2026-12-04T12:00Z",
+      1.038,
+      6.7,
+      248.0,
+      237.5,
+      1
+     ],
+     [
+      "2026-12-04T15:00Z",
+      0.863,
+      7.7,
+      243.9,
+      234.4,
+      1
+     ],
+     [
+      "2026-12-04T18:00Z",
+      0.754,
+      18.2,
+      208.4,
+      232.0,
+      1
+     ],
+     [
+      "2026-12-04T21:00Z",
+      0.717,
+      18.2,
+      208.1,
+      231.4,
+      1
+     ],
+     [
+      "2026-12-05T00:00Z",
+      0.665,
+      18.2,
+      207.9,
+      230.1,
+      1
+     ],
+     [
+      "2026-12-05T03:00Z",
+      0.699,
+      16.7,
+      208.3,
+      230.7,
+      1
+     ],
+     [
+      "2026-12-05T06:00Z",
+      0.788,
+      16.7,
+      207.9,
+      232.6,
+      1
+     ],
+     [
+      "2026-12-05T09:00Z",
+      0.738,
+      16.7,
+      207.8,
+      231.4,
+      1
+     ],
+     [
+      "2026-12-05T12:00Z",
+      0.634,
+      16.7,
+      207.6,
+      228.1,
+      1
+     ],
+     [
+      "2026-12-05T15:00Z",
+      0.572,
+      16.7,
+      207.5,
+      225.3,
+      1
+     ],
+     [
+      "2026-12-05T18:00Z",
+      0.54,
+      16.7,
+      207.3,
+      222.8,
+      1
+     ],
+     [
+      "2026-12-05T21:00Z",
+      0.534,
+      15.4,
+      207.2,
+      220.9,
+      1
+     ],
+     [
+      "2026-12-06T00:00Z",
+      0.533,
+      15.4,
+      206.9,
+      219.4,
+      1
+     ],
+     [
+      "2026-12-06T03:00Z",
+      0.511,
+      15.4,
+      206.8,
+      217.4,
+      1
+     ],
+     [
+      "2026-12-06T06:00Z",
+      0.485,
+      15.4,
+      206.4,
+      215.3,
+      1
+     ],
+     [
+      "2026-12-06T09:00Z",
+      0.468,
+      15.4,
+      206.2,
+      213.7,
+      1
+     ],
+     [
+      "2026-12-06T12:00Z",
+      0.469,
+      15.4,
+      206.0,
+      212.9,
+      1
+     ],
+     [
+      "2026-12-06T15:00Z",
+      0.479,
+      14.3,
+      205.6,
+      212.9,
+      1
+     ],
+     [
+      "2026-12-06T18:00Z",
+      0.478,
+      14.3,
+      205.6,
+      212.5,
+      1
+     ],
+     [
+      "2026-12-06T21:00Z",
+      0.464,
+      14.3,
+      205.6,
+      212.1,
+      1
+     ],
+     [
+      "2026-12-07T00:00Z",
+      0.45,
+      14.3,
+      205.6,
+      211.7,
+      1
+     ],
+     [
+      "2026-12-07T03:00Z",
+      0.439,
+      14.3,
+      205.5,
+      211.2,
+      1
+     ],
+     [
+      "2026-12-07T06:00Z",
+      0.429,
+      14.3,
+      205.5,
+      210.6,
+      1
+     ],
+     [
+      "2026-12-07T09:00Z",
+      0.416,
+      13.3,
+      205.0,
+      210.0,
+      1
+     ],
+     [
+      "2026-12-07T12:00Z",
+      0.401,
+      13.3,
+      205.0,
+      209.7,
+      1
+     ],
+     [
+      "2026-12-07T15:00Z",
+      0.387,
+      13.3,
+      204.9,
+      209.4,
+      1
+     ],
+     [
+      "2026-12-07T18:00Z",
+      0.38,
+      13.3,
+      204.9,
+      209.4,
+      1
+     ],
+     [
+      "2026-12-07T21:00Z",
+      0.377,
+      13.3,
+      204.9,
+      209.6,
+      1
+     ],
+     [
+      "2026-12-08T00:00Z",
+      0.376,
+      13.3,
+      204.8,
+      210.1,
+      1
+     ],
+     [
+      "2026-12-08T03:00Z",
+      0.371,
+      13.3,
+      204.9,
+      210.8,
+      1
+     ],
+     [
+      "2026-12-08T06:00Z",
+      0.364,
+      13.3,
+      205.0,
+      211.8,
+      1
+     ],
+     [
+      "2026-12-08T09:00Z",
+      0.362,
+      13.3,
+      205.3,
+      213.0,
+      1
+     ],
+     [
+      "2026-12-08T12:00Z",
+      0.364,
+      12.5,
+      204.6,
+      214.2,
+      1
+     ],
+     [
+      "2026-12-08T15:00Z",
+      0.369,
+      12.5,
+      204.6,
+      215.3,
+      1
+     ],
+     [
+      "2026-12-08T18:00Z",
+      0.37,
+      12.5,
+      204.7,
+      215.7,
+      1
+     ],
+     [
+      "2026-12-08T21:00Z",
+      0.369,
+      12.5,
+      205.0,
+      215.7,
+      1
+     ],
+     [
+      "2026-12-09T00:00Z",
+      0.365,
+      12.5,
+      205.2,
+      215.4,
+      1
+     ],
+     [
+      "2026-12-09T03:00Z",
+      0.362,
+      15.4,
+      211.8,
+      215.0,
+      1
+     ],
+     [
+      "2026-12-09T06:00Z",
+      0.363,
+      15.4,
+      211.5,
+      214.6,
+      1
+     ],
+     [
+      "2026-12-09T09:00Z",
+      0.365,
+      15.4,
+      211.2,
+      214.3,
+      1
+     ],
+     [
+      "2026-12-09T12:00Z",
+      0.367,
+      15.4,
+      210.8,
+      214.0,
+      1
+     ],
+     [
+      "2026-12-09T15:00Z",
+      0.37,
+      15.4,
+      210.3,
+      213.9,
+      1
+     ],
+     [
+      "2026-12-09T18:00Z",
+      0.372,
+      15.4,
+      209.7,
+      213.7,
+      1
+     ],
+     [
+      "2026-12-09T21:00Z",
+      0.373,
+      15.4,
+      209.3,
+      213.5,
+      1
+     ],
+     [
+      "2026-12-10T00:00Z",
+      0.371,
+      14.3,
+      209.3,
+      213.4,
+      1
+     ],
+     [
+      "2026-12-10T03:00Z",
+      0.369,
+      14.3,
+      209.1,
+      213.2,
+      1
+     ],
+     [
+      "2026-12-10T06:00Z",
+      0.367,
+      14.3,
+      209.0,
+      213.1,
+      1
+     ],
+     [
+      "2026-12-10T09:00Z",
+      0.363,
+      14.3,
+      209.0,
+      212.9,
+      1
+     ],
+     [
+      "2026-12-10T12:00Z",
+      0.359,
+      14.3,
+      209.2,
+      212.8,
+      1
+     ],
+     [
+      "2026-12-10T15:00Z",
+      0.355,
+      14.3,
+      209.4,
+      212.6,
+      1
+     ],
+     [
+      "2026-12-10T18:00Z",
+      0.351,
+      14.3,
+      209.5,
+      212.4,
+      1
+     ],
+     [
+      "2026-12-10T21:00Z",
+      0.348,
+      13.3,
+      208.6,
+      212.1,
+      1
+     ],
+     [
+      "2026-12-11T00:00Z",
+      0.347,
+      13.3,
+      208.4,
+      211.8,
+      1
+     ],
+     [
+      "2026-12-11T03:00Z",
+      0.346,
+      13.3,
+      208.4,
+      211.4,
+      1
+     ],
+     [
+      "2026-12-11T06:00Z",
+      0.341,
+      13.3,
+      208.3,
+      211.2,
+      1
+     ],
+     [
+      "2026-12-11T09:00Z",
+      0.369,
+      13.3,
+      208.3,
+      214.4,
+      1
+     ],
+     [
+      "2026-12-11T12:00Z",
+      0.474,
+      15.4,
+      209.4,
+      223.4,
+      1
+     ],
+     [
+      "2026-12-11T15:00Z",
+      0.543,
+      15.4,
+      208.9,
+      227.5,
+      1
+     ],
+     [
+      "2026-12-11T18:00Z",
+      0.552,
+      15.4,
+      209.1,
+      228.2,
+      1
+     ],
+     [
+      "2026-12-11T21:00Z",
+      0.548,
+      12.5,
+      207.2,
+      228.3,
+      1
+     ]
+    ]
+   },
+   "OC043": {
+    "spot": "San Clemente Pier",
+    "lat": 33.415,
+    "lon": -117.62811,
+    "shore_normal": 236.0,
+    "shore_type": 1,
+    "depth_m": 10.0,
+    "nowcast": [
+     [
+      "2026-12-03T08:00Z",
+      1.455,
+      12.3,
+      241.5,
+      240.6,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.4,
+      12.3,
+      241.8,
+      240.8,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T10:00Z",
+      1.38,
+      12.3,
+      242.7,
+      240.6,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T11:00Z",
+      1.367,
+      12.3,
+      242.5,
+      240.5,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T12:00Z",
+      1.341,
+      12.3,
+      241.9,
+      240.2,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T13:00Z",
+      1.313,
+      11.1,
+      240.9,
+      239.9,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T14:00Z",
+      1.287,
+      11.1,
+      240.6,
+      239.9,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T15:00Z",
+      1.273,
+      11.1,
+      240.8,
+      240.0,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T16:00Z",
+      1.25,
+      11.1,
+      240.8,
+      240.4,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T17:00Z",
+      1.211,
+      14.3,
+      226.1,
+      240.5,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T18:00Z",
+      1.164,
+      11.1,
+      241.1,
+      240.8,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T19:00Z",
+      1.115,
+      13.3,
+      231.4,
+      240.5,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T20:00Z",
+      1.099,
+      12.3,
+      239.8,
+      240.5,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T21:00Z",
+      1.086,
+      12.3,
+      241.3,
+      240.3,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T22:00Z",
+      1.062,
+      12.3,
+      239.2,
+      240.2,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-03T23:00Z",
+      1.053,
+      12.3,
+      237.8,
+      240.1,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T00:00Z",
+      1.061,
+      12.3,
+      235.0,
+      240.0,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T01:00Z",
+      1.088,
+      12.3,
+      233.3,
+      240.5,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T02:00Z",
+      1.107,
+      11.1,
+      241.3,
+      240.9,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T03:00Z",
+      1.111,
+      11.1,
+      242.2,
+      241.2,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T04:00Z",
+      1.105,
+      11.1,
+      241.3,
+      240.9,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T05:00Z",
+      1.112,
+      11.1,
+      241.2,
+      241.1,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T06:00Z",
+      1.115,
+      11.1,
+      241.0,
+      241.4,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ],
+     [
+      "2026-12-04T07:00Z",
+      1.151,
+      13.3,
+      226.6,
+      242.9,
+      1,
+      0,
+      "191p1-067p1-071p1:220p1-100p1-045p1-271p1-092p1"
+     ]
+    ],
+    "forecast": [
+     [
+      "2026-12-02T00:00Z",
+      1.959,
+      7.7,
+      210.9,
+      215.6,
+      1
+     ],
+     [
+      "2026-12-02T03:00Z",
+      1.745,
+      7.7,
+      210.3,
+      215.6,
+      1
+     ],
+     [
+      "2026-12-02T06:00Z",
+      1.521,
+      7.7,
+      210.5,
+      215.8,
+      1
+     ],
+     [
+      "2026-12-02T09:00Z",
+      1.456,
+      7.7,
+      210.7,
+      215.7,
+      1
+     ],
+     [
+      "2026-12-02T12:00Z",
+      1.333,
+      8.3,
+      213.9,
+      217.8,
+      1
+     ],
+     [
+      "2026-12-02T15:00Z",
+      1.304,
+      11.8,
+      231.6,
+      224.4,
+      1
+     ],
+     [
+      "2026-12-02T18:00Z",
+      1.23,
+      11.8,
+      237.2,
+      229.9,
+      1
+     ],
+     [
+      "2026-12-02T21:00Z",
+      1.219,
+      11.8,
+      241.1,
+      234.2,
+      1
+     ],
+     [
+      "2026-12-03T00:00Z",
+      1.285,
+      13.3,
+      239.9,
+      237.4,
+      1
+     ],
+     [
+      "2026-12-03T03:00Z",
+      1.256,
+      12.5,
+      243.7,
+      238.6,
+      1
+     ],
+     [
+      "2026-12-03T06:00Z",
+      1.173,
+      12.5,
+      244.1,
+      239.1,
+      1
+     ],
+     [
+      "2026-12-03T09:00Z",
+      1.048,
+      12.5,
+      243.7,
+      238.9,
+      1
+     ],
+     [
+      "2026-12-03T12:00Z",
+      0.919,
+      11.8,
+      246.4,
+      237.8,
+      1
+     ],
+     [
+      "2026-12-03T15:00Z",
+      0.81,
+      11.8,
+      244.8,
+      236.3,
+      1
+     ],
+     [
+      "2026-12-03T18:00Z",
+      0.725,
+      13.3,
+      223.9,
+      234.9,
+      1
+     ],
+     [
+      "2026-12-03T21:00Z",
+      0.705,
+      13.3,
+      220.9,
+      233.9,
+      1
+     ],
+     [
+      "2026-12-04T00:00Z",
+      0.687,
+      13.3,
+      219.2,
+      233.4,
+      1
+     ],
+     [
+      "2026-12-04T03:00Z",
+      0.668,
+      13.3,
+      218.2,
+      233.9,
+      1
+     ],
+     [
+      "2026-12-04T06:00Z",
+      0.674,
+      13.3,
+      217.4,
+      235.8,
+      1
+     ],
+     [
+      "2026-12-04T09:00Z",
+      1.036,
+      5.6,
+      256.3,
+      246.5,
+      1
+     ],
+     [
+      "2026-12-04T12:00Z",
+      1.155,
+      6.7,
+      256.4,
+      249.0,
+      1
+     ],
+     [
+      "2026-12-04T15:00Z",
+      0.963,
+      7.7,
+      254.8,
+      246.8,
+      1
+     ],
+     [
+      "2026-12-04T18:00Z",
+      0.913,
+      18.2,
+      217.8,
+      246.1,
+      1
+     ],
+     [
+      "2026-12-04T21:00Z",
+      0.858,
+      18.2,
+      217.6,
+      245.5,
+      1
+     ],
+     [
+      "2026-12-05T00:00Z",
+      0.803,
+      18.2,
+      217.7,
+      244.5,
+      1
+     ],
+     [
+      "2026-12-05T03:00Z",
+      0.819,
+      16.7,
+      218.6,
+      243.9,
+      1
+     ],
+     [
+      "2026-12-05T06:00Z",
+      0.895,
+      16.7,
+      217.5,
+      244.5,
+      1
+     ],
+     [
+      "2026-12-05T09:00Z",
+      0.878,
+      16.7,
+      217.0,
+      244.2,
+      1
+     ],
+     [
+      "2026-12-05T12:00Z",
+      0.764,
+      16.7,
+      216.9,
+      241.5,
+      1
+     ],
+     [
+      "2026-12-05T15:00Z",
+      0.684,
+      16.7,
+      217.1,
+      238.8,
+      1
+     ],
+     [
+      "2026-12-05T18:00Z",
+      0.641,
+      15.4,
+      218.5,
+      236.2,
+      1
+     ],
+     [
+      "2026-12-05T21:00Z",
+      0.62,
+      15.4,
+      216.4,
+      233.5,
+      1
+     ],
+     [
+      "2026-12-06T00:00Z",
+      0.608,
+      15.4,
+      215.9,
+      231.7,
+      1
+     ],
+     [
+      "2026-12-06T03:00Z",
+      0.58,
+      15.4,
+      215.9,
+      229.9,
+      1
+     ],
+     [
+      "2026-12-06T06:00Z",
+      0.546,
+      15.4,
+      215.7,
+      227.9,
+      1
+     ],
+     [
+      "2026-12-06T09:00Z",
+      0.521,
+      15.4,
+      215.7,
+      226.1,
+      1
+     ],
+     [
+      "2026-12-06T12:00Z",
+      0.514,
+      15.4,
+      215.7,
+      224.8,
+      1
+     ],
+     [
+      "2026-12-06T15:00Z",
+      0.518,
+      14.3,
+      214.1,
+      224.4,
+      1
+     ],
+     [
+      "2026-12-06T18:00Z",
+      0.517,
+      14.3,
+      214.0,
+      224.4,
+      1
+     ],
+     [
+      "2026-12-06T21:00Z",
+      0.504,
+      14.3,
+      214.4,
+      224.4,
+      1
+     ],
+     [
+      "2026-12-07T00:00Z",
+      0.49,
+      14.3,
+      214.9,
+      224.5,
+      1
+     ],
+     [
+      "2026-12-07T03:00Z",
+      0.479,
+      14.3,
+      215.5,
+      224.3,
+      1
+     ],
+     [
+      "2026-12-07T06:00Z",
+      0.469,
+      14.3,
+      216.1,
+      224.1,
+      1
+     ],
+     [
+      "2026-12-07T09:00Z",
+      0.455,
+      14.3,
+      216.3,
+      223.8,
+      1
+     ],
+     [
+      "2026-12-07T12:00Z",
+      0.44,
+      13.3,
+      214.1,
+      223.8,
+      1
+     ],
+     [
+      "2026-12-07T15:00Z",
+      0.43,
+      13.3,
+      214.5,
+      224.3,
+      1
+     ],
+     [
+      "2026-12-07T18:00Z",
+      0.431,
+      13.3,
+      215.4,
+      225.1,
+      1
+     ],
+     [
+      "2026-12-07T21:00Z",
+      0.445,
+      13.3,
+      216.7,
+      226.7,
+      1
+     ],
+     [
+      "2026-12-08T00:00Z",
+      0.467,
+      13.3,
+      217.7,
+      228.6,
+      1
+     ],
+     [
+      "2026-12-08T03:00Z",
+      0.486,
+      16.7,
+      233.2,
+      230.3,
+      1
+     ],
+     [
+      "2026-12-08T06:00Z",
+      0.495,
+      16.7,
+      234.8,
+      231.5,
+      1
+     ],
+     [
+      "2026-12-08T09:00Z",
+      0.495,
+      16.7,
+      236.0,
+      232.0,
+      1
+     ],
+     [
+      "2026-12-08T12:00Z",
+      0.493,
+      15.4,
+      234.8,
+      232.4,
+      1
+     ],
+     [
+      "2026-12-08T15:00Z",
+      0.491,
+      15.4,
+      233.5,
+      232.6,
+      1
+     ],
+     [
+      "2026-12-08T18:00Z",
+      0.484,
+      15.4,
+      232.5,
+      232.6,
+      1
+     ],
+     [
+      "2026-12-08T21:00Z",
+      0.472,
+      15.4,
+      231.8,
+      232.3,
+      1
+     ],
+     [
+      "2026-12-09T00:00Z",
+      0.456,
+      15.4,
+      230.7,
+      231.7,
+      1
+     ],
+     [
+      "2026-12-09T03:00Z",
+      0.442,
+      15.4,
+      229.0,
+      231.0,
+      1
+     ],
+     [
+      "2026-12-09T06:00Z",
+      0.435,
+      15.4,
+      227.3,
+      230.5,
+      1
+     ],
+     [
+      "2026-12-09T09:00Z",
+      0.437,
+      15.4,
+      225.5,
+      230.4,
+      1
+     ],
+     [
+      "2026-12-09T12:00Z",
+      0.44,
+      14.3,
+      227.4,
+      230.5,
+      1
+     ],
+     [
+      "2026-12-09T15:00Z",
+      0.448,
+      20.0,
+      239.4,
+      230.9,
+      1
+     ],
+     [
+      "2026-12-09T18:00Z",
+      0.464,
+      20.0,
+      239.6,
+      231.6,
+      1
+     ],
+     [
+      "2026-12-09T21:00Z",
+      0.483,
+      18.2,
+      239.5,
+      232.3,
+      1
+     ],
+     [
+      "2026-12-10T00:00Z",
+      0.5,
+      18.2,
+      240.2,
+      232.7,
+      1
+     ],
+     [
+      "2026-12-10T03:00Z",
+      0.513,
+      18.2,
+      240.3,
+      232.9,
+      1
+     ],
+     [
+      "2026-12-10T06:00Z",
+      0.518,
+      18.2,
+      240.4,
+      232.8,
+      1
+     ],
+     [
+      "2026-12-10T09:00Z",
+      0.517,
+      18.2,
+      240.3,
+      232.7,
+      1
+     ],
+     [
+      "2026-12-10T12:00Z",
+      0.514,
+      18.2,
+      240.0,
+      232.7,
+      1
+     ],
+     [
+      "2026-12-10T15:00Z",
+      0.51,
+      18.2,
+      239.3,
+      232.5,
+      1
+     ],
+     [
+      "2026-12-10T18:00Z",
+      0.503,
+      16.7,
+      236.6,
+      232.0,
+      1
+     ],
+     [
+      "2026-12-10T21:00Z",
+      0.494,
+      16.7,
+      236.7,
+      231.4,
+      1
+     ],
+     [
+      "2026-12-11T00:00Z",
+      0.486,
+      16.7,
+      236.3,
+      230.8,
+      1
+     ],
+     [
+      "2026-12-11T03:00Z",
+      0.476,
+      16.7,
+      235.7,
+      230.1,
+      1
+     ],
+     [
+      "2026-12-11T06:00Z",
+      0.462,
+      16.7,
+      235.2,
+      229.5,
+      1
+     ],
+     [
+      "2026-12-11T09:00Z",
+      0.459,
+      16.7,
+      234.5,
+      229.2,
+      1
+     ],
+     [
+      "2026-12-11T12:00Z",
+      0.503,
+      15.4,
+      227.5,
+      232.2,
+      1
+     ],
+     [
+      "2026-12-11T15:00Z",
+      0.575,
+      15.4,
+      227.1,
+      236.8,
+      1
+     ],
+     [
+      "2026-12-11T18:00Z",
+      0.611,
+      15.4,
+      227.9,
+      239.1,
+      1
+     ],
+     [
+      "2026-12-11T21:00Z",
+      0.618,
+      15.4,
+      229.4,
+      239.9,
+      1
+     ]
+    ]
+   }
+  }
+ }
+}
