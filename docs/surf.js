@@ -768,7 +768,10 @@
     stack.appendChild(swell);
     const swellEnd = d2 + (letters ? (letters - 1) * 60 : 0) + d2 + (d2 + d3); // starts 2 x --dur-2 + 5 x 60 = 780, draws --dur-2 + --dur-3 = 580
     const beatsEnd = Math.max(d3 * 1.5, wordEnd, swellEnd); // the mark's rise, the word's last path, the swell line
-    const HOLD = 0;
+    // Beat 4: hold the finished lockup about 400 ms, then the --dur-3
+    // fade reveals the map in whatever state the app has reached.
+    // Timeline: beats done 1360 ms, fade at 1760, gone at 2100 (about 2.2 s).
+    const HOLD = 400;
     el.addEventListener("pointerdown", exit);
     if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade
     el.classList.add("in-play");
