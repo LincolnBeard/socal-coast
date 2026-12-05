@@ -782,24 +782,25 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
 }
 
-/* Sliding thumb (motion audit finding 14): the selected pill is one
-   element (.tabs::before) that slides between segments on the shared
-   curve, transform only. surf.js sets --tab-x/--tab-w from the active
-   button and adds .thumb-on after the first placement, so it never
-   slides in from zero; until then the button's own pill shows. Same
-   fill and shadow as the shipped selected segment, both themes. */
+/* Sliding pill (Hearth's use-selection-pill, ported 2026-12-04,
+   replacing the package 2 CSS thumb): one element under the active
+   segment. surf.js measures its box to the subpixel (any press scale
+   in the chain undone), sets the box instantly, and plays a FLIP
+   transform from the pill's previous on-screen position, so position
+   and width glide together and a mid-glide tap redirects without a
+   jump. Until the first placement (.has-pill) the segment's own
+   background shows, as before. Same fill and shadow as the shipped
+   selected segment, both themes. */
 .tabs { position: relative; }
 .tabs button { position: relative; z-index: 1; }
-.tabs::before {
-  content: ""; position: absolute; top: 2px; bottom: 2px; left: 0; display: none;
-  width: var(--tab-w, 0px); transform: translateX(var(--tab-x, 0px)); border-radius: 999px; pointer-events: none;
+.tabs-pill {
+  position: absolute; border-radius: 999px; pointer-events: none; opacity: 0;
+  transform-origin: left center; z-index: 0;
   background: rgba(255,255,255,.18);
   box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04), inset 0 1px 0 rgba(255,255,255,.12);
 }
-:root[data-theme="light"] .tabs::before { background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
-.tabs.thumb-on::before { display: block; transition: transform var(--dur-2) var(--ease); }
-.tabs.thumb-on button.active, :root[data-theme="light"] .tabs.thumb-on button.active { background: transparent; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .tabs.thumb-on::before { transition: none; } }
+:root[data-theme="light"] .tabs-pill { background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+.tabs.has-pill button.active, :root[data-theme="light"] .tabs.has-pill button.active { background: transparent; box-shadow: none; }
 
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }

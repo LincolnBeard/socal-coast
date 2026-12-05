@@ -2382,20 +2382,80 @@
   buildLayers(); // after the preset lands, so proxy states start in sync
   buildLogbookLink();
   buildSources();
-  // Layers/Sources thumb (motion audit finding 14): one pill that
-  // slides to the active segment. Measured from the active button after
-  // app.js's own tab click handler (registered first) has moved .active.
-  function placeTabThumb() {
-    const t = $(".tabs"), a = t && $(".tabs button.active");
-    if (!t || !a || !a.offsetWidth) return;
-    t.style.setProperty("--tab-x", a.offsetLeft + "px");
-    t.style.setProperty("--tab-w", a.offsetWidth + "px");
-    if (!t.classList.contains("thumb-on")) requestAnimationFrame(() => t.classList.add("thumb-on"));
+  // Layers/Sources pill: Hearth's sliding selection pill, ported
+  // (health-dashboard use-selection-pill). One element under the
+  // active segment; its box is measured to the subpixel with any
+  // press scale in the chain undone, set instantly, and a FLIP
+  // transform (translateX + scaleX) glides it from where it was on
+  // screen, so position and width travel together and a mid-glide
+  // tap redirects from the pill's current visual position. Snaps
+  // under reduced motion. Runs after app.js's own tab click handler
+  // (registered first) has moved .active.
+  const tabsEl = $(".tabs");
+  const tabPill = document.createElement("div");
+  tabPill.className = "tabs-pill";
+  if (tabsEl) tabsEl.prepend(tabPill);
+  const pillState = { placed: false, anim: null, pending: false };
+  function pillLayoutBox(target, container) {
+    const r = target.getBoundingClientRect();
+    let left = r.left, top = r.top, width = r.width, height = r.height;
+    for (let el = target; el && el !== container; el = el.parentElement) {
+      const tr = getComputedStyle(el).transform;
+      if (!tr || tr === "none") continue;
+      const sx = new DOMMatrixReadOnly(tr).a, sy = new DOMMatrixReadOnly(tr).d;
+      if (Math.abs(sx - 1) < 1e-3 && Math.abs(sy - 1) < 1e-3) continue;
+      const e = el.getBoundingClientRect();
+      const cx = e.left + e.width / 2, cy = e.top + e.height / 2;
+      left = cx + (left - cx) / sx; width /= sx;
+      top = cy + (top - cy) / sy; height /= sy;
+    }
+    const c = container.getBoundingClientRect();
+    return { left: left - c.left - container.clientLeft + container.scrollLeft,
+             top: top - c.top - container.clientTop + container.scrollTop, width, height };
   }
-  $$(".tabs button").forEach(b => b.addEventListener("click", placeTabThumb));
-  window.addEventListener("resize", placeTabThumb);
+  function placeTabPill(animate) {
+    if (!tabsEl) return;
+    const target = tabsEl.querySelector("button.active");
+    if (!target || !target.offsetWidth) { tabPill.style.opacity = "0"; return; }
+    const m = new DOMMatrixReadOnly(getComputedStyle(tabPill).transform);
+    const wasLeft = (parseFloat(tabPill.style.left) || 0) + m.e;
+    const wasWidth = (parseFloat(tabPill.style.width) || 0) * m.a;
+    if (pillState.anim) { pillState.anim.cancel(); pillState.anim = null; }
+    pillState.pending = false;
+    const box = pillLayoutBox(target, tabsEl);
+    tabPill.style.left = box.left + "px";
+    tabPill.style.top = box.top + "px";
+    tabPill.style.width = box.width + "px";
+    tabPill.style.height = box.height + "px";
+    tabPill.style.opacity = "1";
+    if (!pillState.placed) { pillState.placed = true; tabsEl.classList.add("has-pill"); return; }
+    if (!animate || !wasWidth || !box.width) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const dx = wasLeft - box.left, sx = wasWidth / box.width;
+    if (Math.abs(dx) < 0.5 && Math.abs(sx - 1) < 0.01) return;
+    const cs = getComputedStyle(document.documentElement);
+    const dur = parseFloat(cs.getPropertyValue("--dur-2")) || 240;
+    const ease = cs.getPropertyValue("--ease").trim() || "cubic-bezier(.32,.72,.24,1)";
+    const a = tabPill.animate(
+      [{ transform: `translateX(${dx}px) scaleX(${sx})` }, { transform: "none" }],
+      { duration: dur, easing: ease });
+    pillState.anim = a;
+    a.onfinish = () => {
+      if (pillState.anim !== a) return;
+      pillState.anim = null;
+      if (pillState.pending) { pillState.pending = false; placeTabPill(false); }
+    };
+  }
+  function replaceTabPill() {
+    if (pillState.anim && pillState.anim.playState === "running") { pillState.pending = true; return; }
+    placeTabPill(false);
+  }
+  $$(".tabs button").forEach(b => b.addEventListener("click", () => placeTabPill(true)));
+  window.addEventListener("resize", replaceTabPill);
+  new MutationObserver(() => { if (!document.body.classList.contains("panel-hidden")) placeTabPill(false); })
+    .observe(document.body, { attributes: true, attributeFilter: ["class"] });
   showTab("layers"); // the drawer is settings now: Layers first, Sources second
-  placeTabThumb();
+  placeTabPill(false);
   // The drawer stays closed on load, on every screen. The hamburger
   // (#btn-panel, wired upstream) is what opens it.
   document.body.classList.add("panel-hidden");
