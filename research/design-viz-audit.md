@@ -2,6 +2,27 @@
 
 Run of `research/DESIGN_VIZ_AUDIT_BRIEF.md`, 2026-12-04, about 2:15 PM PT. Audit only: no app code, styles, or copy changed.
 
+> **Status note (2026-12-04, evening).** This report is a historical
+> record: it measures the live site as it was that afternoon, at
+> `a4a8507` (surf.js?v=72). Two fix batches drawn from it shipped and
+> were verified live the same day. Batch A (`55d8d13`, surf.js?v=73)
+> covers the truth findings: one headline number (the scored total
+> height) everywhere, the water word leading capped chips, no best
+> window on a fully capped day, no "clean" in water copy at any
+> break, the outlook never printing a clearing date earlier than the
+> cap, buoy observation time on the card, and the forecast view
+> following the lever. Batch B (`741585f`, surf.js?v=74) covers the
+> legibility findings: verdict pill contrast in both themes, full
+> timeline tap targets, the compass dial (buoy swell arrow restored,
+> wind arrow neutral and dash-coded), pin glyphs as a second channel,
+> swell scale boundary ticks, the legend ramp and grid note, the
+> light-theme ramp, and 44px targets. Finding F-4 was also fixed
+> later that day: the coastline the wash masks against is now CDIP's
+> backbeach trace instead of the hand-drawn polyline. Parked, still
+> open: F-3 (contour smoothing), P-2 (pin clustering at low zoom),
+> H-5 (dock stack height). Nothing in the findings below was edited;
+> they describe the site as measured, not as it stands now.
+
 ## Verdict
 
 The data surfaces are well built underneath and badly let down at the top layer. Sourcing is labeled on every card, one size ramp drives the lever, the wash, the streaks, the dots, and the fronts (the lever swatches match the wash band colors to within 8 RGB and 0.05 alpha), and the dark-theme ramp steps up in lightness the way a size scale should. But the numbers a surfer reads first don't agree with each other, and several water-honesty rules hold in the logic and break in the presentation. **The worst problem: the card's headline number is not the number behind the verdict.** Every core card today read "2.3 ft swell" (San Clemente: "1.6 ft swell") while the why list on the same card said "Swell over 4.5 ft offshore, serious size". The headline is the buoy's swell component. The verdict and the why list score total height (NDBC 46222 WVHT 1.8 m = 5.9 ft, wind waves 5.2 ft). A surfer reading the big number sees a fun 2 ft day. The app's own call is a 6 ft wind-chop mess. Close behind it: on a day when the water cap covered every break, the timeline still highlighted a "Least bad window" and the home strip cut the "dirty water" reason off with an ellipsis. Findings: **9 high, 12 medium, 9 low.**
