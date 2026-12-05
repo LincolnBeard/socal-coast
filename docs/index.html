@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tokens-dark.css">
 <link rel="stylesheet" href="tokens-light.css">
-<link rel="stylesheet" href="glass.css?v=70">
+<link rel="stylesheet" href="glass.css?v=78">
 <link rel="stylesheet" href="bits/split-text.css?v=1">
 <!-- surf-first build 2026-12-02 -->
 </head>
@@ -158,16 +158,51 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <script src="app.js?v=15"></script>
-<script src="bits/split-text.js?v=1"></script>
+<script src="bits/split-text.js?v=2"></script>
 <script>
 /* SplitText entrance on the Quick check card's verdict line (.g-v).
    surf.js rebuilds #glance on every reload, so watch it and split the
    first Quick check render; stop once one has played (or rendered
-   static under reduced motion). Later renders stay plain text. */
+   static under reduced motion). Later renders stay plain text.
+   Timing (motion audit finding 4): a beat, not a reading test. Each
+   character fades over 0.45 s; the stagger is 12 ms, shrunk on long
+   lines so the whole line lands within about 700 ms. It waits, split
+   but unplayed, until the spot sheet has finished opening. Fallback
+   (motion 2, item 14): about 500 ms after the split the hold releases
+   anyway if the line is on screen in the open sheet; if it is not on
+   screen yet, it releases about 500 ms after it first comes into
+   view. So a missed transitionend can never leave the verdict hidden. */
 (function () {
   var g = document.getElementById("glance");
   if (!g || !window.splitText || !window.MutationObserver) return;
-  var cur = null, played = false;
+  var cur = null, played = false, settled = false;
+  function opts(v) {
+    var n = v.textContent.replace(/\s+/g, "").length;
+    return { effect: "fade", duration: 0.45, delay: n > 1 ? Math.min(12, Math.floor(250 / (n - 1))) : 0, trigger: "manual",
+             textAlign: "start", onComplete: function () { played = true; } };
+  }
+  function shown(c) {
+    var sh = document.getElementById("sheet");
+    return sh && sh.classList.contains("open") && sh.contains(c.el) && c.el.getClientRects().length;
+  }
+  function playIfReady() { if (cur && settled && shown(cur)) cur.st.play(); }
+  function release(c) { // play if on screen in the open sheet; otherwise wait for it to come into view, then try again
+    if (cur !== c) return;
+    if (shown(c)) { c.st.play(); return; }
+    if (!window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect();
+      setTimeout(function () { release(c); }, 500);
+    });
+    io.observe(c.el);
+  }
+  function armFallback(c) { setTimeout(function () { release(c); }, 500); }
+  document.addEventListener("transitionend", function (e) {
+    if (e.target.id !== "sheet" || e.propertyName !== "transform") return;
+    settled = e.target.classList.contains("open");
+    playIfReady();
+  });
   var mo = new MutationObserver(function () {
     if (played || (cur && cur.el.classList.contains("is-in"))) { mo.disconnect(); return; }
     var card = g.querySelector(".glance-card");
@@ -175,11 +210,13 @@
     var v = card && card.querySelector(".g-v");
     if (!v || k.textContent.trim() !== "Quick check" || (cur && cur.el === v)) return;
     if (cur) cur.st.destroy();
-    cur = { el: v, st: window.splitText(v, { textAlign: "start", onComplete: function () { played = true; } }) };
+    cur = { el: v, st: window.splitText(v, opts(v)) };
+    playIfReady();
+    armFallback(cur);
   });
   mo.observe(g, { childList: true });
 })();
 </script>
-<script src="surf.js?v=79"></script>
+<script src="surf.js?v=88"></script>
 </body>
 </html>

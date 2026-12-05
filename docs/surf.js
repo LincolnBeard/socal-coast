@@ -688,7 +688,27 @@
   // HIG: respect Reduce Motion. Auto-playing animation (the forecast
   // play, the chip rotation, the flow loop) stands down when it is on;
   // manual scrubbing and a single static field frame remain.
-  const REDUCED = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  // Live (motion audit finding 16): a Reduce Motion change applies
+  // without a reload. The play gate and the static-frame helper read
+  // REDUCED at call time; the flow loop and the chip rotation are
+  // restarted here so they switch modes; a running auto-play stops.
+  let REDUCED = false, reducedMQ = null;
+  try { reducedMQ = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED = reducedMQ.matches; } catch (e) { }
+  function onReducedChange() {
+    const was = REDUCED; REDUCED = !!reducedMQ.matches;
+    if (was === REDUCED) return;
+    if (REDUCED && playTimer) stopPlay(); // the next press steps one hour
+    if (flowCanvas && !flowPaused) { // under an open sheet, closeSheet's resume picks the new mode
+      stopFlow();
+      if (!REDUCED) flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); }); // no synchronized respawn wave
+      startFlow(); // loop, or one static frame
+    }
+    if (lastAll) updateChip(lastAll); // rotation stops or resumes
+  }
+  if (reducedMQ) {
+    if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReducedChange);
+    else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
+  }
   const nowIdx = () => new Date().getHours();
   const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
   function selLabel() {
@@ -744,7 +764,7 @@
     const td = tideAt(when);
     if (!td || !tideRange) { txt.textContent = ""; if (dot) dot.style.display = "none"; return; }
     const pct = Math.max(0, Math.min(100, ((td.ft - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100));
-    if (fill) fill.style.height = pct + "%";
+    if (fill) fill.style.transform = `scaleY(${pct / 100})`;
     if (dot) { dot.style.display = ""; dot.style.bottom = pct + "%"; }
     if (selIdx == null) {
       let nx = null;
@@ -1120,17 +1140,42 @@
       for (let i = 0, n = mob ? 210 : 280; i < n; i++) flowParts.push({ kind: "wind", ...spawnPart("wind") });
       flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
-    const step = () => { flowRAF = requestAnimationFrame(step); drawFlow(); };
+    // About 30 fps (motion audit finding 7): frames closer than 30 ms
+    // are skipped, and each drawn frame advances the particles by the
+    // time that actually passed (k = elapsed / 16.7 ms, so about 2), so
+    // speeds and lifetimes stay what they were at 60 fps. The per-frame
+    // trail fade is unchanged, so the field's density does not change.
+    // While a sheet is open the loop stops outright, keeping its last
+    // frame; closeSheet resumes it.
+    let last = 0;
+    const step = ts => {
+      if (document.body.classList.contains("sheet-open")) { flowRAF = null; flowPaused = true; return; }
+      flowRAF = requestAnimationFrame(step);
+      if (last && ts - last < 30) return;
+      const k = last ? Math.min(3, (ts - last) / (1000 / 60)) : 1;
+      last = ts;
+      drawFlow(k);
+    };
     flowRAF = requestAnimationFrame(step);
   }
+  let flowPaused = false;
+  function resumeFlow() { if (!flowPaused) return; flowPaused = false; startFlow(); }
   // Reduce Motion: the field is one static frame, not a loop, so it
   // must be redrawn whenever what it shows changes: a new hour on the
   // lever (syncScrub) or a new view after a pan or zoom (moveend, with
   // the particles respawned into that view). A hard clear first, so the
-  // old frame never smears into the new one. No-op on the animated path.
+  // old frame never smears into the new one. The same one-shot frame
+  // serves the loop while it is paused under an open sheet: the camera
+  // move that opens the sheet clears the canvas on movestart, so its
+  // moveend draws one static frame and the loop stays paused (motion 2,
+  // item 13). No-op while the loop is running.
   function drawStaticFlow(newView) {
-    if (!REDUCED || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
-    if (newView) { flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = []; }
+    if (!(REDUCED || flowPaused) || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (newView) {
+      flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = [];
+      // ages spread again so the loop, when it resumes, does not respawn every particle in one wave
+      if (!REDUCED) flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
+    }
     flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
     try { drawFlow(); } catch (e) { }
   }
@@ -1157,7 +1202,7 @@
     const r = Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), g = Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), bl = Math.round(a[1][2] + (b[1][2] - a[1][2]) * t);
     return `rgba(${r},${g},${bl},${(a[1][3] + (b[1][3] - a[1][3]) * t) * mul})`;
   }
-  function drawFlow() {
+  function drawFlow(k = 1) {
     const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
     if (!m || !c || !ctx) return;
     const mapEl = document.getElementById("map");
@@ -1296,7 +1341,7 @@
         wd = 1.3; len = 12 + Math.min(24, mph * 2.0);
         ctx.setLineDash([]);
       }
-      p.lon += v.x * sp / cosLat; p.lat += v.y * sp; p.age++;
+      p.lon += v.x * sp * k / cosLat; p.lat += v.y * sp * k; p.age += k;
       const cur = m.project([p.lon, p.lat]);
       const ahead = m.project([p.lon + v.x * 0.012 / cosLat, p.lat + v.y * 0.012]);
       let dx = ahead.x - cur.x, dy = ahead.y - cur.y;
@@ -1323,7 +1368,7 @@
         const h = f.swH || 0, per = f.swP || 10;
         const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
         const sp = 0.00016 * (0.5 + per / 12);
-        p.lon += f.swV.x * sp / cosLat; p.lat += f.swV.y * sp; p.age++;
+        p.lon += f.swV.x * sp * k / cosLat; p.lat += f.swV.y * sp * k; p.age += k;
         const dist = coastDist(p.lon, p.lat);
         if (!isWater(p.lon, p.lat) || dist < 0.006 || p.age > 1200) { Object.assign(p, spawnPart()); continue; }
         const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
@@ -1386,10 +1431,15 @@
     if (!el || !sc) return;
     const r = sc.getBoundingClientRect();
     if (r.height) {
-      let off = 0;
+      // The strip docks above the lever; while the check-in card is up
+      // (and not on its way out) it rides above the card too. That lift
+      // is a transform offset (--hs-lift), not part of bottom, so it
+      // glides with the card instead of jumping (motion audit finding 11).
+      let lift = 0;
       const cic = $("#cicard");
-      if (cic && cic.style.display !== "none") off = cic.offsetHeight + 8;
-      el.style.bottom = (window.innerHeight - r.top + 10 + off) + "px";
+      if (cic && cic.style.display !== "none" && !cic.classList.contains("cic-out")) lift = cic.offsetHeight + 8;
+      el.style.bottom = (window.innerHeight - r.top + 10) + "px";
+      el.style.setProperty("--hs-lift", lift + "px");
     }
   }
   function capWord(x, when) {
@@ -1840,7 +1890,10 @@
     }
     moveTop();
   }
-  let chipSpots = [], chipIdx = 0, chipTimer = null;
+  // chipReadIdx / chipFadeUntil (motion audit finding 9): through the
+  // whole crossfade (out 360 ms, swap, in 360 ms) a click opens the spot
+  // that was fully shown before the fade began, the one the user read.
+  let chipSpots = [], chipIdx = 0, chipTimer = null, chipReadIdx = 0, chipFadeUntil = 0;
   function chipText() {
     const c = chipSpots[chipIdx % chipSpots.length];
     return c ? `${esc(c.name)} · ${c.ft == null ? "—" : fmtFt(c.ft) + " ft"}${selIdx != null ? " · " + esc(selLabel()) : ""}` : "";
@@ -1858,12 +1911,14 @@
       const fc = selIdx != null ? scoreForHour(d, selIdx) : null;
       return { name: d.spot.name, ft: fc ? fc.tot : d.totalFt, score: fc ? fc.score : d.score };
     }).sort((a, b) => b.score - a.score);
-    chipIdx = 0;
+    chipIdx = 0; chipReadIdx = 0; chipFadeUntil = 0;
     chip.textContent = chipText();
     chip.hidden = false;
-    chip.onclick = () => { const c = chipSpots[chipIdx % chipSpots.length]; if (c) openSpotSheet(c.name); };
+    chip.onclick = () => { const i = Date.now() < chipFadeUntil ? chipReadIdx : chipIdx; const c = chipSpots[i % chipSpots.length]; if (c) openSpotSheet(c.name); };
     if (chipTimer) clearInterval(chipTimer);
     if (chipSpots.length > 1 && !REDUCED) chipTimer = setInterval(() => {
+      if (document.body.classList.contains("sheet-open")) return; // no rotation under an open sheet
+      chipReadIdx = chipIdx; chipFadeUntil = Date.now() + 720;
       chip.classList.add("fade");
       setTimeout(() => { chipIdx = (chipIdx + 1) % chipSpots.length; chip.textContent = chipText(); chip.classList.remove("fade"); }, 360);
     }, 4200);
@@ -1878,8 +1933,7 @@
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
     const s = allSpots().find(x => x.name === name);
-    const m = window.__socalMap;
-    if (s && m) m.easeTo({ center: [s.lon, s.lat], offset: [0, -110], duration: 700 });
+    if (s) sheetCamera(s.lon, s.lat);
   }
   function openPreviewSheet(d) {
     stopPlay(); // the sheet covers the play button (audit finding 3)
@@ -1889,13 +1943,28 @@
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
-    const m = window.__socalMap;
-    if (m) m.easeTo({ center: [d.spot.lon, d.spot.lat], offset: [0, -110], duration: 700 });
+    sheetCamera(d.spot.lon, d.spot.lat);
+  }
+  // Camera on sheet open (motion audit finding 17): it lands with the
+  // sheet (340 ms, --dur-3) and puts the spot in the middle of the map
+  // left visible above the sheet, measured from the sheet just rendered.
+  // It is clamped to sit at least 28 px below the top capsule (#brand),
+  // so a tall sheet never pushes the spot up under the header. (It was
+  // 700 ms with a fixed -110 px offset, which a tall sheet covered.)
+  function sheetCamera(lon, lat) {
+    const m = window.__socalMap; if (!m) return;
+    const box = m.getContainer().getBoundingClientRect();
+    const sh = $("#sheet"), brand = $("#brand");
+    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight : 0) - box.top;
+    const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
+    const y = Math.max(minY, sheetTop / 2);
+    m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
   }
   function closeSheet() {
     const el = $("#sheet"); if (el) el.classList.remove("open");
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
     document.body.classList.remove("sheet-open");
+    resumeFlow();
     sheetName = null; previewData = null;
     ciMode = false; lbMode = false; sheetRegions(true);
   }
@@ -2097,8 +2166,15 @@
     if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
     positionHomeStrip();
   }
+  // The card leaves the way it came: it fades and drops 18px (.cic-out)
+  // while the strip glides down, then leaves the layout.
   function hideCiCard() {
-    const el = $("#cicard"); if (el) el.style.display = "none";
+    const el = $("#cicard");
+    if (el && el.style.display !== "none") {
+      el.classList.remove("cic-in");
+      el.classList.add("cic-out");
+      setTimeout(() => { if (el.classList.contains("cic-out")) { el.style.display = "none"; el.classList.remove("cic-out"); } }, 300);
+    }
     positionHomeStrip();
   }
   function maybeShowCiCard() {
@@ -2115,7 +2191,10 @@
     buildCiCard();
     const el = $("#cicard"); if (!el) return;
     el.innerHTML = `<span class="cic-q">Log today at ${esc(best.name)}?</span><span class="cic-btns"><button type="button" class="cic-b go" data-cic="log">Log it</button><button type="button" class="cic-b" data-cic="elsewhere">Somewhere else</button><button type="button" class="cic-b" data-cic="nosurf">Didn't surf</button></span>`;
+    el.classList.remove("cic-out");
     el.style.display = "";
+    el.classList.add("cic-in"); // the strip's entrance language: rise 18px and fade in
+    el.addEventListener("animationend", () => el.classList.remove("cic-in"), { once: true });
     positionCiCard();
     $("[data-cic='log']", el).onclick = () => {
       ciCardSet("logged"); hideCiCard();
@@ -2131,6 +2210,9 @@
     const ov = $("#searchov"), wrap = $("#so-inwrap"); if (!ov || !wrap) return;
     const inp = $(".so-in", wrap); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
     const brand = $("#brand"); if (brand) brand.classList.add("searching");
+    // one entrance per open: the first time the overlay shows (motion audit finding 15)
+    ov.classList.add("so-enter");
+    ov.addEventListener("animationend", function done(e) { if (e.target !== ov) return; ov.classList.remove("so-enter"); ov.removeEventListener("animationend", done); });
     wrap.hidden = false;
     if (favs.length) {
       const res = $(".so-results", ov), msg = $(".so-msg", ov);
@@ -2160,7 +2242,7 @@
     const ov = $("#searchov"), wrap = $("#so-inwrap");
     const brand = $("#brand"); if (brand) brand.classList.remove("searching");
     if (wrap) { wrap.hidden = true; const inp = $(".so-in", wrap); if (inp) inp.blur(); }
-    if (ov) ov.hidden = true;
+    if (ov) { ov.hidden = true; ov.classList.remove("so-enter"); }
   }
   function syncSearchCard() {
     const ov = $("#searchov"); if (!ov) return;
@@ -2300,7 +2382,20 @@
   buildLayers(); // after the preset lands, so proxy states start in sync
   buildLogbookLink();
   buildSources();
+  // Layers/Sources thumb (motion audit finding 14): one pill that
+  // slides to the active segment. Measured from the active button after
+  // app.js's own tab click handler (registered first) has moved .active.
+  function placeTabThumb() {
+    const t = $(".tabs"), a = t && $(".tabs button.active");
+    if (!t || !a || !a.offsetWidth) return;
+    t.style.setProperty("--tab-x", a.offsetLeft + "px");
+    t.style.setProperty("--tab-w", a.offsetWidth + "px");
+    if (!t.classList.contains("thumb-on")) requestAnimationFrame(() => t.classList.add("thumb-on"));
+  }
+  $$(".tabs button").forEach(b => b.addEventListener("click", placeTabThumb));
+  window.addEventListener("resize", placeTabThumb);
   showTab("layers"); // the drawer is settings now: Layers first, Sources second
+  placeTabThumb();
   // The drawer stays closed on load, on every screen. The hamburger
   // (#btn-panel, wired upstream) is what opens it.
   document.body.classList.add("panel-hidden");

@@ -6,6 +6,13 @@
    is glass. Tint appears only on the selected segment. */
 
 :root {
+  /* Motion system (motion audit finding 12): one curve, the sheet's
+     decelerate, and three durations: --dur-1 presses and small state
+     changes, --dur-2 fades and small entrances/exits, --dur-3 surfaces. */
+  --ease: cubic-bezier(.32,.72,.24,1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 340ms;
   --radius: 18px;
   /* Apple iOS 26 tokens (docs/tokens-dark.css, built with Style
      Dictionary from the kit export) drive the chrome from here on.
@@ -77,7 +84,7 @@
   border: 0; background: transparent; color: var(--text-2);
   font-size: 0.84375rem; font-weight: 650; letter-spacing: -.01em;
   padding: 7px 18px; border-radius: 999px; cursor: pointer;
-  transition: background .18s ease, color .18s ease, transform .12s ease;
+  transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease), transform var(--dur-1) var(--ease);
 }
 #modes button:active { transform: scale(.96); }
 #modes button.active {
@@ -135,7 +142,7 @@
 .spot .top-r { display: inline-flex; align-items: center; gap: 7px; }
 .star {
   border: 0; background: transparent; color: var(--text-2); cursor: pointer;
-  font-size: 1.0625rem; line-height: 1; padding: 2px; transition: transform .15s ease, color .15s ease;
+  font-size: 1.0625rem; line-height: 1; padding: 2px; transition: transform var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
   min-width: 36px; min-height: 36px; margin: -8px -6px; display: inline-grid; place-items: center;
 }
 .star:active { transform: scale(1.35); }
@@ -154,11 +161,13 @@
   background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
 }
 @keyframes shimmer { from { background-position: 180% 0; } to { background-position: -20% 0; } }
-.spot-wrap { animation: rise .32s ease both; }
+.spot-wrap { animation: rise var(--dur-3) var(--ease) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-.tab.active { animation: tabin .18s ease both; }
+.tab.active { animation: tabin var(--dur-2) var(--ease) both; }
 @keyframes tabin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-.tabs button, .hdr-buttons button, #modes button { transition: transform .12s ease, background .18s ease, color .18s ease; }
+.tabs button, .hdr-buttons button, #modes button { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
+/* the drawer is a surface: --dur-3 on the shared curve (style.css had .25s ease) */
+#panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
 .tabs button:active, .hdr-buttons button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) {
   .spot-wrap, .tab.active, .skel { animation: none; }
@@ -334,7 +343,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
   background: var(--glass-bg), var(--glass-bg-solid);
   backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-regular) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-regular) * 1px)) saturate(1.5);
   border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); color: var(--text);
-  transition: opacity .3s, transform .3s;
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
 body.sheet-open #cicard { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 @media (max-width: 760px) { body:not(.panel-hidden) #cicard { opacity: 0; pointer-events: none; } }
@@ -463,18 +472,21 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 }
 
 #bestchip .bc-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-right: 2px; }
-#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .28s, visibility 0s linear .28s; }
-#sheet-scrim.on { visibility: visible; transition: opacity .28s; }
+#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-2) var(--ease), visibility 0s linear var(--dur-2); }
+#sheet-scrim.on { visibility: visible; transition: opacity var(--dur-3) var(--ease); }
 #sheet-scrim.on { opacity: 1; pointer-events: auto; }
 #sheet {
   position: fixed; z-index: 35; bottom: 0; left: 50%;
   width: min(600px, 100vw); max-height: 84dvh; overflow-y: auto;
-  transform: translate(-50%, 106%); transition: transform .34s cubic-bezier(.32,.72,.24,1);
+  transform: translate(-50%, 106%); transition: transform var(--dur-2) var(--ease);
   background: var(--matte, #10131a); border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
   padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 44px rgba(0,0,0,.45);
 }
-#sheet.open { transform: translate(-50%, 0); }
+/* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
+   transition comes from the state being entered, so .open carries the
+   entrance and the base rule the exit. The scrim follows the same split. */
+#sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
 .sheet-handle { width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 4px auto 8px; }
 .sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
 .sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(140,150,170,.22); z-index: -1; }
@@ -488,7 +500,11 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 .a-dot.good { background: var(--v-good); } .a-dot.ok { background: var(--v-ok); } .a-dot.bad { background: var(--v-bad); }
 .a-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-v { color: var(--text-2); font-size: 0.78125rem; }
-#searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); animation: so-drop .18s ease; }
+#searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); }
+/* The drop plays once per open (motion audit finding 15): surf.js adds
+   .so-enter in openSearch and removes it when the animation ends, so the
+   hidden toggles while results render do not replay it. */
+#searchov.so-enter { animation: so-drop var(--dur-2) var(--ease); }
 @keyframes so-drop { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 760px) { #searchov { left: 8px; right: 8px; } }
 #so-inwrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -516,7 +532,7 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
   backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  color: var(--text); transition: opacity .3s, transform .3s;
+  color: var(--text); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
 html[data-theme="light"] #scrub { background: var(--glass-bg), var(--glass-bg-solid); }
 body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
@@ -524,9 +540,16 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 #homestrip {
   position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
   width: min(620px, calc(100vw - 20px));
-  transition: opacity .3s, transform .3s;
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
-body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
+body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, calc(18px - var(--hs-lift, 0px))); }
+/* --hs-lift: the strip's rise above the check-in card, a transform so it
+   glides (set by positionHomeStrip). The card enters and leaves with the
+   strip's language: 18px and a fade. */
+#homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+#cicard.cic-in { animation: cic-in var(--dur-2) var(--ease) backwards; }
+@keyframes cic-in { from { opacity: 0; transform: translate(-50%, 18px); } }
+#cicard.cic-out { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 @media (max-width: 760px) { body:not(.panel-hidden) #homestrip { opacity: 0; pointer-events: none; } }
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .hs-row::-webkit-scrollbar { display: none; }
@@ -588,7 +611,9 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .lv-data { display: flex; gap: 18px; margin-top: 20px; min-height: 64px; }
 .lv-tide2 { display: flex; gap: 10px; flex: none; align-items: stretch; }
 .td-gauge { position: relative; width: 12px; flex: none; border-radius: 6px; background: rgba(160,175,200,.16); }
-.td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transition: height .25s ease; }
+/* The fill is full height and scaled from the bottom (transform, not
+   height), with no transition, so it and the tide dot move together. */
+.td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transform-origin: 50% 100%; transform: scaleY(.5); }
 .td-tick { position: absolute; left: -3px; right: -3px; height: 1px; background: rgba(255,255,255,.45); }
 .td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; max-width: 7.5rem; }
 #td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; }
@@ -627,6 +652,37 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   #sheet, #scrub, #bestchip { transition: none !important; }
   .star { transition: none !important; }
 }
+/* Press feedback (motion audit finding 8): the app's press pattern, a
+   small scale on :active over 120 ms, on the targets that had none.
+   Wide targets (home strip chips, search rows, the check-in save) take
+   a lighter scale so their edges do not lurch. Pins: MapLibre owns the
+   marker element's transform, so the press rides the standalone scale
+   property on the dot (::before), never on the marker. */
+#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save { transition: transform var(--dur-1) var(--ease); }
+#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active { transform: scale(.94); }
+.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active { transform: scale(.97); }
+.pin::before, .lpin::before { transition: scale var(--dur-1) var(--ease); }
+.pin:active::before, .lpin:active::before { scale: .8; }
+@media (prefers-reduced-motion: reduce) {
+  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .pin::before, .lpin::before { transition: none !important; }
+}
+/* Reduce Motion, finished (motion audit finding 6): every surface
+   fades in place and nothing slides. The drawer moves only while it is
+   invisible (instantly on open, after its fade on close); the lever,
+   home strip and check-in card fade together without the 18px drop;
+   the search overlay fades without its drop; presses snap instead of
+   tweening. The sheet and the chip keep their instant switch (above). */
+@media (prefers-reduced-motion: reduce) {
+  #panel { transition: opacity var(--dur-2) var(--ease), transform 0s linear var(--dur-2) !important; }
+  body:not(.panel-hidden) #panel { transition: opacity var(--dur-2) var(--ease), transform 0s !important; }
+  #scrub, #homestrip, #cicard { transition: opacity var(--dur-2) var(--ease) !important; }
+  body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
+  body.sheet-open #homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+  #cicard.cic-in { animation-name: so-fade; }
+  #searchov.so-enter { animation-name: so-fade; }
+  .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
+}
+@keyframes so-fade { from { opacity: 0; } }
 @media (prefers-reduced-transparency: reduce) {
   #brand, .tabs, #scrub, #bestchip, .maplibregl-ctrl-group, .maplibregl-popup-content { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   #scrub { background: #232c42; }
@@ -725,6 +781,25 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   background: #fff;
   box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
 }
+
+/* Sliding thumb (motion audit finding 14): the selected pill is one
+   element (.tabs::before) that slides between segments on the shared
+   curve, transform only. surf.js sets --tab-x/--tab-w from the active
+   button and adds .thumb-on after the first placement, so it never
+   slides in from zero; until then the button's own pill shows. Same
+   fill and shadow as the shipped selected segment, both themes. */
+.tabs { position: relative; }
+.tabs button { position: relative; z-index: 1; }
+.tabs::before {
+  content: ""; position: absolute; top: 2px; bottom: 2px; left: 0; display: none;
+  width: var(--tab-w, 0px); transform: translateX(var(--tab-x, 0px)); border-radius: 999px; pointer-events: none;
+  background: rgba(255,255,255,.18);
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04), inset 0 1px 0 rgba(255,255,255,.12);
+}
+:root[data-theme="light"] .tabs::before { background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+.tabs.thumb-on::before { display: block; transition: transform var(--dur-2) var(--ease); }
+.tabs.thumb-on button.active, :root[data-theme="light"] .tabs.thumb-on button.active { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .tabs.thumb-on::before { transition: none; } }
 
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
 html[data-theme="dark"] { color-scheme: dark; }
