@@ -204,8 +204,17 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
   #legend { font-size: 0.5625rem; overflow: hidden; white-space: nowrap; }
 
   #panel {
+    /* Fixed, not absolute: anchored to the document, the sheet's
+       bottom landed wherever the document ended (in the emulator it
+       sat entirely below the fold; in the iOS app a strip of map
+       showed under the drawer). Fixed glues it to the viewport, and
+       the 100vh filler shadow extends the drawer's own surface past
+       its bottom edge in webviews whose frame outgrows the layout
+       viewport, so no map strip can show beneath it. */
+    position: fixed;
     top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 54dvh;
     border-radius: 24px 24px 0 0; border-bottom: 0;
+    box-shadow: 0 100vh 0 0 var(--surface-solid);
   }
   body.panel-hidden #panel { transform: translateY(102%); }
   body:not(.panel-hidden) #lever { bottom: 8px; transform: translateY(135%); opacity: 0; pointer-events: none; }
@@ -638,7 +647,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 #btn-search { display: grid; place-items: center; }
 #btn-search svg { display: block; }
 #maplegend {
-  position: fixed; z-index: 24; left: 10px; top: calc(136px + env(safe-area-inset-top));
+  position: fixed; z-index: 24; left: 10px; top: calc(88px + env(safe-area-inset-top));
   padding: 8px 11px; border-radius: 12px; color: var(--text);
   font: 500 0.75rem/1.5 -apple-system, system-ui, sans-serif;
   background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid rgba(255,255,255,.13);
@@ -686,6 +695,35 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
     top: calc(max(12px, env(safe-area-inset-top)) + 74px);
   }
   #btn-search { display: none; }
+}
+/* The rotating spot chip at the top is removed below desktop width
+   (Kevin, Dec 4): it duplicated the home strip and crowded the
+   legend. On desktop it stays, centered under the search field. */
+@media (max-width: 1249px) {
+  #bestchip { display: none !important; }
+}
+/* Layers / Sources as an Apple segmented control (Kevin, Dec 4):
+   a filled track with no border stroke, 2px inset, equal segments,
+   and the selected segment a raised pill with a soft shadow, per
+   the iOS kit. Overrides the earlier glass-pill treatment above. */
+.tabs {
+  padding: 2px; border: 1px solid transparent; box-shadow: none;
+  background: rgba(118,118,128,.24);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.tabs button {
+  height: 40px; padding: 0 4px; border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 600; color: var(--text-2);
+  display: flex; align-items: center; justify-content: center;
+}
+.tabs button.active {
+  background: rgba(255,255,255,.18); color: var(--text);
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04), inset 0 1px 0 rgba(255,255,255,.12);
+}
+:root[data-theme="light"] .tabs { background: rgba(118,118,128,.16); }
+:root[data-theme="light"] .tabs button.active {
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
 }
 
 /* Modern web pass: theme-aware UA chrome, focus, touch, overscroll */
