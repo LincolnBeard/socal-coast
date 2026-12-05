@@ -1,7 +1,8 @@
 # Motion audit brief: Waves web app
 
-Run this in a fresh Claude Code session in this repo. Audit only:
-no app code, styles, or copy changes, no commits, no pushes.
+Run this in a fresh Claude Code session in this repo, on a branch
+named `claude/motion-audit`. Audit only: no app code, styles, or
+copy changes. The report is committed on the branch; do not push.
 
 ## Guidance sources, in priority order
 
@@ -56,8 +57,9 @@ Inventory all of it, from the code, with file and line citations:
 
 ## Deliverable
 
-Write `research/motion-audit-claude.md` (leave it uncommitted) and
-give the same content as your in-session summary:
+Write `research/motion-audit-claude.md`, commit it on the
+`claude/motion-audit` branch, and give the same content as your
+in-session summary:
 
 - Findings ranked most serious first. Each one: severity, the
   surface, the evidence (file:line, and the measured or computed
