@@ -629,6 +629,20 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   #sheet, #scrub, #bestchip { transition: none !important; }
   .star { transition: none !important; }
 }
+/* Press feedback (motion audit finding 8): the app's press pattern, a
+   small scale on :active over 120 ms, on the targets that had none.
+   Wide targets (home strip chips, search rows, the check-in save) take
+   a lighter scale so their edges do not lurch. Pins: MapLibre owns the
+   marker element's transform, so the press rides the standalone scale
+   property on the dot (::before), never on the marker. */
+#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save { transition: transform .12s ease; }
+#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active { transform: scale(.94); }
+.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active { transform: scale(.97); }
+.pin::before, .lpin::before { transition: scale .12s ease; }
+.pin:active::before, .lpin:active::before { scale: .8; }
+@media (prefers-reduced-motion: reduce) {
+  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .pin::before, .lpin::before { transition: none !important; }
+}
 /* Reduce Motion, finished (motion audit finding 6): every surface
    fades in place and nothing slides. The drawer moves only while it is
    invisible (instantly on open, after its fade on close); the lever,
