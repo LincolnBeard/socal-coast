@@ -1164,10 +1164,18 @@
   // must be redrawn whenever what it shows changes: a new hour on the
   // lever (syncScrub) or a new view after a pan or zoom (moveend, with
   // the particles respawned into that view). A hard clear first, so the
-  // old frame never smears into the new one. No-op on the animated path.
+  // old frame never smears into the new one. The same one-shot frame
+  // serves the loop while it is paused under an open sheet: the camera
+  // move that opens the sheet clears the canvas on movestart, so its
+  // moveend draws one static frame and the loop stays paused (motion 2,
+  // item 13). No-op while the loop is running.
   function drawStaticFlow(newView) {
-    if (!REDUCED || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
-    if (newView) { flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = []; }
+    if (!(REDUCED || flowPaused) || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (newView) {
+      flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = [];
+      // ages spread again so the loop, when it resumes, does not respawn every particle in one wave
+      if (!REDUCED) flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
+    }
     flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
     try { drawFlow(); } catch (e) { }
   }
