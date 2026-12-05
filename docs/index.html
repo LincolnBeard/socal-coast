@@ -167,7 +167,11 @@
    Timing (motion audit finding 4): a beat, not a reading test. Each
    character fades over 0.45 s; the stagger is 12 ms, shrunk on long
    lines so the whole line lands within about 700 ms. It waits, split
-   but unplayed, until the spot sheet has finished opening. */
+   but unplayed, until the spot sheet has finished opening. Fallback
+   (motion 2, item 14): about 500 ms after the split the hold releases
+   anyway if the line is on screen in the open sheet; if it is not on
+   screen yet, it releases about 500 ms after it first comes into
+   view. So a missed transitionend can never leave the verdict hidden. */
 (function () {
   var g = document.getElementById("glance");
   if (!g || !window.splitText || !window.MutationObserver) return;
@@ -177,10 +181,23 @@
     return { effect: "fade", duration: 0.45, delay: n > 1 ? Math.min(12, Math.floor(250 / (n - 1))) : 0, trigger: "manual",
              textAlign: "start", onComplete: function () { played = true; } };
   }
-  function playIfReady() {
+  function shown(c) {
     var sh = document.getElementById("sheet");
-    if (cur && settled && sh && sh.contains(cur.el) && cur.el.getClientRects().length) cur.st.play();
+    return sh && sh.classList.contains("open") && sh.contains(c.el) && c.el.getClientRects().length;
   }
+  function playIfReady() { if (cur && settled && shown(cur)) cur.st.play(); }
+  function release(c) { // play if on screen in the open sheet; otherwise wait for it to come into view, then try again
+    if (cur !== c) return;
+    if (shown(c)) { c.st.play(); return; }
+    if (!window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect();
+      setTimeout(function () { release(c); }, 500);
+    });
+    io.observe(c.el);
+  }
+  function armFallback(c) { setTimeout(function () { release(c); }, 500); }
   document.addEventListener("transitionend", function (e) {
     if (e.target.id !== "sheet" || e.propertyName !== "transform") return;
     settled = e.target.classList.contains("open");
@@ -195,6 +212,7 @@
     if (cur) cur.st.destroy();
     cur = { el: v, st: window.splitText(v, opts(v)) };
     playIfReady();
+    armFallback(cur);
   });
   mo.observe(g, { childList: true });
 })();
