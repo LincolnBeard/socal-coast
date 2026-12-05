@@ -472,18 +472,21 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 }
 
 #bestchip .bc-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-right: 2px; }
-#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-3) var(--ease), visibility 0s linear var(--dur-3); }
+#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-2) var(--ease), visibility 0s linear var(--dur-2); }
 #sheet-scrim.on { visibility: visible; transition: opacity var(--dur-3) var(--ease); }
 #sheet-scrim.on { opacity: 1; pointer-events: auto; }
 #sheet {
   position: fixed; z-index: 35; bottom: 0; left: 50%;
   width: min(600px, 100vw); max-height: 84dvh; overflow-y: auto;
-  transform: translate(-50%, 106%); transition: transform var(--dur-3) var(--ease);
+  transform: translate(-50%, 106%); transition: transform var(--dur-2) var(--ease);
   background: var(--matte, #10131a); border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
   padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 44px rgba(0,0,0,.45);
 }
-#sheet.open { transform: translate(-50%, 0); }
+/* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
+   transition comes from the state being entered, so .open carries the
+   entrance and the base rule the exit. The scrim follows the same split. */
+#sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
 .sheet-handle { width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 4px auto 8px; }
 .sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
 .sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(140,150,170,.22); z-index: -1; }
