@@ -744,7 +744,7 @@
     const td = tideAt(when);
     if (!td || !tideRange) { txt.textContent = ""; if (dot) dot.style.display = "none"; return; }
     const pct = Math.max(0, Math.min(100, ((td.ft - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100));
-    if (fill) fill.style.height = pct + "%";
+    if (fill) fill.style.transform = `scaleY(${pct / 100})`;
     if (dot) { dot.style.display = ""; dot.style.bottom = pct + "%"; }
     if (selIdx == null) {
       let nx = null;

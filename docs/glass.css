@@ -588,7 +588,9 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .lv-data { display: flex; gap: 18px; margin-top: 20px; min-height: 64px; }
 .lv-tide2 { display: flex; gap: 10px; flex: none; align-items: stretch; }
 .td-gauge { position: relative; width: 12px; flex: none; border-radius: 6px; background: rgba(160,175,200,.16); }
-.td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transition: height .25s ease; }
+/* The fill is full height and scaled from the bottom (transform, not
+   height), with no transition, so it and the tide dot move together. */
+.td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transform-origin: 50% 100%; transform: scaleY(.5); }
 .td-tick { position: absolute; left: -3px; right: -3px; height: 1px; background: rgba(255,255,255,.45); }
 .td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; max-width: 7.5rem; }
 #td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; }
