@@ -688,7 +688,27 @@
   // HIG: respect Reduce Motion. Auto-playing animation (the forecast
   // play, the chip rotation, the flow loop) stands down when it is on;
   // manual scrubbing and a single static field frame remain.
-  const REDUCED = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  // Live (motion audit finding 16): a Reduce Motion change applies
+  // without a reload. The play gate and the static-frame helper read
+  // REDUCED at call time; the flow loop and the chip rotation are
+  // restarted here so they switch modes; a running auto-play stops.
+  let REDUCED = false, reducedMQ = null;
+  try { reducedMQ = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED = reducedMQ.matches; } catch (e) { }
+  function onReducedChange() {
+    const was = REDUCED; REDUCED = !!reducedMQ.matches;
+    if (was === REDUCED) return;
+    if (REDUCED && playTimer) stopPlay(); // the next press steps one hour
+    if (flowCanvas && !flowPaused) { // under an open sheet, closeSheet's resume picks the new mode
+      stopFlow();
+      if (!REDUCED) flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); }); // no synchronized respawn wave
+      startFlow(); // loop, or one static frame
+    }
+    if (lastAll) updateChip(lastAll); // rotation stops or resumes
+  }
+  if (reducedMQ) {
+    if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReducedChange);
+    else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
+  }
   const nowIdx = () => new Date().getHours();
   const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
   function selLabel() {
