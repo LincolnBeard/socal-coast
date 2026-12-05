@@ -500,7 +500,11 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 .a-dot.good { background: var(--v-good); } .a-dot.ok { background: var(--v-ok); } .a-dot.bad { background: var(--v-bad); }
 .a-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-v { color: var(--text-2); font-size: 0.78125rem; }
-#searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); animation: so-drop var(--dur-2) var(--ease); }
+#searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); }
+/* The drop plays once per open (motion audit finding 15): surf.js adds
+   .so-enter in openSearch and removes it when the animation ends, so the
+   hidden toggles while results render do not replay it. */
+#searchov.so-enter { animation: so-drop var(--dur-2) var(--ease); }
 @keyframes so-drop { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 760px) { #searchov { left: 8px; right: 8px; } }
 #so-inwrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -675,7 +679,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
   body.sheet-open #homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
   #cicard.cic-in { animation-name: so-fade; }
-  #searchov { animation-name: so-fade; }
+  #searchov.so-enter { animation-name: so-fade; }
   .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
 }
 @keyframes so-fade { from { opacity: 0; } }

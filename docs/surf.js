@@ -2169,6 +2169,9 @@
     const ov = $("#searchov"), wrap = $("#so-inwrap"); if (!ov || !wrap) return;
     const inp = $(".so-in", wrap); inp.value = ""; $(".so-results", ov).innerHTML = ""; $(".so-msg", ov).textContent = "";
     const brand = $("#brand"); if (brand) brand.classList.add("searching");
+    // one entrance per open: the first time the overlay shows (motion audit finding 15)
+    ov.classList.add("so-enter");
+    ov.addEventListener("animationend", function done(e) { if (e.target !== ov) return; ov.classList.remove("so-enter"); ov.removeEventListener("animationend", done); });
     wrap.hidden = false;
     if (favs.length) {
       const res = $(".so-results", ov), msg = $(".so-msg", ov);
@@ -2198,7 +2201,7 @@
     const ov = $("#searchov"), wrap = $("#so-inwrap");
     const brand = $("#brand"); if (brand) brand.classList.remove("searching");
     if (wrap) { wrap.hidden = true; const inp = $(".so-in", wrap); if (inp) inp.blur(); }
-    if (ov) ov.hidden = true;
+    if (ov) { ov.hidden = true; ov.classList.remove("so-enter"); }
   }
   function syncSearchCard() {
     const ov = $("#searchov"); if (!ov) return;
