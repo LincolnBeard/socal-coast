@@ -606,7 +606,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, ...scored };
+    return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, buoyWtmp: (srv && srv.buoy && srv.buoy.wtmp_f != null) ? srv.buoy.wtmp_f : null, buoyStation: (srv && srv.buoy && srv.buoy.station) || null, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -1683,7 +1683,7 @@
       // part the ellipsis cut.
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
-        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}`;
+        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${x.buoyWtmp == null ? "" : " · " + Math.round(x.buoyWtmp) + "° water"}`;
       return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span></button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
@@ -1899,7 +1899,12 @@
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
       const gMi = d.gauge.lat != null ? ` (${Math.hypot((d.gauge.lat - d.spot.lat) * 69, (d.gauge.lon - d.spot.lon) * 55).toFixed(1)} mi away)` : "";
       const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in storm total</div>`;
-      const temp = nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "";
+      // Water temperature: the buoy's own WTMP is the live source (the
+      // NWS zone text carried it until Dec 2026, when the SRF dropped
+      // the field; the NWS line stays as a fallback if it returns).
+      const temp = d.buoyWtmp != null
+        ? `<div class="w-line">Water temp ${Math.round(d.buoyWtmp)}° (buoy ${esc(d.buoyStation || "")}${d.buoyObs ? `, ${ageTxt(d.buoyObs)}` : ""})</div>`
+        : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "");
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out of the water at this break.</b></div>` : "";
       water = `<div class="water"><div class="w-k">Water</div>${county}${stay}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
