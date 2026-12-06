@@ -382,10 +382,50 @@
     for (const e of mopEntries) if (normName(e.name) === want) return e.mop;
     return null;
   }
+  // Shore normal per MOP point, degrees true, coming-from convention
+  // (the direction a straight-on swell arrives from). Source: CDIP
+  // MOP v1.1 transect definitions (metaShoreNormal); full table and
+  // provenance in research/mop-shore-normals.md. Keyed by the MOP
+  // point label the /api/mop payload carries, so a point remap on the
+  // server brings its normal with it. A point missing here gets no
+  // angle read (never a guessed normal).
+  const MOP_NORMALS = {
+    OC660: 225.66, OC580: 232.52, OC544: 226.52, OC515: 220.51, OC483: 212.01,
+    OC463: 213.54, OC451: 213.99, OC450: 213.49, OC441: 227.99, OC438: 230.03,
+    OC427: 221.97, OC425: 192.48, OC447: 215.96, OC419: 193.02, OC381: 196.03,
+    OC376: 191.99, OC337: 215.59, OC285: 196.53, OC274: 199.49, OC259: 237.95,
+    OC249: 226.50, OC218: 232.46, OC219: 234.58, OC175: 245.01, OC113: 189.94,
+    OC077: 215.01, OC045: 235.97, OC043: 235.98, OC039: 234.04, OC019: 235.99,
+    D1177: 216.50, OC008: 251.01, OC003: 245.05, D1210: 232.51, D1207: 209.49,
+    D1202: 214.00,
+  };
+  // Wrap-safe angular difference, 0..180 (same form as angdiff in
+  // server/engine/partition.py). The +540 keeps the dividend positive,
+  // since JS % keeps the dividend's sign.
+  // Worked checks: angOff(240, 222) = 18 (Blackies, "Angled");
+  // angOff(350, 10) = 20 (the north wrap case).
+  const angOff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  // Swell angle off straight-on at the break and the breaker tendency
+  // from deep-water steepness S0 = Hs / (1.56 Tp^2). Both are model
+  // reads, relative only: no slope or bottom claims.
+  function mopShape(m) {
+    if (!m) return "";
+    const parts = [];
+    const n = MOP_NORMALS[m.point];
+    if (n != null && m.dp_deg != null) {
+      const d = Math.round(angOff(m.dp_deg, n)); // classified on the shown whole degree, so label and number agree
+      parts.push(`${d < 12 ? "Straight-on swell, closeout risk" : d <= 40 ? "Angled swell, peeling" : "Steep angle, fast sections"} (swell angle ${d}° off straight-on)`);
+    }
+    if (m.hs_m != null && m.tp_s > 0) {
+      const s0 = m.hs_m / (1.56 * m.tp_s * m.tp_s);
+      parts.push(s0 < 0.010 ? "Pitching tendency" : "Spilling tendency");
+    }
+    return parts.length ? `<br><span class="mop-shape">Model read: ${parts.join(" · ")}</span>` : "";
+  }
   function mopLine(m, fc) {
     if (!m || m.hs_m == null) return "";
     const age = m.t ? ageTxt(m.t) : "";
-    return `<div class="src-line">Nearshore model${fc ? " now" : ""} (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}${age ? ` · model ${age}` : ""}</div>`;
+    return `<div class="src-line">Nearshore model${fc ? " now" : ""} (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}${age ? ` · model ${age}` : ""}${mopShape(m)}</div>`;
   }
   function outlookLine(o, cap) {
     if (!o) return "";
@@ -1506,7 +1546,43 @@
         }
         ctx.stroke();
       }
+      // MOP crest ticks: at each break with CDIP MOP data, one fixed
+      // 200 m straight segment centered on the pin, oriented along the
+      // modeled crest (bearing dp + 90). They do not move, interpolate,
+      // or connect: one tick per modeled point, nothing between points.
+      // Drawn in this same pass from the cached payload (no extra loop),
+      // so REDUCED and the sheet pause behave exactly as the fronts do.
+      for (const t of mopTicks()) {
+        const th = ((t.dp + 90) % 360) * Math.PI / 180;
+        const cosLat = Math.cos(t.lat * Math.PI / 180) || 1;
+        const dLat = 100 * Math.cos(th) / 111320, dLon = 100 * Math.sin(th) / (111320 * cosLat);
+        const a = m.project([t.lon - dLon, t.lat - dLat]), b = m.project([t.lon + dLon, t.lat + dLat]);
+        ctx.strokeStyle = `rgba(0,0,0,${0.35 * zFade})`; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = swellRGBA(t.ft, zFade); ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
     } else if (frontParts.length) frontParts = [];
+  }
+  // Tick list from the cached /api/mop payload, rebuilt only when the
+  // payload changes. Pins come from the spot list by name; breaks that
+  // share a MOP point and a pin collapse to one tick.
+  let mopTickFor = null, mopTickList = [];
+  function mopTicks() {
+    if (mopTickFor === mopEntries) return mopTickList;
+    mopTickFor = mopEntries; mopTickList = [];
+    const pins = new Map();
+    for (const sp of [...allSpots(), ...SPOT_LIBRARY]) if (!pins.has(normName(sp.name))) pins.set(normName(sp.name), sp);
+    const seen = new Set();
+    for (const e of mopEntries || []) {
+      const mo = e.mop, sp = pins.get(normName(e.name));
+      if (!mo || !sp || mo.dp_deg == null || mo.hs_m == null) continue;
+      const key = mo.point + "|" + sp.lat + "|" + sp.lon;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      mopTickList.push({ lat: sp.lat, lon: sp.lon, dp: mo.dp_deg, ft: mo.hs_m * M2FT });
+    }
+    return mopTickList;
   }
   function toggleFav(name) {
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
@@ -1989,7 +2065,7 @@
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving · ticks: crest at breaks</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
