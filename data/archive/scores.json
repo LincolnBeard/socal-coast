@@ -1,77 +1,584 @@
 {
- "rules_version": "v1 (2026-12-04)",
+ "rules_version": "v2 (2026-12-05)",
  "archive_days": [
   "2026-12-03",
-  "2026-12-04"
+  "2026-12-04",
+  "2026-12-05"
  ],
+ "restatement": {
+  "withdrawn": "v1 Rule 1 lead-0 skill -1.257 (n=35) is withdrawn: all target hours preceded the file's capture time, and its persistence baseline used a later buoy observation. See research/scoring-rules.md, Rules v2 restatement (2026-12-05).",
+  "climatology_available": true
+ },
  "rule1_openmeteo_vs_buoy_ft": {
-  "0": {
-   "model": {
-    "n": 35,
-    "mae": 2.496,
-    "bias": -2.496,
-    "rmse": 2.664
+  "quantity": "partition_sum_diagnostic",
+  "units": "feet",
+  "note": "Truth is deep offshore water; absolute error includes representativeness error. Rankings on the same truth are the primary use.",
+  "per_buoy": {
+   "46222": {
+    "0-24": {
+     "model": {
+      "n": 72,
+      "mae": 1.557,
+      "bias": -1.557,
+      "rmse": 1.754,
+      "correlation": 0.154,
+      "scatter_index": 0.291,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "persistence": {
+      "n": 72,
+      "mae": 1.189,
+      "bias": 1.189,
+      "rmse": 1.419,
+      "correlation": -0.0,
+      "scatter_index": 0.235,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "climatology": {
+      "n": 72,
+      "mae": 4.242,
+      "bias": -4.242,
+      "rmse": 4.332,
+      "correlation": -0.006,
+      "scatter_index": 0.719,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "skill_vs_persistence": {
+      "value": -0.309,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     },
+     "skill_vs_climatology": {
+      "value": 0.633,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     }
+    }
    },
-   "persistence": {
-    "n": 35,
-    "mae": 1.106,
-    "bias": -0.787,
-    "rmse": 1.284
+   "46224": {
+    "0-24": {
+     "model": {
+      "n": 24,
+      "mae": 1.799,
+      "bias": -1.799,
+      "rmse": 1.848,
+      "correlation": 0.811,
+      "scatter_index": 0.324,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "persistence": {
+      "n": 24,
+      "mae": 0.56,
+      "bias": 0.533,
+      "rmse": 0.755,
+      "correlation": null,
+      "scatter_index": 0.132,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "climatology": {
+      "n": 24,
+      "mae": 3.542,
+      "bias": -3.542,
+      "rmse": 3.582,
+      "correlation": -0.486,
+      "scatter_index": 0.628,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "skill_vs_persistence": {
+      "value": -2.209,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     },
+     "skill_vs_climatology": {
+      "value": 0.492,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     }
+    }
+   }
+  },
+  "pooled": {
+   "0-24": {
+    "model": {
+     "n": 96,
+     "mae": 1.617,
+     "bias": -1.617,
+     "rmse": 1.778,
+     "correlation": 0.366,
+     "scatter_index": 0.299,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "persistence": {
+     "n": 96,
+     "mae": 1.032,
+     "bias": 1.025,
+     "rmse": 1.286,
+     "correlation": 0.193,
+     "scatter_index": 0.216,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "climatology": {
+     "n": 96,
+     "mae": 4.067,
+     "bias": -4.067,
+     "rmse": 4.158,
+     "correlation": -0.086,
+     "scatter_index": 0.699,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "skill_vs_persistence": {
+     "value": -0.567,
+     "ci95": null,
+     "published": false,
+     "n_days": 1
+    },
+    "skill_vs_climatology": {
+     "value": 0.602,
+     "ci95": null,
+     "published": false,
+     "n_days": 1
+    }
+   }
+  },
+  "diagnostics": {
+   "by_direction_sector": {
+    "NW": {
+     "n": 6,
+     "mae": 2.919,
+     "bias": -2.919,
+     "rmse": 2.927,
+     "correlation": -0.134,
+     "scatter_index": 0.415,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "S": {
+     "n": 1,
+     "mae": 1.588,
+     "bias": -1.588,
+     "rmse": 1.588,
+     "correlation": null,
+     "scatter_index": 0.302,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "SW": {
+     "n": 17,
+     "mae": 1.474,
+     "bias": -1.474,
+     "rmse": 1.512,
+     "correlation": 0.8,
+     "scatter_index": 0.25,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "W": {
+     "n": 72,
+     "mae": 1.543,
+     "bias": -1.543,
+     "rmse": 1.711,
+     "correlation": 0.357,
+     "scatter_index": 0.293,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    }
    },
-   "skill_vs_persistence": -1.257
+   "by_observed_tercile": {
+    "high": {
+     "n": 28,
+     "mae": 2.276,
+     "bias": -2.276,
+     "rmse": 2.358,
+     "correlation": -0.436,
+     "scatter_index": 0.345,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "low": {
+     "n": 41,
+     "mae": 1.099,
+     "bias": -1.099,
+     "rmse": 1.249,
+     "correlation": 0.35,
+     "scatter_index": 0.239,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    },
+    "mid": {
+     "n": 27,
+     "mae": 1.722,
+     "bias": -1.722,
+     "rmse": 1.763,
+     "correlation": 0.238,
+     "scatter_index": 0.289,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    }
+   },
+   "by_period_band": {
+    "under 8 s": {
+     "n": 96,
+     "mae": 1.617,
+     "bias": -1.617,
+     "rmse": 1.778,
+     "correlation": 0.366,
+     "scatter_index": 0.299,
+     "n_days": 1,
+     "ci95": null,
+     "published": false
+    }
+   }
   }
  },
  "rule2_cdip_model_truth_m": {},
+ "rule2_drivers": {},
+ "rule2_note": "Model-as-truth. Non-independence: the MOP nowcast's inputs include CDIP 092 (NDBC 46222), the same buoy Rule 1 uses as truth.",
  "rule3_water_agreement": {
   "counts": {
-   "flagged_posted": 0,
-   "flagged_not": 10,
+   "flagged_posted": 1,
+   "flagged_not": 28,
    "not_posted": 0,
-   "neither": 0
+   "neither": 18
   },
   "per_break": {
    "Blackies / Newport Pier": {
     "flagged_posted": 0,
-    "flagged_not": 2,
+    "flagged_not": 3,
     "not_posted": 0,
-    "neither": 0
+    "neither": 1
    },
    "Newport, low 30s": {
     "flagged_posted": 0,
-    "flagged_not": 2,
+    "flagged_not": 3,
     "not_posted": 0,
-    "neither": 0
+    "neither": 1
    },
    "Huntington Pier": {
     "flagged_posted": 0,
-    "flagged_not": 2,
+    "flagged_not": 3,
     "not_posted": 0,
-    "neither": 0
+    "neither": 1
    },
    "Crystal Cove": {
     "flagged_posted": 0,
-    "flagged_not": 2,
+    "flagged_not": 3,
     "not_posted": 0,
-    "neither": 0
+    "neither": 1
    },
    "San Clemente Pier": {
     "flagged_posted": 0,
-    "flagged_not": 2,
+    "flagged_not": 3,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "15th Street": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "204s": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "36th Street": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "40th Street": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "54th Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "56th Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Agate Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Aliso Beach": {
+    "flagged_posted": 1,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Blackies": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Bolsa Chica": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Brooks Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Corona del Mar": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Crescent Bay": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Doheny State Beach": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Huntington Beach Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Huntington Cliffs": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Magnolia Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Newport Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Poche Beach": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "River Jetties": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "Rockpile": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Salt Creek": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "San Clemente State Beach": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Seal Beach Pier": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "T-Street": {
+    "flagged_posted": 0,
+    "flagged_not": 0,
+    "not_posted": 0,
+    "neither": 1
+   },
+   "Thalia Street": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
+    "not_posted": 0,
+    "neither": 0
+   },
+   "The Wedge": {
+    "flagged_posted": 0,
+    "flagged_not": 1,
     "not_posted": 0,
     "neither": 0
    }
   },
-  "library_outlook_days": 0
+  "library_outlook_days": 1
  },
  "rule4_verdict_calibration": {
-  "Skip it": {
-   "days": 10,
-   "mean_daily_mean_ft": 6.55,
-   "mean_daily_max_ft": 8.46
+  "capped": {
+   "Skip it": {
+    "days": 15,
+    "mean_daily_mean_ft": 5.72,
+    "mean_daily_max_ft": 7.55
+   }
+  },
+  "uncapped": {},
+  "note": "No uncapped spot-days yet: the table so far describes capped days only."
+ },
+ "rule6_hs_claim_sources_m": {
+  "CDIP MOP forecast (model output)": {
+   "T1": {
+    "0-24": {
+     "model": {
+      "n": 40,
+      "mae": 1.073,
+      "bias": -1.073,
+      "rmse": 1.099,
+      "correlation": 0.147,
+      "scatter_index": 0.586,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "persistence": {
+      "n": 40,
+      "mae": 0.485,
+      "bias": 0.485,
+      "rmse": 0.532,
+      "correlation": 0.225,
+      "scatter_index": 0.284,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "climatology": {
+      "n": 40,
+      "mae": 1.291,
+      "bias": -1.291,
+      "rmse": 1.316,
+      "correlation": -0.081,
+      "scatter_index": 0.702,
+      "n_days": 1,
+      "ci95": null,
+      "published": false
+     },
+     "skill_vs_persistence": {
+      "value": -1.213,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     },
+     "skill_vs_climatology": {
+      "value": 0.169,
+      "ci95": null,
+      "published": false,
+      "n_days": 1
+     }
+    }
+   },
+   "T2": {}
+  }
+ },
+ "rule6_srf_zone": {
+  "per_day": [
+   {
+    "date": "2026-12-04",
+    "claim_ft": {
+     "low": 2.0,
+     "high": 4.0,
+     "sets": null,
+     "mid": 3.0
+    },
+    "truth_T3_model": null,
+    "truth_T1_m": 1.823
+   },
+   {
+    "date": "2026-12-05",
+    "claim_ft": {
+     "low": 2.0,
+     "high": 4.0,
+     "sets": 5.0,
+     "mid": 3.0
+    },
+    "truth_T3_model": null,
+    "truth_T1_m": null
+   },
+   {
+    "date": "2026-12-06",
+    "claim_ft": {
+     "low": 2.0,
+     "high": 4.0,
+     "sets": null,
+     "mid": 3.0
+    },
+    "truth_T3_model": null,
+    "truth_T1_m": null
+   }
+  ],
+  "summary": {
+   "n_days_claimed": 3,
+   "n_days_with_truth": 1,
+   "labels": [
+    "human forecast (NWS)",
+    "units differ: surf height vs significant height"
+   ],
+   "published": false,
+   "note": "Counts only until 30 days with truth are archived (Rule 6 minimum sample)."
   }
  },
  "coverage": {
-  "openmeteo_days_skipped": 1,
-  "cdip_forecast_hours_awaiting_nowcast": 255
+  "openmeteo_days_skipped": 2,
+  "cdip_forecast_hours_awaiting_nowcast": 480
  }
 }

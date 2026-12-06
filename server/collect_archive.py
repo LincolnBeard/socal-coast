@@ -11,9 +11,24 @@ owns the only record; this script is the archive. It stores:
              County section, raw text plus the parsed fields.
   openmeteo  The Open-Meteo marine + wind forecast issued today for
              each core spot, 6 days hourly: the raw material our
-             verdicts (and half the industry's) are built from.
+             verdicts (and half the industry's) are built from. From
+             v4: the marine series carries wave_height (total) and
+             the returned grid cell per spot, plus two named models
+             (ecmwf_wam01, meteofrance_wave) fetched for all spots in
+             one call each, so Rule 6 can score forecasters by name.
+             GFS Wave is NOT archived: its Open-Meteo model id could
+             not be verified (gfs_seamless answers on the marine
+             endpoint but its mapping to GFS Wave is unverified, and
+             an unverified label in a pre-registered rule is worse
+             than a missing source).
   ndbc       The day's observations from buoys 46222 and 46224, the
-             offshore truth swell forecasts get scored against.
+             offshore truth swell forecasts get scored against, plus
+             (from v4) 46285 (CDIP 284, Capistrano Beach Nearshore,
+             11 m), the nearshore truth (Rule 6 tier T2).
+  coops      NOAA CO-OPS observations (from v4): 9410660 (Los
+             Angeles) observed water level and predictions, the tide
+             anomaly pair the Newport station (prediction-only)
+             cannot measure, and 9410230 wind, the wind truth.
   ochca      OC Beachinfo (OC Health) closures / warnings /
              advisories status: the labels the runoff model will be
              judged against.
@@ -109,10 +124,12 @@ def nws_srf():
 
 def get_json_slow(url):
     # Open-Meteo's free tier rate-limits bursts (429s), and this
-    # collector shares an egress IP with the live app. Pace and retry.
+    # collector shares an egress IP with the live app. Pace and retry
+    # with a longer ladder than v3: the 429s on 2026-12-03 and
+    # 2026-12-05 erased the section those days.
     import time
     last = None
-    for wait in (0, 8, 25):
+    for wait in (0, 10, 30, 90, 240):
         if wait:
             time.sleep(wait)
         try:
@@ -122,31 +139,71 @@ def get_json_slow(url):
     raise last
 
 
+MARINE_VARS = ("wave_height,swell_wave_height,swell_wave_period,"
+               "swell_wave_direction,wind_wave_height,secondary_swell_wave_height")
+# Verified against the live API 2026-12-05 (each id answered with
+# data at a snapped cell). GFS Wave's id is unverified; see header.
+OM_MODELS = {"ecmwf_wam01": "ECMWF WAM 9 km",
+             "meteofrance_wave": "MFWAM (Meteo-France)"}
+
+
+def _multi(url):
+    resp = get_json_slow(url)
+    return [resp] if isinstance(resp, dict) else resp
+
+
 def openmeteo():
+    # Every request is multi-location (all five spots in one call):
+    # four Open-Meteo calls a day in total. The free tier rate-limits
+    # this shared egress IP hard (429s erased the section on
+    # 2026-12-03 and 2026-12-05 under the old 12-call shape), so call
+    # count is a reliability feature, not a nicety.
     import time
+    lats = ",".join(str(s["lat"]) for s in coast.SPOTS)
+    lons = ",".join(str(s["lon"]) for s in coast.SPOTS)
+    marine = _multi(
+        "https://marine-api.open-meteo.com/v1/marine"
+        f"?latitude={lats}&longitude={lons}"
+        f"&hourly={MARINE_VARS}"
+        "&forecast_days=6&timezone=America%2FLos_Angeles")
+    time.sleep(2)
+    wind = _multi(
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={lats}&longitude={lons}"
+        "&hourly=wind_speed_10m,wind_direction_10m"
+        "&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph")
     out = {}
-    for spot in coast.SPOTS:
-        lat, lon = spot["lat"], spot["lon"]
-        marine = get_json_slow(
-            "https://marine-api.open-meteo.com/v1/marine"
-            f"?latitude={lat}&longitude={lon}"
-            "&hourly=swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height"
-            "&forecast_days=6&timezone=America%2FLos_Angeles")
+    for spot, mloc, wloc in zip(coast.SPOTS, marine, wind):
+        out[spot["name"]] = {
+            "marine_hourly": mloc.get("hourly"),
+            "wind_hourly": wloc.get("hourly"),
+            "cell": {"latitude": mloc.get("latitude"),
+                     "longitude": mloc.get("longitude")},
+        }
+    models = {}
+    for mid in OM_MODELS:
+        try:
+            resp = _multi(
+                "https://marine-api.open-meteo.com/v1/marine"
+                f"?latitude={lats}&longitude={lons}"
+                f"&hourly={MARINE_VARS}&forecast_days=6"
+                f"&timezone=America%2FLos_Angeles&models={mid}")
+            per_spot = {}
+            for spot, loc in zip(coast.SPOTS, resp):
+                per_spot[spot["name"]] = {
+                    "cell": {"latitude": loc.get("latitude"),
+                             "longitude": loc.get("longitude")},
+                    "hourly": loc.get("hourly"),
+                }
+            models[mid] = per_spot
+        except Exception as e:
+            models[mid] = {"error": f"{type(e).__name__}: {e}"}
         time.sleep(2)
-        wind = get_json_slow(
-            "https://api.open-meteo.com/v1/forecast"
-            f"?latitude={lat}&longitude={lon}"
-            "&hourly=wind_speed_10m,wind_direction_10m"
-            "&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph")
-        time.sleep(2)
-        out[spot["name"]] = {"marine_hourly": marine.get("hourly"),
-                             "wind_hourly": wind.get("hourly")}
-    return {"spots": out}
+    return {"spots": out, "models": models, "model_labels": OM_MODELS}
 
 
-def ndbc():
-    out = {}
-    for stn in ("46222", "46224"):
+def _ndbc_station(stn):
+    if True:
         raw = get(f"https://www.ndbc.noaa.gov/data/realtime2/{stn}.txt")
         rows = []
         for line in raw.splitlines():
@@ -193,9 +250,64 @@ def ndbc():
                                   p[10] if len(p) > 10 else None])
         except Exception:
             spec_rows = []
-        out[stn] = {"latest": rows[0] if rows else None, "rows_tail": rows[:50],
-                    "spec_rows": spec_rows[:50]}
+        return {"latest": rows[0] if rows else None, "rows_tail": rows[:50],
+                "spec_rows": spec_rows[:50]}
+
+
+def ndbc():
+    # 46285 (CDIP 284) joined in v4 as the nearshore truth (T2). A dead
+    # station is recorded per station, never fatal to the section.
+    out = {}
+    for stn in ("46222", "46224", "46285"):
+        try:
+            out[stn] = _ndbc_station(stn)
+        except Exception as e:
+            out[stn] = {"error": f"{type(e).__name__}: {e}"}
     return {"stations": out}
+
+
+def coops():
+    # NOAA CO-OPS, last 48 h hourly, GMT. 9410660 (Los Angeles) is the
+    # nearest station that OBSERVES water level; Newport 9410580 is
+    # prediction-only. 9410230 (LA Berth 161 area) wind is the wind
+    # truth, labeled with its distance in the scorer, never silently.
+    from urllib.parse import quote
+    now = datetime.now(timezone.utc)
+    begin = quote((now - timedelta(hours=48)).strftime("%Y%m%d %H:%M"))
+    end = quote(now.strftime("%Y%m%d %H:%M"))
+    base = ("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+            f"?begin_date={begin}&end_date={end}&time_zone=gmt&interval=h"
+            "&units=english&format=json&application=socal-coast-archive")
+
+    def series(station, product, fields):
+        doc = get_json(f"{base}&station={station}&product={product}"
+                       + ("&datum=MLLW" if product in ("water_level", "predictions") else ""))
+        # predictions answers under its own key, not "data" (verified
+        # live 2026-12-05; reading only "data" silently archived an
+        # empty predictions series on the first v4 run).
+        rows = doc.get("data") or doc.get("predictions") or []
+        return [[r.get("t")] + [r.get(f) for f in fields] for r in rows]
+
+    def attempt(fn):
+        try:
+            return fn()
+        except Exception as e:
+            return {"error": f"{type(e).__name__}: {e}"}
+
+    return {
+        "stations": {
+            "9410660": {
+                "name": "Los Angeles",
+                "water_level_ft": attempt(lambda: series("9410660", "water_level", ["v"])),
+                "predictions_ft": attempt(lambda: series("9410660", "predictions", ["v"])),
+            },
+            "9410230": {
+                "name": "Los Angeles Berth 161 (wind)",
+                "wind": attempt(lambda: series("9410230", "wind", ["s", "d", "g"])),
+                "wind_units": "s and g in knots as returned, d in degrees",
+            },
+        }
+    }
 
 
 def ochca():
@@ -273,6 +385,16 @@ def cdip_mop(day):
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     das = get("https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/model/MOP_alongshore/OC337_forecast.nc.das", timeout=45)
     m = re.search(r'date_created\s+"([^"]+)"', das)
+    # Which driver (WW3 vs ECMWF) fed this forecast is recorded per
+    # Rule 2 v2: any global attribute whose name or value mentions a
+    # model, source or driver. The per-row waveModelInputSource the
+    # NCSS CSV was asked for never arrives (rows stay 6-wide), so the
+    # .das attributes are the record. Empty list = not stated.
+    fc_attrs = []
+    for name, val in re.findall(r'(\w+)\s+"([^"]{1,200})";', das):
+        if re.search(r"model|source|driv|input", name + " " + val, re.I):
+            fc_attrs.append(f"{name}={val}")
+    fc_attrs = fc_attrs[:20]
     points = {}
     for label, meta in MOP_POINTS.items():
         try:
@@ -291,6 +413,7 @@ def cdip_mop(day):
         "attribution": "Data courtesy of CDIP, Scripps Institution of Oceanography (https://cdip.ucsd.edu/)",
         "label": "model-as-truth: modeled Hs at 10 m depth, not surf face height",
         "forecast_issued": m.group(1) if m else None,
+        "forecast_attrs": fc_attrs,
         "nowcast_day": target,
         "points": points,
     }
@@ -302,13 +425,14 @@ def main():
         "meta": {
             "date": day,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v3",
+            "collector": "server/collect_archive.py v4",
             "note": "Daily verification snapshot. See data/archive/README.md.",
         },
         "ours": section(our_doc),
         "nws_srf": section(nws_srf),
         "openmeteo": section(openmeteo),
         "ndbc": section(ndbc),
+        "coops": section(coops),
         "ochca": section(ochca),
         "cdip_mop": section(lambda: cdip_mop(day)),
     }

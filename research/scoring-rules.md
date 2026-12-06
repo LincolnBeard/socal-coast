@@ -186,3 +186,195 @@ coverage dates, under the same honesty clause as the criteria.
 **Changing these rules.** Only by a new dated section in this file,
 with any criterion 4 verdict already published restated under the
 new rules alongside the old.
+
+## Rules v2 restatement (2026-12-05)
+
+Adopted 2026-12-05, after the forecast verification research
+(`research/forecast-verification-research.md`). This section changes
+Rules 1, 2 and 4 as stated below and adds Rule 6. Rules 3 and 5 are
+unchanged. The scorer implements v2 from this date; figures computed
+under v1 are restated under v2 wherever the archive allows it.
+
+**Withdrawn figure.** The v1 Rule 1 lead-0 skill of -1.257 (n = 35,
+published 2026-12-04 from the 2026-12-03 and 2026-12-04 archive
+files) is withdrawn. Every scored target hour preceded the file's
+capture time (06:13 PST on 2026-12-04), so the forecast was scored on
+hours that had already happened, and the persistence baseline used a
+buoy observation from after most of those hours. The v1 MAE figures
+from that sample describe the same contaminated sample and are not
+to be cited either. Under v2 the sample is re-scored with past
+targets excluded; until a cell reaches the v2 minimum sample, the
+scoreboard shows counts, not skill.
+
+**Rule 1 v2 (replaces the v1 lead, baseline and metric definitions;
+the station map and the 45-minute truth window are unchanged).**
+
+- Forecast quantity: Open-Meteo `wave_height` (total significant
+  height). The v1 energy sum of the primary swell and wind-wave
+  partitions is kept as a secondary diagnostic, because it matches
+  what the app scores. Archive files before collector v4 carry no
+  `wave_height`; on those files the diagnostic is what is scored,
+  and the figure is labeled as such.
+- Lead is measured in hours from the archive file's capture time
+  (`meta.captured_at`), binned 0-24, 24-48, 48-72, 72-96, 96-120,
+  120-144. Target hours before capture are excluded.
+- Persistence uses only buoy observations at or before capture.
+- A second baseline is added: climatology, the CDIP MOP hindcast
+  (2000-2025) median Hs at the target spot's MOP point over a
+  plus/minus 15 day-of-year window. Skill is reported against each
+  baseline separately.
+- Scoring is per buoy. Forecast series that are identical (the same
+  returned grid cell) are deduplicated before any pooling; per-buoy
+  results are reported before any pooled figure.
+- Metrics per cell: n, n_days (distinct target days), MAE, bias,
+  RMSE, correlation, scatter index (RMSE / mean observed). Every
+  metric carries a 95% block-bootstrap interval resampling whole
+  target days (2,000 resamples, seed recorded with the run).
+- Minimum sample: no metric is published for a cell with fewer than
+  30 distinct target days; below that, counts only. A skill score is
+  published only when source and baseline both meet the minimum in
+  the same cell.
+- Diagnostics (descriptive, same minimums): error stratified by peak
+  direction sector (S 170-220, SW 220-250, W 250-285, NW 285-320
+  degrees, from the archived .spec SwD, else mwd), by observed-Hs
+  tercile, and by peak period band (under 8 s, 8-12 s, over 12 s).
+  These bins are fixed here, in advance.
+- Absolute errors carry this caveat wherever they appear: truth is
+  deep offshore water (46222 at 477 m depth, about 36 km west of
+  Blackies; 46224 at 223 m depth), so absolute error includes
+  representativeness error; rankings between forecasters on the same
+  truth are the primary use.
+
+**Rule 2 v2 (the forecast, truth and model-as-truth labeling are
+unchanged).**
+
+- Lead is measured in hours from `forecast_issued`, binned as Rule 1.
+- The forecast's driver (`waveModelInputSource` or the product's
+  global attributes) is recorded per archive day from collector v4.
+  A driver change starts a new series; days before the driver was
+  recorded are labeled driver unknown.
+- Non-independence: the MOP nowcast's inputs include CDIP 092 (NDBC
+  46222), the same buoy Rule 1 uses as truth. Wherever Rules 1 and 2
+  appear together, that note appears with them.
+
+**Rule 4 v2.** The table is split by water-cap state (capped vs
+uncapped, from the morning's runoff and outlook state in the same
+archive file). Until an uncapped day exists, the table is labeled as
+describing capped days only.
+
+## Rule 6: published forecasts vs the same truth (pre-registered 2026-12-05)
+
+Pre-registered 2026-12-05, before any Rule 6 score was computed.
+Adopted as drafted in `research/forecast-verification-research.md`
+section 3; the wording below governs.
+
+- **Forecasts.** Each source is archived daily as issued, with its
+  own issue time, and scored separately. Sources are never pooled.
+  - **Hs-claim sources**, whose number is significant wave height in
+    open water: Open-Meteo named models (ECMWF WAM, GFS Wave, MFWAM,
+    best match), using `wave_height` (total); the NWPS point forecast
+    at 46224 once adopted; the CDIP MOP forecast (Rule 2 covers it
+    against the nowcast; here it is also scored against observed
+    truth).
+  - **Surf-claim sources**, whose number is a surf or face-height
+    estimate of undefined statistic: the NWS SRF "Surf Height" for
+    Orange County Coastal Areas.
+- **Issue and lead.**
+  - Issue time is the source's own time where it has one (SRF
+    `issuanceTime`, MOP `forecast_issued`); otherwise the archive's
+    `meta.captured_at`.
+  - Lead is measured from issue: in hours for hourly sources, binned
+    0-24, 24-48, ... h, and as period index for the SRF (period 1 =
+    "TODAY", period 2 = the next named day).
+  - A target hour, or an SRF period whose daylight window has begun
+    before issue, is not a forecast and is excluded.
+- **Truth, in tiers, never mixed in one figure.**
+  - **T1, observed offshore Hs:** NDBC WVHT, 46222 (north spots and
+    Crystal Cove) and 46224 (San Clemente), nearest row within 45 min.
+  - **T2, observed nearshore Hs:** CDIP 284 (NDBC 46285, 11 m) for
+    south-county targets, once archived.
+  - **T3, modeled nearshore Hs (model-as-truth):** the MOP nowcast at
+    the target's MOP point, at 10 m depth. Labeled model-as-truth
+    everywhere. Its inputs include 46222 (CDIP 092), so it is not
+    independent of T1.
+- **Hs-claim scoring** (same measures as Rule 1 v2). Per source, lead
+  bin and truth tier: n and n_days; MAE, bias (forecast minus
+  observed), RMSE, correlation, and scatter index, in metres with
+  feet as presentation; baselines persistence (truth at or before
+  issue, held constant) and climatology (MOP hindcast 2000-2025 at
+  the same point, plus/minus 15 day-of-year window, median Hs), with
+  skill = 1 - MAE / MAE_baseline against each; deduplication of
+  identical forecast series; per-buoy results before any pooled
+  figure.
+- **Surf-claim scoring (the SRF). Zone level, not per break.**
+  - **Why zone level.** The SRF issues one range for the whole Orange
+    County coast. Assigning it to breaks would invent a precision the
+    forecaster did not claim.
+  - **Zone truth for a day:** for each OC core-spot MOP point (OC427,
+    OC447, OC515, OC337, OC043; T3), the mean Hs over 07:00-17:00
+    local. The zone truth is the median across points, with the
+    min-max across points reported beside it. A parallel T1 version
+    uses the daylight mean of 46222 and 46224. T1 and T3 are reported
+    separately.
+  - **The claim parsed:** low L and high U in feet from "L to U feet",
+    a single "N feet" as L = U = N, and "sets to S feet" recorded as
+    S. S is recorded, not scored in v1 of this rule: no truth here
+    measures sets.
+  - **Face height vs Hs, the central constraint.** The SRF's statistic
+    is undefined (NWSI 10-320 defines none) and is in practice a
+    breaker-face convention. Truth is Hs. They are different
+    quantities, and no figure in this rule may present SRF-minus-Hs
+    as an "error". Allowed, and labeled "units differ: surf height vs
+    significant height":
+    1. **Ratio track:** the midpoint (L+U)/2 divided by zone-truth Hs,
+       in feet, reported as median and interquartile range with
+       n_days. Descriptive only, never fitted into a transfer
+       function, never labeled accuracy.
+    2. **Discrimination:** Spearman rank correlation between the
+       midpoint and zone truth across days. Does a bigger SRF number
+       mean bigger water?
+    3. **Change skill:** for consecutive days with both forecasts and
+       truth, the share of days where the sign of the forecast's
+       day-over-day change (up, flat within plus/minus 0.5 ft, down)
+       matches the sign of truth's change (up, flat within plus/minus
+       10 percent, down), against a climatological base rate. Change
+       skill is unit-free.
+    4. **Range consistency (diagnostic only):** the range width U - L,
+       and whether the ordering of daily truth is preserved inside
+       the ranges.
+  - **What is not allowed.** A coverage rate ("truth fell inside
+    2-4 ft") against Hs truth is not reported: the range is in surf
+    units and the truth is not, so coverage would be a units
+    artifact. Coverage becomes reportable only with a face-height
+    truth, and none exists in this archive.
+- **If a source states a range in Hs units** (none does today), it is
+  scored with both: coverage (the share of targets with L <= truth
+  <= U) and range miss distance (0 inside the range, otherwise the
+  distance to the nearer edge), reported beside the mean width. A
+  pre-registered interval score with a stated nominal coverage is
+  left for a later version of this rule: the sources do not state
+  one.
+- **Minimum samples.** As Rule 1 v2: no metric published below 30
+  distinct target days in its cell (counts only below that), every
+  metric with a 95% block-bootstrap interval over target days
+  (2,000 resamples, seed recorded), and skill published only when
+  source and baseline both meet the minimum in the same cell.
+- **Honesty labels**, carried on every figure, table row and chart:
+  the source name and "model output" or "human forecast (NWS)"; the
+  truth tier ("observed offshore Hs (NDBC 46222, 36 km west)",
+  "observed nearshore Hs (CDIP 284, 11 m)" or "modeled Hs at 10 m
+  (CDIP MOP, model-as-truth)"); "units differ: surf height vs
+  significant height" on every surf-claim figure; n, n_days, the lead
+  bin and the interval; and for skill, which baseline. No figure says
+  "accurate", "right" or "correct". Rankings between sources are
+  stated only where their intervals do not overlap.
+- **Known limits of this rule.**
+  - No face-height truth exists. Breaker height is not observed by
+    any archived source, and check-in size bands are private (never
+    public at any delay) and are not a calibrated instrument. The SRF
+    is therefore scored for discrimination and change, never for
+    absolute accuracy.
+  - T1 is offshore and deep (477 m and 223 m depth). T3 shares inputs
+    with T1. T2 covers the south county only.
+  - Wind forecasts stay unscored until a wind truth is archived
+    (CO-OPS 9410230, labeled with its distance).
