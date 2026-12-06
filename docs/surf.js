@@ -411,16 +411,27 @@
   function mopShape(m) {
     if (!m) return "";
     const parts = [];
+    let glyph = "";
     const n = MOP_NORMALS[m.point];
     if (n != null && m.dp_deg != null) {
       const d = Math.round(angOff(m.dp_deg, n)); // classified on the shown whole degree, so label and number agree
       parts.push(`${d < 12 ? "Straight-on swell, closeout risk" : d <= 40 ? "Angled swell, peeling" : "Steep angle, fast sections"} (swell angle ${d}° off straight-on)`);
+      // Swell angle glyph: a fixed schematic (shore at the bottom,
+      // straight-on vertical), never a compass bearing. S is the signed
+      // offset dp - normal; the same number in coming-from or travel
+      // framing (both sides shift by 180). Rounded half away from zero
+      // so |S| always equals the whole degree the text prints. Shown
+      // only up to 60 degrees, where the drawing still reads; beyond
+      // that the text carries it alone. Decorative: aria-hidden.
+      const raw = ((m.dp_deg - n + 540) % 360) - 180;
+      const S = Math.sign(raw) * Math.round(Math.abs(raw));
+      if (Math.abs(S) <= 60) glyph = `<svg class="mop-glyph" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin:-4px 4px -4px 0;overflow:visible"><line x1="1" y1="14" x2="15" y2="14" stroke-opacity="0.45"/><line x1="8" y1="3" x2="8" y2="13" stroke-opacity="0.45" stroke-dasharray="1.5 1.8"/><g transform="rotate(${S} 8 8)"><line x1="8" y1="2.5" x2="8" y2="11.5"/><polyline points="5.2,8.8 8,12 10.8,8.8"/></g></svg>`;
     }
     if (m.hs_m != null && m.tp_s > 0) {
       const s0 = m.hs_m / (1.56 * m.tp_s * m.tp_s);
       parts.push(s0 < 0.010 ? "Pitching tendency" : "Spilling tendency");
     }
-    return parts.length ? `<br><span class="mop-shape">Model read: ${parts.join(" · ")}</span>` : "";
+    return parts.length ? `<br><span class="mop-shape">${glyph}Model read: ${parts.join(" · ")}</span>` : "";
   }
   function mopLine(m, fc) {
     if (!m || m.hs_m == null) return "";
