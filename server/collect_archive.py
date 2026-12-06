@@ -28,7 +28,13 @@ owns the only record; this script is the archive. It stores:
   coops      NOAA CO-OPS observations (from v4): 9410660 (Los
              Angeles) observed water level and predictions, the tide
              anomaly pair the Newport station (prediction-only)
-             cannot measure, and 9410230 wind, the wind truth.
+             cannot measure, and 9410230 (La Jolla) wind.
+  usgs       USGS river discharge (from v5) via the OGC API for
+             five OC outlet gauges (Santa Ana River at Santa Ana and
+             below Prado Dam, Santiago Creek, San Juan Creek, Bonita
+             Creek): the flow record the water outlook will later be
+             judged and refit against. A gauge with no live discharge
+             is recorded as no_live_discharge, never an error.
   ochca      OC Beachinfo (OC Health) closures / warnings /
              advisories status: the labels the runoff model will be
              judged against.
@@ -269,8 +275,9 @@ def ndbc():
 def coops():
     # NOAA CO-OPS, last 48 h hourly, GMT. 9410660 (Los Angeles) is the
     # nearest station that OBSERVES water level; Newport 9410580 is
-    # prediction-only. 9410230 (LA Berth 161 area) wind is the wind
-    # truth, labeled with its distance in the scorer, never silently.
+    # prediction-only. 9410230 is La Jolla, about 90 km south of the
+    # OC spots (an earlier version of this comment mislabeled it as
+    # an LA station); its wind is regional context, not spot truth.
     from urllib.parse import quote
     now = datetime.now(timezone.utc)
     begin = quote((now - timedelta(hours=48)).strftime("%Y%m%d %H:%M"))
@@ -302,12 +309,64 @@ def coops():
                 "predictions_ft": attempt(lambda: series("9410660", "predictions", ["v"])),
             },
             "9410230": {
-                "name": "Los Angeles Berth 161 (wind)",
+                "name": "La Jolla (wind)",
                 "wind": attempt(lambda: series("9410230", "wind", ["s", "d", "g"])),
                 "wind_units": "s and g in knots as returned, d in degrees",
             },
         }
     }
+
+
+# OC outlet gauges verified live on the USGS OGC API 2026-12-06
+# (research/engine-upgrade-results.md Phase 1.1). The architecture
+# draft's Ballona, LA River and Tijuana gauges have no live discharge
+# (records ended 1978-1982), so the set is the live OC drivers.
+USGS_GAUGES = {
+    "11078000": "Santa Ana R at Santa Ana",
+    "11074000": "Santa Ana R bl Prado Dam",
+    "11077500": "Santiago C at Santa Ana",
+    "11046530": "San Juan C at La Novia St Br, San Juan Capistrano",
+    "11048600": "Bonita C at Irvine",
+}
+
+
+def usgs(day):
+    # Discharge via the OGC API (WaterServices retires Q1 2027; OGC
+    # reads need no key). Archives the full local day before the
+    # archive date (D-1) as [time, cfs] rows, with the approval status
+    # recorded once per gauge; provisional values are archived as
+    # issued. The interval parameter is `datetime` (verified live
+    # 2026-12-06; Plan A in the results report wrote `time`, which the
+    # API does not use for intervals). An empty FeatureCollection
+    # means the gauge's discharge record has ended: recorded per
+    # gauge as no_live_discharge, never an error.
+    start = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=1)).replace(tzinfo=PT)
+    end = start + timedelta(days=1)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    interval = (start.astimezone(timezone.utc).strftime(fmt) + "/"
+                + end.astimezone(timezone.utc).strftime(fmt))
+    out = {}
+    for gid, name in USGS_GAUGES.items():
+        doc = get_json("https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+                       f"?f=json&monitoring_location_id=USGS-{gid}&parameter_code=00060"
+                       f"&datetime={interval}&limit=200")
+        feats = doc.get("features") or []
+        if not feats:
+            out[gid] = {"name": name, "status": "no_live_discharge"}
+            continue
+        rows = []
+        for f in feats:
+            p = f.get("properties") or {}
+            try:
+                v = float(p.get("value"))
+            except (TypeError, ValueError):
+                v = None
+            rows.append([p.get("time"), v])
+        out[gid] = {"name": name, "status": "ok",
+                    "approval_status": (feats[0].get("properties") or {}).get("approval_status"),
+                    "unit": "ft^3/s", "rows": rows}
+    return {"source": "USGS OGC API, continuous discharge (00060)",
+            "day_local": start.strftime("%Y-%m-%d"), "gauges": out}
 
 
 def ochca():
@@ -425,14 +484,15 @@ def main():
         "meta": {
             "date": day,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v4",
-            "note": "Daily verification snapshot. See data/archive/README.md.",
+            "collector": "server/collect_archive.py v5",
+            "note": "Daily verification snapshot. v5 adds the usgs section (river discharge via the OGC API). See data/archive/README.md.",
         },
         "ours": section(our_doc),
         "nws_srf": section(nws_srf),
         "openmeteo": section(openmeteo),
         "ndbc": section(ndbc),
         "coops": section(coops),
+        "usgs": section(lambda: usgs(day)),
         "ochca": section(ochca),
         "cdip_mop": section(lambda: cdip_mop(day)),
     }

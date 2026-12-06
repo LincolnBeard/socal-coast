@@ -378,3 +378,76 @@ section 3; the wording below governs.
     with T1. T2 covers the south county only.
   - Wind forecasts stay unscored until a wind truth is archived
     (CO-OPS 9410230, labeled with its distance).
+
+
+## Rule 7 (adopted 2026-12-06): face-height forecasts vs check-in size bands
+
+Adopted by Kevin on 2026-12-06 from `research/RULE7_PROPOSAL.md` (drafted
+the same day on branch `claude/engine-upgrade`, merged in 2cb934d), with the
+proposal's defaults: the 5-device floor stands, the four break clusters
+stand, and the engine's set height is recorded, not scored. The adoption
+date is the pre-registration date. No Rule 7 score has been computed. At
+adoption the archive holds 1 usable size band, so the rule publishes
+nothing until its minimum sample is met.
+
+- **Forecast quantity.** A face range [F_lo, F_hi] in feet at a named
+  break and local hour, with its issue time and engine version (for
+  this engine: face_min and face_max, after any `C_spot`/`R_spot`).
+  The engine's set height is recorded, not scored (no truth measures
+  sets). Every engine version is a separate source. Sources are never
+  pooled.
+- **Truth.** A check-in record (`data/checkins/checkins.jsonl`) with a
+  Q2 `size_band` at the same break, matched to the forecast hour equal
+  to the record's `hour` on its `date`. Band to feet, as the check-in
+  spec words them: 0 under 1 ft; 1 about 1-3 ft; 2 about 3-4 ft; 3
+  about 4-6 ft; 4 6 ft and up. Records are excluded when the spot is
+  not a break (e.g. "Setup Test"), the hour is outside daylight
+  (sunTimes, the same rule as bestWinFor), or the record was edited
+  after the forecast's target hour plus 24 h. The check-in weighting
+  rules (written 2026-12-04) apply unchanged. Truth is one person's eye
+  on "most sets". It is labeled "reported size", never "observed
+  height".
+- **Issue and lead.** As Rule 6: lead from the source's own issue
+  time; a target hour that began before issue is not a forecast. Lead
+  bins 0-24, 24-48, 48-72 h. Same-day nowcast-driven output is scored
+  as lead 0 and labeled "nowcast (model-as-truth input)".
+- **Metrics, per source, break cluster and lead bin.**
+  1. **Band hit rate:** the share of records whose band interval
+     overlaps [F_lo, F_hi].
+  2. **Band distance:** 0 if the intervals overlap, else the number of
+     whole bands between the forecast's nearest band and the reported
+     band. Report the mean and the distribution, and the signed mean
+     (forecast high is positive).
+  3. **Rank agreement:** Spearman correlation between the forecast
+     midpoint and the band index across records.
+  4. **Interval width:** the mean F_hi - F_lo, reported beside the hit
+     rate so that a wide range cannot buy hits unseen.
+  No feet-valued MAE against a band midpoint is published: the bands
+  are ordinal and open-ended at the top.
+- **Minimum sample.** No metric is published for a cell with fewer
+  than 30 matched records spanning at least 10 distinct target days
+  and at least 5 distinct devices; below that, counts only. Every
+  published metric carries a 95% block-bootstrap interval resampling
+  whole target days (2,000 resamples, seed recorded).
+- **Calibration is separate from scoring.** A fitted `C_spot` or
+  `R_spot` is private (fitted parameters never enter the public repo).
+  It may be fitted only on check-ins dated before a pre-declared
+  cutoff, and Rule 7 scores only records after that cutoff. Any fit
+  needs at least 30 matched records at that break or break cluster.
+  Fitting to the NWS SRF is not allowed (Rule 6: the SRF ratio is never
+  fitted into a transfer function).
+- **What is never published.** Per the check-in privacy rules:
+  individual records, record counts per break or per day, or anything
+  about a person. Cells are published as metrics at break-cluster level
+  (north OC beach breaks, Newport, Laguna, south OC). A cell that would
+  reveal a count under the minimum shows "not enough reports yet"
+  without the count.
+- **Labeling.** Face output is labeled "model estimate of face height
+  (CDIP MOP model input, uncalibrated)" until a fit passes this rule
+  out of sample. MOP stays "model-as-truth", never observations. Any
+  blended wind-sea partition is labeled "estimated". Results are
+  labeled "vs reported size (check-ins)".
+- **Baselines.** Skill is reported against (a) persistence: the band
+  reported at the same break on the previous check-in day, when one
+  exists; (b) a constant: the median band across all scored records.
+  Skill is published only for cells that meet the minimum sample.

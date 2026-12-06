@@ -535,3 +535,16 @@ Flag counts over all 14,689 hours: `waveFlagPrimary` {1: 14689}, `waveFlagSecond
 
 Type: 1 natural/planar (`waveDm`/`Sxx`/`Sxy` present), 0 coastal structures,
 2 complex bathymetry (no `waveDm`).
+
+
+## Correction (2026-12-06): Poche Beach mapping
+
+The Poche Beach rows in the appendices above (OC087) were joined on
+2026-12-04 from coordinates 33.4469,-117.6539. The current surf.js pin
+(33.4412,-117.6460, set 2026-12-03 at the Poche Creek mouth, county
+station S-15) joins to **OC077** by both the backbeach and transect
+methods, its transect line passing about 10 m off the break
+(`research/engine-upgrade-results.md`, Phase 1.3). `MOP_SPOTS` in
+`server/coast.py` was changed from OC087 to OC077 on 2026-12-06. The
+appendix tables stand as the record of the Dec 4 join at the old
+coordinates; they are not rewritten.

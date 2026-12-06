@@ -824,7 +824,7 @@ MOP_SPOTS = [
     ("Rockpile", "OC274", False), ("Thalia Street", "OC259", False),
     ("Agate Street", "OC249", False), ("Brooks Street", "OC218", False),
     ("Aliso Beach", "OC219", False), ("Salt Creek", "OC175", False),
-    ("Doheny State Beach", "OC113", True), ("Poche Beach", "OC087", False),
+    ("Doheny State Beach", "OC113", True), ("Poche Beach", "OC077", False),
     ("204s", "OC045", False), ("San Clemente Pier", "OC043", False),
     ("T-Street", "OC039", False), ("San Clemente State Beach", "OC019", False),
     ("San Onofre", "D1177", False), ("Cottons", "OC008", False),
