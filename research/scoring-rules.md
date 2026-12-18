@@ -451,3 +451,503 @@ nothing until its minimum sample is met.
   reported at the same break on the previous check-in day, when one
   exists; (b) a constant: the median band across all scored records.
   Skill is published only for cells that meet the minimum sample.
+
+## Rules v3 restatement (adopted 2026-12-17)
+
+Adopted by Kevin on 2026-12-17 after swarm review 1
+(`research/swarm-review-1.md`, ranked item 1), before the first
+30-day publication under any rule. Kevin accepted every recommended
+default in the draft (decisions D1-D14); accepted values are
+stated inline below. This
+section changes the publication, sampling-unit, interval, ranking,
+diagnostic, Rule 3, Rule 6, Rule 5 and Rule 7 provisions as stated
+below. Rules and provisions not named here are unchanged, including
+the check-in kill criteria, the check-in weighting rules, the water
+cap, and every honesty label. The scorer implements v3 from the
+adoption date; figures computed under v2 are restated under v3
+wherever the archive allows it (restatement below).
+
+**No publishable figure is retracted by this restatement, because none
+exists.** As of 2026-12-17 the archive holds 15 daily snapshots
+(2026-12-03 to 2026-12-17) and the largest cell in `scores.json`
+carries 13 days against the 30-day minimum. Every Rule 1, 2, 6 and 7
+cell is below its minimum; Rule 5 is not computable. What v3 changes
+is what the output contains and how future cells will be computed,
+before any cell crosses the floor. The withdrawn v1 Rule 1 lead-0
+skill of -1.257 (n = 35) stays withdrawn under the v2 restatement and
+does not reappear in any v3 output, table, or scoreboard draft,
+except in the restatement note that records its withdrawal.
+
+**1. Suppression: below-minimum metrics are absent, not flagged.**
+Below a cell's minimum sample, `scores.json` and every scoreboard
+draft contain counts only where counts are publishable (Rules 1, 2
+and 6: n and issue days; Rule 7: no count, "not enough reports yet"),
+and null for every metric, interval, skill, ratio and diagnostic
+value. Derived per-day series that would reveal a below-minimum
+metric (for example the Rule 6 SRF per-day claim/truth rows, from
+which the ratio track is arithmetic) are suppressed until the cell
+they feed is publishable. (D1, accepted).
+Presentational gating is abolished: if a number is in the committed
+file, it is published. The `published` flag may remain as a label; it
+is no longer the mechanism. `scores.json` gains `generated_at`,
+`rules_version`, bootstrap seed and block length on every run.
+
+This clause exists because the v2 output does not meet the v2 text.
+The rules have said "counts only" below 30 days since 2026-12-05; the
+2026-12-17 `scores.json` nevertheless carries metric values and
+intervals in below-minimum cells, marked `published: false`. That
+ends at v3 adoption, and the restatement in section 2 records the
+exposure honestly rather than describing the flag as suppression.
+
+**2. Day unit: the issue day.** The sampling unit is the issue day:
+the local date of the archive file (Rules 1 and 6 hourly sources),
+the `forecast_issued` date (Rule 2 and the CDIP MOP source in
+Rule 6), or the SRF issuance date (Rule 6 surf-claim cells), that
+carried the forecast. `n_days` means distinct issue days contributing
+a complete bin (clause 3). Distinct target days are reported as a
+secondary count where they differ. Rule text promising "distinct
+target days" (v2 Rules 1 and 6, Rule 7's minimum sample) is
+superseded by this clause wherever it appears; Rule 7's floor becomes
+30 matched records spanning at least 10 distinct issue days and at
+least 5 distinct devices. (D2, accepted).
+
+Rationale, stated once: forecasts issued on the same morning share
+one model run, one capture, and overlapping target windows with the
+mornings beside them. The archive file is also the unit that can be
+missing (three Open-Meteo days of fifteen are absent), so it is the
+unit whose absence the sample size must reflect. The v2 scorer
+already keys its day blocks by archive date; v3 makes the text match
+the computation instead of the reverse.
+
+**3. Complete bins only.** A lead bin for an issue day counts toward
+a cell only when (a) the bin window has fully elapsed, (b) truth
+coverage extends past the bin end, and (c) at least half the bin's
+expected hours are scored per deduplicated series. (D3, accepted)
+(the one-half completeness threshold). Partial final bins are
+excluded from metrics and from `n_days`. Excluded issue days are
+counted and listed by date in the coverage block, so exclusion is
+visible rather than silent. The same completeness rule applies to
+diagnostic strata and to SRF period cells (a period cell counts an
+issue day only when that period's daylight window has fully elapsed
+and zone truth exists for it).
+
+**4. Moving-block bootstrap.** Every interval resamples circular
+moving blocks of consecutive issue days, 2,000 resamples, seed
+recorded with the run. Block length is 4 issue days primary, with block lengths 3 and 5
+reported as sensitivity (D4, accepted). The v2
+independent-day bootstrap is retired: daily errors are autocorrelated
+(overlapping target windows guarantee it at longer leads), and
+independent resampling understates interval width. One seed is
+recorded per run and used across cells, so cell intervals are
+comparable within a run; the seed changes only by dated amendment.
+
+**5. Paired-difference ranking with a minimum important difference.**
+Sources are ranked only on paired differences over identical issue
+days and identical target hours: a paired moving-block interval for
+the MAE difference (or, for face and water claims, the hit-rate,
+interval-score or Brier difference named in their rules). A ranking
+is stated only when the paired interval excludes 0 **and** the point
+estimate exceeds the minimum important difference, delta_min:
+0.02 m MAE for Hs claims; 10 percentage points for face band hit
+rate at no greater mean width, or 5 percent interval-score
+improvement at the declared nominal level, for face claims; Rule 5's
+existing +0.03 Brier skill bar unchanged for water (D5, accepted). Non-overlap of marginal intervals is retired
+as a ranking rule; it wastes the pairing and was the v2 text's
+standard. Within each family of comparisons, Holm adjustment applies; the
+family is all source pairs compared within one lead bin and truth
+tier at one look (D6, accepted). A difference that is
+statistically distinguishable but smaller than delta_min is reported
+as "distinguishable, below the important-difference floor", never as
+a win.
+
+**6. The .spec period index defect, corrected.** The archived NDBC
+`.spec` rows are `[time, WVHT, SwH, SwP, WWH, SwD]`
+(`server/collect_archive.py`). The v2 scorer's `spec_index` reads
+row index 2 as swell period; index 2 is swell height in metres.
+Swell period is index 3. Every period-band diagnostic computed under
+v2 therefore classified rows by swell height, and in practice every
+row landed in "under 8 s". This is a defect correction, not a rule
+change: the period bands themselves (under 8 s, 8-12 s, over 12 s)
+are unchanged from v2. Affected output: the Rule 1
+`by_period_band` diagnostic only. Direction-sector diagnostics read
+index 5 (SwD) and are unaffected; no primary metric in any rule uses
+the period field. On adoption the index is corrected, covered by a
+fixture test that names each column, and period-band diagnostics are
+scored within lead bin under the same 30-issue-day minimum per
+stratum. Pooled-across-lead diagnostics are retired, because they mix
+lead effects into strata. All v2 period-band figures are withdrawn
+as miscomputed; none was publishable (clause 1), so nothing public
+is retracted.
+
+**7. Frozen terciles.** Observed-Hs tercile thresholds are fixed
+numbers per buoy, computed once from NDBC history at adoption and
+printed here (D7, accepted). Source: NDBC historical standard
+meteorological yearly files
+(`https://www.ndbc.noaa.gov/data/historical/stdmet/{station}h{year}.txt.gz`),
+WVHT in metres, 2015-2025 inclusive, missing values (>= 99)
+excluded, linear-interpolation quantiles at 1/3 and 2/3. Frozen
+thresholds: 46222 low/mid 0.76 m, mid/high 1.00 m (n = 188,820);
+46224 low/mid 0.77 m, mid/high 0.98 m (n = 187,334). Strata never recompute
+from the accumulating scored sample. The v2 scorer recomputes tercile
+edges from the pooled scored observations on every run, so the
+stratum definitions drift as the archive grows, contrary to the v2
+text's "these bins are fixed here, in advance". V3 makes the text
+true. Until the frozen thresholds are printed here, tercile
+diagnostics are not published at any sample size.
+
+**8. Rule 3: one row per break-day, frozen county matcher.** Rule 3
+remains agreement, not accuracy, with its v1 caveat unchanged and
+stated wherever the numbers appear. What changes is the counting:
+
+- One row per break-day. Where a break appears in both the core-spot
+  snapshot and the library outlooks (as five core breaks do, under
+  name variants), the library row supersedes the core duplicate. No
+  break-day is counted twice, and no break-day can be both flagged
+  and not flagged.
+- One flag definition for every row: runoff state dirty or raining,
+  or outlook level high or elevated where an outlook exists. Unknown
+  runoff with no outlook is "unknown", a separate reported category,
+  never "not flagged". (D8, accepted).
+- The county matcher is a versioned key table printed in this
+  section and frozen. The scorer no longer imports the live
+  production matcher, whose keys can change without a rules version.
+  Every archived county posting either matches its intended break
+  under the frozen table or is listed explicitly as no-break;
+  unmatched posting text is logged, never silently dropped. The
+  motivating misses, measured in swarm review 1: a Seal Beach
+  posting (14th Street, posted 2026-12-09, in the archived text
+  Dec 10-16) never matched its break, and a Broadway Creek /
+  Laguna Main Beach advisory (posted 2026-12-15) maps to no break.
+  A frozen table that still misses either is a failed implementation
+  of this clause, not a data problem.
+
+  Frozen key table (normalized substrings matched against a parsed
+  posting entry; the scorer table must agree exactly):
+
+  - 15th Street: `15th street`
+  - 204s: `204s`
+  - 36th Street: `36th street`
+  - 40th Street: `40th street`
+  - 54th Street: `54th street`
+  - 56th Street: `56th street`
+  - Agate Street: `agate street`
+  - Aliso Beach: `aliso`
+  - Blackies / Newport Pier: `blackies`, `newport pier`
+  - Bolsa Chica: `bolsa chica`
+  - Brooks Street: `brooks street`
+  - Church: `church`, `san mateo creek`
+  - Corona del Mar: `corona del mar`
+  - Cottons: `cottons`, `san mateo creek`
+  - Crescent Bay: `crescent bay`
+  - Crystal Cove: `crystal cove`
+  - Doheny State Beach: `doheny`, `san juan creek`
+  - Huntington Cliffs: `huntington cliffs`
+  - Huntington Pier: `huntington pier`, `huntington beach pier`
+  - Lower Trestles: `lower trestles`, `san mateo creek`
+  - Magnolia Street: `magnolia street`
+  - Middles: `middles`, `san mateo creek`
+  - Newport Pier: `newport pier`
+  - Newport, low 30s: `newport low 30s`, `32nd street`, `30th street`
+  - Poche Beach: `poche`
+  - River Jetties: `river jetties`, `santa ana river`
+  - Rockpile: `rockpile`
+  - Salt Creek: `salt creek`
+  - San Clemente Pier: `san clemente pier`
+  - San Clemente State Beach: `san clemente state beach`
+  - San Onofre: `san onofre`
+  - Seal Beach Pier: `seal beach`
+  - T-Street: `t street`, `t-street`
+  - Thalia Street: `thalia street`
+  - The Wedge: `the wedge`
+  - Upper Trestles: `upper trestles`, `san mateo creek`
+
+  Explicit no-break posting places (listed as no-break with reason,
+  never silently dropped): Broadway Creek / Laguna Main Beach,
+  Huntington Harbour, Coral Cay Beach, Newport Bay / Tower Harbor
+  Marina. Any other unmatched posting text is logged as no-break
+  with reason "no frozen key matched".
+
+- Same-day posting is the primary comparison; next-day posting is a
+  separately reported sensitivity, because county postings lag.
+  Core and library strata are reported separately before any pooled
+  2x2. Time-to-flag is reported beside the counts. Never accuracy.
+
+**9. SRF period cells.** The Rule 6 surf-claim scoring is unchanged
+in substance (zone level only; ratio track, discrimination and
+change skill; "units differ: surf height vs significant height" on
+every figure; never fitted into a transfer function; no coverage
+rate against Hs truth) and changes in cell structure:
+
+- Period 1 ("TODAY") and period 2 (the next named day) are separate
+  cells, each with its own 30-issue-day minimum. Later periods, if
+  archived, are recorded and not scored until a dated amendment
+  names them.
+- Each issued claim is scored once per issue-target pair. The v2
+  scorer's collapse to the latest claim per target date is retired;
+  it hid period overlap across issue days and made period 2
+  unscoreable as its own cell.
+- Sets parsing covers both "with sets to S feet" and "feet, sets to
+  S feet", fixture-tested against archived text. S remains recorded,
+  not scored.
+- T1 zone truth is the mean of the two buoy daylight means (equal
+  buoy weight), not a pool of both buoys' rows. T3 zone truth remains
+  the median across the five MOP points, min-max beside it.
+- A period whose daylight window had begun before issue is not a
+  forecast and is excluded, as in v2; the exclusion is counted in
+  coverage, not silent.
+
+**10. Climatology skill against offshore truth is retired.** The
+climatology baseline is the CDIP MOP hindcast median at a nearshore
+10 m point. Scoring its skill against offshore buoy truth (T1, deep
+water tens of kilometres away) compares a nearshore quantity to an
+offshore one; the resulting skill measures location mismatch, not
+forecast quality. From adoption: climatology is scored only against
+truth at the same MOP point (Rule 2 model-as-truth, and Rule 6 T3,
+and T2 where the point matches). Skill versus climatology against
+T1 is retired in Rules 1 and 6, and existing v2 climatology-skill
+figures against T1 are withdrawn on restatement; none was
+publishable. Persistence remains the offshore baseline. A
+buoy-location climatology built from NDBC history at the buoy itself
+may be added later by dated amendment with frozen construction; v3
+does not add one, and no placeholder figure is published in its
+place. (D9, accepted).
+
+**11. Named-model identity and null integrity.** A source is its
+series, not its label:
+
+- Identical series are one source. Where two named sources serve
+  identical values on the same grid (measured in December 2026:
+  Open-Meteo best match and MFWAM are the same series in this
+  archive), they are reported as one source, labeled with the model
+  best match resolved to on each day, and the duplicate leaves every
+  ranking table. Identity is checked per archive day by series hash,
+  not assumed from names.
+- An all-null source is "no data", never zero error and never a
+  ranked cell. Measured case: ECMWF WAM (`ecmwf_wam01`) is all-null
+  on all 11 model days archived through 2026-12-17. Such a source is
+  labeled all-null in coverage, absent from ranked tables, and
+  returns only after it serves non-null values for a declared run of
+  consecutive archive days: 7 consecutive days non-null at at least
+  4 of 5 spots (D10, accepted, matching the collector-repair pass
+  test in swarm review 1 item 2).
+- A source named in the rules but not archived (GFS Wave and NWPS
+  today) is listed as not archived, with no cell. Naming a source in
+  this file does not create its data.
+- Driver-specific Rule 2 series start at the first driver-recorded
+  day. Pre-driver days are excluded from driver cells, not pooled
+  into them under a "mixed drivers" label. The pooled Rule 2 cell
+  keeps its driver provenance note.
+
+**12. Rule 5 packet freeze, incorporated by reference.** Rule 5's
+bar is unchanged: pooled Brier skill versus the calibrated flat
+72-hour rule at least +0.03 with the storm-bootstrap interval's
+lower bound above 0; miss rate at least 10 points under the rule's;
+skill versus persistence above 0; and until samples exist, no water
+accuracy claim is made anywhere. What v3 adds is the freeze
+requirement: the scoring packet defined in
+`research/RULE5_PACKET_BRIEF.md` (private probability mirror with
+hash commitment, public level-to-probability fallback derived only
+from historical out-of-fold predictions, storm definition, join
+keys, county-forced-day handling, miss denominator, multi-winter
+decision rule with alpha spending) must be frozen, dated and
+committed before the first 2026-27 BeachWatch results are joined to
+the archive. The join refuses to run against an undated or
+post-dated packet. The v1 wording "the archived level stands as the
+prediction" is superseded prospectively: from the packet's freeze
+date the archived risk r is the prediction, archived privately with
+public hash commitments; archive days before the mirror exists are
+scored only through the packet's frozen level-to-probability
+fallback. Threshold policy is not changed by this clause and stays
+parked to its own checkpoint. Water copy is unchanged: no figure,
+label or note under this rule asserts that water is clean, safe, or
+an all-clear.
+
+**13. Rule 7 archive discipline.** Rule 7's forecast quantity, truth,
+metrics, floors, calibration separation, privacy rules and labeling
+are unchanged. V3 incorporates the archive discipline that makes the
+rule computable, per `research/FACE_ARCHIVE_BRIEF.md` as built:
+
+- The face forecast is archived as issued: exact per-break hourly
+  ranges [F_lo, F_hi], set height (recorded, not scored), issue
+  time, engine version and code hash, leads 0-72 h, in a private
+  exact archive. A daily public SHA-256 hash-chained commitment
+  (`data/face-archive/commitments.jsonl`) proves each day existed as
+  issued. A delayed coarsened cluster archive is the only public
+  range data. Public exact per-break ranges are not published,
+  because they would invert to fitted per-break factors; public
+  reproducibility of exact values is explicitly not claimed, and
+  Rule 7 results are labeled "scored from hash-committed private
+  archive; metrics at cluster level".
+- Genesis is the 2026-12-17 evening capture, live from that date,
+  daily thereafter aligned to the verification collector. A failed
+  capture is a labeled hole in both archive and commitments; the
+  chain continues past it. Holes are permanent once committed.
+- Matching and reconstruction follow Rule 7 as written (same break,
+  forecast hour equal to the record's hour on its date, daylight
+  only, edit window, weighting rules). A Rule 7 cell must
+  reconstruct from the private archive alone, nothing recomputed;
+  recomputing a past range with current code is not the forecast
+  that was issued and is never scored as one.
+- Engine versions are separate sources, never pooled, in the archive
+  as in scoring. A parameter change is a new source whether or not
+  it ships.
+- Sub-floor cells show "not enough reports yet" without the count,
+  in `scores.json` as everywhere else (clause 1). No per-break or
+  per-day check-in count appears in any output.
+
+**14. Champion/challenger alpha spending.** Descriptive scores
+publish on the 30-day floor cadence; that is not a decision.
+Promotion and adoption decisions (a challenger engine, model or
+source replacing a champion, or a claim that one source beats
+another) spend from a declared error budget:
+
+- One champion/challenger family at a time. Every candidate is
+  entered in a registry (version, code hash, start date) before its
+  first scored day. Selecting the best of k candidates on a period
+  and testing it on the same period is forbidden; selection and
+  confirmation periods are disjoint. Stopped candidates stay in the
+  registry with their outcome; nothing is silently dropped.
+- Decision looks occur at declared information points only:
+  two-sided family alpha 0.05,
+  Lan-DeMets O'Brien-Fleming spending, looks at 30, 60, 90 and 180
+  scored issue days for Hs claims, with matched-record and storm
+  equivalents pre-declared per rule for face and water claims;
+  cumulative alpha spent approximately 0.0000 / 0.0007 / 0.0056 /
+  0.0500, exact boundaries computed by the scorer from the spending
+  function and recorded with the run) (D11, accepted).
+- Promotion requires all of: the paired-difference statistic
+  (clause 5) crosses the look boundary; the point estimate exceeds
+  delta_min; width and coverage guardrails named in the relevant
+  rule are not violated; and no regime cell (frozen tercile, sector,
+  lead) degrades beyond a pre-declared tolerance.
+- Futility: a candidate stops at a look if conditional power for
+  delta_min at the final look falls below 20 percent.
+  (D12, accepted).
+- Peeks between looks for safety or regression are allowed and
+  logged; any adoption-relevant look off schedule spends alpha as if
+  it were the next scheduled look. Recycling one champion's scored
+  days across many challengers is capped at 2 families per quarter
+  against the same champion period (D13, accepted).
+- Shadow scoring against MOP nowcast is a divergence monitor labeled
+  model-as-truth wherever it appears, never a promotion gate and
+  never in a ranking table with observed-truth cells. Promotion is
+  against observed truth or samples only: T1/T2 for Hs claims,
+  Rule 7 reported size for face claims, Rule 5 samples for water.
+
+---
+
+
+**15. Rule 4 cap-state definition (D14).** The Rule 4 capped/uncapped
+split is redefined to the cap the user actually saw: runoff dirty or
+raining anywhere; outlook high anywhere; outlook elevated at outlet
+breaks only (Kevin's 2026-12-03 cap decision; outlet breaks are
+River Jetties, Salt Creek, Aliso Beach, Poche Beach, Doheny State
+Beach, San Onofre, Cottons, Upper Trestles, Middles, Lower Trestles
+and Church). The v2 scorer flagged elevated everywhere, broader than
+the product cap. December counts are restated under this definition
+in the restatement below.
+
+## Restatement (v3)
+
+**What is restated.** Every count the v2 scorer produced from the
+2026-12-03 to 2026-12-17 archive, under v3 definitions, by the v3
+scorer run at adoption (2026-12-17). Counts below are the implemented
+v3 counts.
+
+**Counts that carry over unchanged:**
+
+- Archive: 15 daily snapshots, 2026-12-03 to 2026-12-17.
+- Coverage: Open-Meteo section absent on 3 of 15 days (Dec 3, 5, 17;
+  HTTP 429); CDIP forecast hours awaiting their nowcast day: 1,140
+  at the 2026-12-17 run.
+- Largest cell: 13 issue days (CDIP MOP forecast vs T1, lead
+  0-24 h; SRF period 1 also carries 13 issue days with truth, period
+  2 carries 12). No Rule 1, 2, 6 or 7 cell meets its minimum. Rule 5
+  absent from `scores.json`, not computable, no water accuracy claim
+  made.
+- Rule 7: face archive live from the 2026-12-17 genesis capture;
+  matched records below floor, shown without a count.
+
+**Counts that change meaning or value under v3:**
+
+- Every `n_days` is renamed from "distinct target days" (v2 text) to
+  distinct issue days (clause 2), with distinct target days reported
+  secondarily. Complete-bin exclusion (clause 3) reduced counts where
+  bin windows had not elapsed or truth coverage did not extend past
+  bin end; excluded issue days are listed by date in the coverage
+  block. Headline restated counts: Rule 1 pooled lead 0-24 h n = 1,056
+  over 11 issue days; Rule 2 lead 0-24 h n = 440 over 11 issue days;
+  Rule 6 CDIP vs T1 lead 0-24 h n = 520 over 13 issue days; Open-Meteo
+  best match (resolved to MFWAM) vs T1 lead 0-24 h n = 960 over 10
+  issue days. All counts only; no metric publishes.
+- Rule 3 counts (v2: flagged and posted 10, flagged not posted 44,
+  not flagged posted 0, neither 405, over 459 counted break-days) do
+  not carry over. They double-count the five core breaks on library
+  days under two flag definitions, and the matcher behind them is
+  the unfrozen production matcher with measured misses. The v2
+  figures are withdrawn as uninterpretable. Restated under v3, one
+  row per break-day under the frozen table, pooled: flagged and
+  posted 11, flagged not posted 34,
+  not flagged posted 5, neither 320,
+  unknown posted 0, unknown not posted
+  5 (375 break-days). Core and library strata
+  and the next-day sensitivity are reported separately in
+  `scores.json`. The Seal Beach posting matches Seal Beach Pier; the
+  Broadway Creek advisory is listed explicitly as no-break.
+- Rule 4's capped/uncapped split is restated under the D14 cap
+  definition (clause 15): capped spot-days 19 (all "Skip it");
+  uncapped 56 ("Good to go" 24, "Pick your window" 28, "Skip it" 4).
+  No v2 Rule 4 figure was gated by a minimum and none is retracted;
+  the split now matches the cap the user saw.
+- Diagnostics: direction-sector strata carry over as counts;
+  period-band strata are withdrawn as miscomputed (clause 6);
+  tercile strata are withdrawn until frozen thresholds are printed
+  (clause 7), because their edges moved with the sample.
+
+**Output changes versus v2, exhaustively:**
+
+1. Below-minimum metric, interval, skill, ratio and diagnostic
+   values become null; counts remain where publishable (clause 1).
+2. `n_days` means issue days; distinct target days appear as a
+   secondary count (clause 2). Complete-bin exclusions are listed by
+   date in coverage (clause 3).
+3. Intervals come from moving-block resampling; block length, seed,
+   `generated_at` and `rules_version` are recorded (clauses 1, 4).
+4. Ranking statements come from paired differences against delta_min
+   with Holm adjustment; marginal-interval non-overlap statements
+   disappear (clause 5).
+5. Period-band diagnostics use swell period, within lead bin;
+   pooled-across-lead diagnostics disappear (clause 6).
+6. Tercile diagnostics use frozen printed thresholds or do not
+   appear (clause 7).
+7. Rule 3 is one row per break-day under a frozen printed matcher,
+   with unknown category, strata separated, time-to-flag reported
+   (clause 8).
+8. SRF output is period 1 and period 2 cells, one row per
+   issue-target pair, both sets phrasings parsed, T1 as mean of buoy
+   means (clause 9).
+9. Climatology cells and skill versus climatology disappear from
+   T1 (offshore) tables; they remain where truth is at the MOP point
+   (clause 10).
+10. Identical named sources merge into one labeled source; all-null
+    and not-archived sources appear in coverage with those labels
+    and in no ranked table; driver cells exclude pre-driver days
+    (clause 11).
+11. Rule 5 remains absent from output until the packet is frozen and
+    samples are joined under it; then it appears only as the packet
+    defines (clause 12).
+12. Rule 7 output appears only above floor, at cluster level,
+    labeled as scored from the hash-committed private archive
+    (clause 13).
+13. Promotion decisions, when any exist, report the look, the alpha
+    spent and the boundary crossed (clause 14).
+
+**Exposure restatement.** Between the first v2 `scores.json` and v3
+adoption, below-minimum metric values were present in a committed
+file marked `published: false`. They were never publishable under
+the rules then in force and are not cited anywhere as results; v3
+records that the gating was presentational, removes the values, and
+does not describe the episode as suppression. No publishable figure
+is retracted by this restatement, because no cell had reached its
+minimum. The withdrawn v1 figure (minus 1.257) stays withdrawn and
+does not reappear.

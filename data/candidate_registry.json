@@ -1,0 +1,5 @@
+{
+ "version": "v3 (2026-12-17)",
+ "policy": "Champion/challenger registry (scoring-rules.md v3 clause 14). Every candidate is entered here (version, code hash, start date) before its first scored day. Stopped candidates stay with their outcome. At most 2 families per quarter against the same champion period.",
+ "candidates": []
+}

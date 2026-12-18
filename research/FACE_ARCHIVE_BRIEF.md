@@ -1,6 +1,6 @@
 # Face forecast archive brief (swarm review 1, ranked item 3)
 
-Date: 2026-12-17. Status: brief for build, not yet built.
+Date: 2026-12-17. Status: built and live; genesis capture 2026-12-17 evening (see research/face-archive-results.md).
 Source: research/swarm-review-1.md item 3. Governing rules:
 research/scoring-rules.md Rule 7 (adopted 2026-12-06) and the
 check-in privacy rules. CLAUDE.md lockdown applies throughout.
