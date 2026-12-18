@@ -898,3 +898,18 @@ body.spotview-on .maplibregl-ctrl-bottom-right { bottom: calc(252px + env(safe-a
   color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.8);
 }
 html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba(255,255,255,.85), 0 0 2px rgba(255,255,255,.85); }
+
+/* --- wave mesh tile (research/PARTITION_TILE_BRIEF.md) --- */
+/* Matte content surface in the sheet, no glass. Tray stage with
+   gauge and shore labels over the canvas; legend below. */
+.meshtile { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--matte, #10131a); }
+.mt-stage { position: relative; background: radial-gradient(120% 90% at 50% 0%, #16202b, #0b0f14 70%); }
+.mt-gl { display: block; width: 100%; aspect-ratio: 780 / 430; }
+.mt-gauge { position: absolute; top: 8px; right: 8px; background: rgba(10,15,20,.82); border: 1px solid rgba(140,150,170,.35); border-radius: 8px; padding: 5px 8px; font-size: 0.6875rem; line-height: 1.35; text-align: right; color: #cfe3f2; }
+.mt-shore { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.625rem; letter-spacing: .18em; color: #cfe3f2; text-shadow: 0 1px 4px #000; pointer-events: none; }
+.mt-legend { padding: 10px 12px 12px; font-size: 0.8125rem; }
+.mt-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); font-weight: 700; margin-bottom: 4px; }
+.mt-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.mt-row span:first-child { color: var(--text-2); flex: none; }
+.mt-row strong { font-weight: 600; text-align: right; font-size: 0.78125rem; }
+.mt-note { color: var(--text-2); font-size: 0.75rem; margin-top: 6px; line-height: 1.45; }

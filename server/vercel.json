@@ -6,6 +6,9 @@
   },
   "api/grid.py": {
    "maxDuration": 60
+  },
+  "api/partitions.py": {
+   "maxDuration": 60
   }
  }
 }

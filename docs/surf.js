@@ -438,6 +438,197 @@
     const age = m.t ? ageTxt(m.t) : "";
     return `<div class="src-line">Nearshore model${fc ? " now" : ""} (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}${age ? ` · model ${age}` : ""}${mopShape(m)}</div>`;
   }
+  // ---------------- wave mesh tile (brief: research/PARTITION_TILE_BRIEF.md)
+  // Superposition surface in the spot sheet: the served /api/partitions
+  // components for this break, each a sinusoid with wavelength
+  // 1.56 Tp^2 m and phase speed 1.56 Tp m/s, direction true relative
+  // to the shore normal, shore edge at the front of a matte tray.
+  // Only served components are drawn; if partitions are unavailable
+  // the MOP bulk rides as one component labeled "combined model",
+  // never a fabricated split. Height exaggeration and time scale are
+  // stated on the tile. Motion 6x: at 20x a 7 s crest passed every
+  // 0.36 s (period-true but frantic); at 6x it passes every ~1.2 s
+  // and a 17 s groundswell every ~2.8 s, both calm, crest passage
+  // still exactly the period at the stated scale. No set implication:
+  // texture here is components, not sets. Renders only while the
+  // sheet is open and the tile is on screen; reduced motion static.
+  const MESH_TIMESCALE = 6, MESH_HEIGHT_X = 100;
+  let partEntries = null, partPromise = null;
+  function fetchPartitions() {
+    if (!SOCAL_API) return Promise.resolve(null);
+    if (!partPromise) {
+      partPromise = getJSON(SOCAL_API + "/api/partitions")
+        .then(d => { partEntries = (d && d.breaks) || []; return partEntries; })
+        .catch(() => null);
+    }
+    return partPromise;
+  }
+  function partitionsForSpot(spot) {
+    if (!partEntries) return null;
+    const want = normName(spot.name);
+    for (const e of partEntries) if (normName(e.name) === want) return e;
+    return null;
+  }
+  const compass16 = d => ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+  // Persistent tile element: renderSheet rewrites the card innerHTML,
+  // so the tile node (and its WebGL context) is reattached into the
+  // fresh placeholder instead of recreated.
+  let meshTile = null; // {el, canvas, gl, prog, raf, io, visible, name, comps, normal, t0}
+  function meshTileStop() {
+    if (meshTile && meshTile.raf) cancelAnimationFrame(meshTile.raf);
+    if (meshTile) meshTile.raf = 0;
+  }
+  function meshTileBuild() {
+    const el = document.createElement("div");
+    el.className = "meshtile";
+    el.innerHTML = `<div class="mt-stage"><canvas class="mt-gl" width="780" height="430" aria-hidden="true"></canvas>` +
+      `<div class="mt-gauge">height gauge<br><strong>height ×${MESH_HEIGHT_X}</strong></div>` +
+      `<div class="mt-shore">— SHORE —</div></div><div class="mt-legend"></div>`;
+    const canvas = el.querySelector(".mt-gl");
+    const gl = canvas.getContext("webgl", { antialias: true });
+    if (!gl) return null;
+    const VS = `precision highp float;attribute vec3 p;attribute float kind;
+      uniform float uTime;uniform vec3 uAmp;uniform vec3 uKx;uniform vec3 uKz;uniform vec3 uOmega;
+      varying vec3 vN;varying float vKind;varying float vH;varying vec3 vP;
+      void main(){vec3 pos=p;float h=0.0;vec3 n=vec3(0.,1.,0.);
+      if(kind<0.5){float dhx=0.0;float dhz=0.0;
+        for(int i=0;i<3;i++){float ph=uKx[i]*p.x+uKz[i]*p.z-uOmega[i]*uTime;
+          h+=uAmp[i]*sin(ph);dhx+=uAmp[i]*cos(ph)*uKx[i];dhz+=uAmp[i]*cos(ph)*uKz[i];}
+        n=normalize(vec3(-dhx,1.0,-dhz));pos.y+=h+0.30;}
+      vN=n;vKind=kind;vH=h;vP=pos;
+      float cy=0.951,sy=-0.309;vec3 r=vec3(pos.x*cy-pos.z*sy,pos.y,pos.x*sy+pos.z*cy);
+      float ce=0.766,se=0.643;vec3 q=vec3(r.x,r.y*ce-r.z*se,r.y*se+r.z*ce);
+      float w=1.0+q.z*0.055;
+      gl_Position=vec4(q.x*0.182,q.y*0.182-0.02,-q.z*0.05,w);}`;
+    const FS = `precision highp float;varying vec3 vN;varying float vKind;varying float vH;varying vec3 vP;
+      uniform vec3 uCol;uniform float uAmpSum;
+      void main(){vec3 base;
+      if(vKind<0.5)base=uCol;else if(vKind<1.5)base=vec3(0.10,0.14,0.18);else base=vec3(0.16,0.20,0.25);
+      vec3 L=normalize(vec3(-0.45,0.85,0.35));
+      float dif=max(dot(normalize(vN),L),0.0);
+      vec3 H=normalize(L+vec3(0.,0.64,0.77));
+      float spec=(vKind<0.5)?pow(max(dot(normalize(vN),H),0.0),42.0)*0.55:0.0;
+      float crest=(vKind<0.5&&uAmpSum>0.0)?smoothstep(0.55,1.0,vH/uAmpSum)*0.18:0.0;
+      vec3 c=base*(0.58+0.52*dif)+vec3(spec*0.7)+vec3(crest);
+      if(vKind<0.5){vec2 g=abs(fract(vP.xz*2.0)-0.5);float line=smoothstep(0.46,0.5,max(g.x,g.y));c=mix(c,c*0.72,line*0.55);}
+      gl_FragColor=vec4(c,1.0);}`;
+    function shader(type, src) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    let prog;
+    try {
+      prog = gl.createProgram();
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    } catch (e) { return null; }
+    gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
+    gl.getExtension("OES_element_index_uint");
+    // Tray 9 x 6.5 scene units = 900 x 650 m (100 m/unit), as prototype.
+    const W = 9, D = 6.5, NX = 150, NZ = 108, pos = [], kind = [], idx = [];
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { pos.push(-W / 2 + W * i / NX, 0, -D / 2 + D * j / NZ); kind.push(0); }
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    function box(x0, x1, y0, y1, z0, z1, k) {
+      const base = pos.length / 3;
+      [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]
+        .forEach(p => { pos.push(p[0], p[1], p[2]); kind.push(k); });
+      [[0, 1, 2, 0, 2, 3], [4, 6, 5, 4, 7, 6], [0, 4, 5, 0, 5, 1], [2, 6, 7, 2, 7, 3], [0, 3, 7, 0, 7, 4], [1, 5, 6, 1, 6, 2]]
+        .forEach(f => f.forEach(i => idx.push(base + i)));
+    }
+    const m = 0.28;
+    box(-W / 2 - m, W / 2 + m, -0.62, -0.34, -D / 2 - m, D / 2 + m, 2);
+    box(-W / 2 - m, W / 2 + m, -0.34, -0.20, -D / 2 - m, -D / 2, 1);
+    box(-W / 2 - m, -W / 2, -0.34, -0.20, -D / 2, D / 2, 1);
+    box(W / 2, W / 2 + m, -0.34, -0.20, -D / 2, D / 2, 1);
+    function buf(data, target) { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; }
+    buf(new Float32Array(pos), gl.ARRAY_BUFFER);
+    const aP = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+    buf(new Float32Array(kind), gl.ARRAY_BUFFER);
+    const aK = gl.getAttribLocation(prog, "kind"); gl.enableVertexAttribArray(aK); gl.vertexAttribPointer(aK, 1, gl.FLOAT, false, 0, 0);
+    buf(new Uint32Array(idx), gl.ELEMENT_ARRAY_BUFFER);
+    const tile = { el, canvas, gl, prog, idxLen: idx.length, raf: 0, visible: true, name: null, comps: [], normal: null, t0: performance.now(), io: null };
+    if (window.IntersectionObserver) {
+      tile.io = new IntersectionObserver(es => { tile.visible = es.some(e => e.isIntersecting); }, { threshold: 0.05 });
+      tile.io.observe(el);
+    }
+    return tile;
+  }
+  function meshTileDraw(tile, tSec) {
+    const gl = tile.gl, U = n => gl.getUniformLocation(tile.prog, n);
+    const amp = [0, 0, 0], kx = [0, 0, 0], kz = [0, 0, 0], om = [0, 0, 0];
+    let ampSum = 0, quadFt = 0;
+    tile.comps.slice(0, 3).forEach((c, i) => {
+      const L = 1.56 * c.tp_s * c.tp_s, k = 2 * Math.PI / (L / 100);
+      const th = ((c.dp_deg - tile.normal + 540) % 360 - 180) * Math.PI / 180;
+      amp[i] = (c.hs_m / 2) * MESH_HEIGHT_X / 100;
+      kx[i] = k * Math.sin(th); kz[i] = k * Math.cos(th);
+      om[i] = 2 * Math.PI / c.tp_s * MESH_TIMESCALE;
+      ampSum += amp[i]; quadFt += (c.hs_m * M2FT) ** 2;
+    });
+    gl.viewport(0, 0, tile.canvas.width, tile.canvas.height);
+    gl.clearColor(0.043, 0.059, 0.078, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(U("uTime"), tSec);
+    gl.uniform3fv(U("uAmp"), amp); gl.uniform3fv(U("uKx"), kx);
+    gl.uniform3fv(U("uKz"), kz); gl.uniform3fv(U("uOmega"), om);
+    gl.uniform1f(U("uAmpSum"), ampSum);
+    const rgba = swellRGBA(Math.sqrt(quadFt));
+    const rgb = rgba.match(/[\d.]+/g).slice(0, 3).map(v => Number(v) / 255);
+    gl.uniform3fv(U("uCol"), rgb);
+    gl.drawElements(gl.TRIANGLES, tile.idxLen, gl.UNSIGNED_INT, 0);
+  }
+  function meshTileLegend(tile, d, entry, bulkFallback) {
+    const kindName = { swell: "Swell", wind_sea: "Wind sea", bulk: "Combined model" };
+    const rows = tile.comps.map(c => {
+      const L = Math.round(1.56 * c.tp_s * c.tp_s);
+      return `<div class="mt-row"><span>${kindName[c.kind] || esc(c.kind)}</span><strong>${(c.hs_m * M2FT).toFixed(1)} ft · ${Math.round(c.tp_s)} s · from ${compass16(c.dp_deg)} ${Math.round(c.dp_deg)}° · wavelength ${L} m</strong></div>`;
+    }).join("");
+    const t = entry && entry.t ? entry.t : (d.mop && d.mop.t);
+    const age = t ? ageTxt(t) : "";
+    tile.el.querySelector(".mt-legend").innerHTML =
+      `<div class="mt-k">Wave components · CDIP MOP model${age ? ` · model ${age}` : ""}</div>${rows}` +
+      `<div class="mt-note">Tray 900 × 650 m, shore at the front. Height ×${MESH_HEIGHT_X}, motion ${MESH_TIMESCALE}×, crest spacing is the model wavelength.${bulkFallback ? " Combined model only: no component split available for this break right now." : ""}</div>`;
+  }
+  // Mount into the sheet placeholder for break d, or stop if the
+  // sheet closed / mode changed. Called at the end of renderSheet
+  // and when partitions arrive.
+  function meshTileMount(d) {
+    const holder = document.querySelector("[data-meshtile]");
+    if (!d || !holder || ciMode || lbMode || spotCam ||
+        !document.body.classList.contains("sheet-open")) { meshTileStop(); return; }
+    const normal = d.mop && MOP_NORMALS[d.mop.point];
+    if (normal == null || !d.mop || d.mop.hs_m == null) { meshTileStop(); holder.remove(); return; }
+    if (!meshTile) meshTile = meshTileBuild();
+    if (!meshTile) { holder.remove(); return; }
+    const tile = meshTile;
+    if (tile.el.parentNode !== holder) holder.appendChild(tile.el);
+    const entry = partitionsForSpot(d.spot);
+    let comps = entry && entry.components && entry.components.length ? entry.components : null;
+    const bulkFallback = !comps || comps.some(c => c.kind === "bulk");
+    if (!comps) {
+      comps = (d.mop.tp_s > 0 && d.mop.dp_deg != null)
+        ? [{ hs_m: d.mop.hs_m, tp_s: d.mop.tp_s, dp_deg: d.mop.dp_deg, kind: "bulk" }] : [];
+    }
+    comps = comps.filter(c => c.hs_m > 0 && c.tp_s > 0 && c.dp_deg != null);
+    if (!comps.length) { meshTileStop(); holder.remove(); return; }
+    const sig = d.spot.name + "|" + comps.map(c => `${c.hs_m}/${c.tp_s}/${c.dp_deg}/${c.kind}`).join(",");
+    if (tile.sig !== sig) {
+      tile.sig = sig; tile.name = d.spot.name; tile.comps = comps; tile.normal = normal;
+      meshTileLegend(tile, d, entry, bulkFallback);
+    }
+    meshTileStop();
+    if (REDUCED) { meshTileDraw(tile, 1.25); return; }
+    const frame = () => {
+      tile.raf = 0;
+      if (!tile.el.isConnected || !document.body.classList.contains("sheet-open") || spotCam) return;
+      if (tile.visible) meshTileDraw(tile, (performance.now() - tile.t0) / 1000);
+      tile.raf = requestAnimationFrame(frame);
+    };
+    tile.raf = requestAnimationFrame(frame);
+  }
   function outlookLine(o, cap) {
     if (!o) return "";
     const names = { high: "Likely dirty", elevated: "Possibly dirty" };
@@ -1756,6 +1947,7 @@
   function enterSpotView(d) {
     const m = window.__socalMap;
     if (!m || spotCam || !d || !d.mop || d.mop.hs_m == null || !(d.mop.tp_s > 0) || d.mop.dp_deg == null) return;
+    meshTileStop();
     const spot = d.spot, mo = d.mop;
     const c = m.getCenter();
     const coastSegs = [];
@@ -2210,6 +2402,7 @@
       ${mopLine(d.mop, selIdx != null)}
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
+      ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
       ${water}
       ${sv}
       ${ci}
@@ -2418,6 +2611,7 @@
     previewSeq++;
     ciMode = false; lbMode = false; sheetRegions(true);
     sheetName = name; previewData = null;
+    fetchPartitions().then(() => { if (sheetName === name && lastAll) { const dd = lastAll.find(x => x.spot.name === name); if (dd) meshTileMount(dd); } });
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
@@ -2430,6 +2624,7 @@
     buildChrome();
     ciMode = false; lbMode = false; sheetRegions(true);
     previewData = d; sheetName = null;
+    fetchPartitions().then(() => { if (previewData === d) meshTileMount(d); });
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     renderSheet();
@@ -2451,6 +2646,7 @@
     m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
   }
   function closeSheet() {
+    meshTileStop();
     if (spotCam) exitSpotView();
     const el = $("#sheet"); if (el) el.classList.remove("open");
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
@@ -2505,11 +2701,13 @@
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
     } else allBox.innerHTML = "";
+    meshTileMount(d);
     if (ciPending && d && d.verdict !== "Loading") { ciPending = null; openCheckin(d); }
   }
   // ---------------- check-in sheet + logbook view ----------------
   let ciView = null, ciDraft = null;
   function openCheckin(d) {
+    meshTileStop();
     ciView = d;
     const ex = ciTodayRec(d.spot.name);
     ciDraft = ex

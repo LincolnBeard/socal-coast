@@ -32,6 +32,7 @@ Entry points: coast_server.py (any host) and api/*.py (Vercel).
 import csv
 import io
 import json
+import math
 import os
 import re
 import time
@@ -898,6 +899,246 @@ def all_mop():
     return {"updated": datetime.now(timezone.utc).isoformat(),
             "breaks": [{"name": disp, "mop": docs[label]}
                        for disp, label, _p in MOP_SPOTS if docs.get(label)]}
+
+
+# ---------------- CDIP MOP partitions (/api/partitions) ----------------
+# Per-break wave components partitioned from the MOP nowcast spectrum
+# (brief: research/PARTITION_TILE_BRIEF.md, Kevin approved widening
+# 2026-12-18). Same CDIP model output as /api/mop, split along
+# frequency with the engine's peak-valley logic (server/engine/
+# partition.py, verified 2026-12-06: band mean direction
+# atan2(b1, a1) is a coming-from compass direction, and
+# 4*sqrt(sum E*bw) reproduces waveHs to ~1e-7). The logic is copied
+# here so the deployed file set (coast.py + api/*.py) stays
+# self-contained; keep the two in step if either changes.
+# Components are derived from public model output only: no fitted
+# parameters, nothing private. At most three per break, ordered by
+# energy; a component that does not exist is absent, never invented.
+# On any per-break failure the MOP bulk rides as one component with
+# kind "bulk" and the failure recorded in "error", so the client
+# labels it combined rather than presenting a fabricated split.
+MOP_DODS = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/model/MOP_alongshore/"
+_part_meta_cache = {"at": 0, "by_label": None}
+_PART_QC_TOL = 0.05        # reconstructed Hs vs waveHs (engine gate)
+_PART_MIN_HS_M = 0.1       # partitions below this are dropped (engine)
+_PART_MAX_REL_DEG = 85.0   # partitions further off the shore normal drop
+_PART_WIND_MAX_TP = 8.0    # Tp below this is wind sea (engine label)
+_PART_FIXED_CUTS_HZ = (0.08, 0.125)
+
+
+def _parse_opendap_ascii(text):
+    """Minimal OPeNDAP .ascii parser (arrays and scalars), mirroring
+    engine/net.py parse_ascii for the variables used here."""
+    body = text.split("-" * 45, 1)[-1]
+    out = {}
+    for block in re.split(r"\n\s*\n", body):
+        lines = [ln for ln in block.strip().splitlines() if ln.strip()]
+        if not lines:
+            continue
+        first = lines[0].strip()
+        sm = re.match(r"^([A-Za-z_][\w.]*),\s*(.+)$", first)
+        if sm and not first.startswith("["):
+            for ln in lines:
+                sm = re.match(r"^([A-Za-z_][\w.]*),\s*(.+)$", ln.strip())
+                if sm:
+                    out[sm.group(1)] = _opendap_value(sm.group(2))
+            continue
+        m = re.match(r"^([A-Za-z_][\w.]*)((?:\[\d+\])+)$", first)
+        if not m:
+            continue
+        dims = [int(d) for d in re.findall(r"\d+", m.group(2))]
+        flat = []
+        for ln in lines[1:]:
+            ln = re.sub(r"^(?:\[\d+\])+,?\s*", "", ln.strip())
+            for row in csv.reader(io.StringIO(ln), skipinitialspace=True):
+                flat.extend(_opendap_value(t) for t in row if t != "")
+        out[m.group(1)] = _opendap_reshape(flat, dims)
+    return out
+
+
+def _opendap_value(tok):
+    tok = tok.strip()
+    if tok.startswith('"'):
+        return tok.strip('"').rstrip("_")
+    try:
+        return float(tok)
+    except ValueError:
+        return tok.rstrip("_")
+
+
+def _opendap_reshape(flat, dims):
+    if len(dims) <= 1:
+        return flat
+    step = len(flat) // dims[0]
+    return [_opendap_reshape(flat[i * step:(i + 1) * step], dims[1:])
+            for i in range(dims[0])]
+
+
+def _mop_site_meta():
+    """label -> (site index, shore normal) from the nowcast aggregate.
+    Static metadata; cached in-process for a day."""
+    if _part_meta_cache["by_label"] and time.time() - _part_meta_cache["at"] < 86400:
+        return _part_meta_cache["by_label"]
+    d = _parse_opendap_ascii(fetch(
+        MOP_DODS + "socal_alongshore_nowcast.nc.ascii?metaSiteLabel,metaShoreNormal",
+        timeout=30))
+    by_label = {}
+    for i, lab in enumerate(d["metaSiteLabel"]):
+        sn = d["metaShoreNormal"][i]
+        by_label[lab] = (i, None if sn is None or sn <= -999.0 else sn)
+    _part_meta_cache.update(at=time.time(), by_label=by_label)
+    return by_label
+
+
+def _part_segments(E):
+    """Peak-valley split of band indices (engine partition.segments)."""
+    n = len(E)
+    pk = []
+    for i in range(n):
+        left = E[i - 1] if i > 0 else -1.0
+        right = E[i + 1] if i < n - 1 else -1.0
+        if E[i] > 0 and E[i] >= left and E[i] > right:
+            pk.append(i)
+    if not pk:
+        return [list(range(n))]
+    changed = True
+    while changed and len(pk) > 1:
+        changed = False
+        for j in range(len(pk) - 1):
+            a, b = pk[j], pk[j + 1]
+            if not min(E[a:b + 1]) < 0.5 * min(E[a], E[b]):
+                pk.pop(j if E[a] < E[b] else j + 1)
+                changed = True
+                break
+    cuts = []
+    for j in range(len(pk) - 1):
+        a, b = pk[j], pk[j + 1]
+        v = min(range(a, b + 1), key=lambda i: E[i])
+        cuts.append(v + 1 if E[a] >= E[b] else v)
+    bounds = [0] + cuts + [n]
+    return [list(range(bounds[k], bounds[k + 1]))
+            for k in range(len(bounds) - 1) if bounds[k + 1] > bounds[k]]
+
+
+def _part_describe(freq, bw, E, a1, b1, idx):
+    w = [E[i] * bw[i] for i in idx]
+    m0 = sum(w)
+    ipk = max(idx, key=lambda i: E[i])
+    dv = [(a1[i], b1[i], wi) for i, wi in zip(idx, w)
+          if a1[i] is not None and b1[i] is not None]
+    mdir = sum(x[2] for x in dv)
+    if mdir > 0:
+        dp = math.degrees(math.atan2(
+            sum(x[1] * x[2] for x in dv) / mdir,
+            sum(x[0] * x[2] for x in dv) / mdir)) % 360.0
+    else:
+        dp = None
+    return {"hs_m": 4.0 * math.sqrt(max(m0, 0.0)), "m0": m0,
+            "tp_s": 1.0 / freq[ipk], "dp_deg": dp}
+
+
+def _part_kept(parts, shore_normal):
+    kept = []
+    for p in parts:
+        if p["hs_m"] < _PART_MIN_HS_M:
+            continue
+        if p["dp_deg"] is not None and shore_normal is not None:
+            rel = (p["dp_deg"] - shore_normal + 180.0) % 360.0 - 180.0
+            if abs(rel) > _PART_MAX_REL_DEG:
+                continue
+        kept.append(p)
+    return kept
+
+
+def partition_spectrum(freq, bw, energy, a1, b1, wave_hs, shore_normal):
+    """Partition one nowcast spectrum into at most three components,
+    ordered by energy descending. Raises ValueError on QC failure
+    (reconstructed Hs more than 5% from waveHs) so the caller falls
+    back to labeled bulk instead of serving a bad split."""
+    E = [e if e is not None and e > -999.0 else 0.0 for e in energy]
+    a1 = [None if v is None or v <= -999.0 else v for v in a1]
+    b1 = [None if v is None or v <= -999.0 else v for v in b1]
+    hs_rec = 4.0 * math.sqrt(max(sum(e * b for e, b in zip(E, bw)), 0.0))
+    if not wave_hs or wave_hs <= 0 or abs(hs_rec - wave_hs) / wave_hs >= _PART_QC_TOL:
+        raise ValueError(f"partition QC: reconstructed {hs_rec:.3f} m "
+                         f"vs waveHs {wave_hs}")
+    kept = _part_kept([_part_describe(freq, bw, E, a1, b1, s)
+                       for s in _part_segments(E)], shore_normal)
+    if not kept or len(kept) > 3:
+        # Fixed frequency cuts (engine fallback): also the cap path,
+        # so three components still quadrature-sum to the spectrum.
+        lo, hi = _PART_FIXED_CUTS_HZ
+        segs = [[i for i, f in enumerate(freq) if f < lo],
+                [i for i, f in enumerate(freq) if lo <= f < hi],
+                [i for i, f in enumerate(freq) if f >= hi]]
+        kept = _part_kept([_part_describe(freq, bw, E, a1, b1, s)
+                           for s in segs if s], shore_normal)
+    kept.sort(key=lambda p: -p["m0"])
+    return [{"hs_m": round(p["hs_m"], 3), "tp_s": round(p["tp_s"], 1),
+             "dp_deg": None if p["dp_deg"] is None else round(p["dp_deg"], 1),
+             "kind": "wind_sea" if p["tp_s"] < _PART_WIND_MAX_TP else "swell"}
+            for p in kept[:3]]
+
+
+def _partitions_point(label, meta, time_idx):
+    """Components for one MOP point at the given nowcast time index.
+    Raises on any fetch/partition failure; caller records fallback."""
+    idx, shore_normal = meta[label]
+    sl = f"[{idx}:1:{idx}]"
+    ti = f"[{time_idx}:1:{time_idx}]"
+    spec = ["waveEnergyDensity", "waveA1Value", "waveB1Value"]
+    tv = ",".join([f"{v}{ti}{sl}" for v in ("waveHs", "waveTp", "waveDp")]
+                  + [f"{v}{ti}[0:1:19]{sl}" for v in spec])
+    url = (MOP_DODS + "socal_alongshore_nowcast.nc.ascii?"
+           f"waveTime{ti},waveFrequency,waveBandwidth,{tv}")
+    d = _parse_opendap_ascii(fetch(url, timeout=30))
+
+    def clean(v):
+        return None if v is None or (isinstance(v, float) and (v != v or v <= -999.0)) else v
+
+    hs = clean(d["waveHs"][0][0])
+    if hs is None:
+        raise ValueError("waveHs missing at latest nowcast step")
+    comps = partition_spectrum(
+        d["waveFrequency"], d["waveBandwidth"],
+        [clean(v) for v in (row[0] for row in d["waveEnergyDensity"][0])],
+        [clean(v) for v in (row[0] for row in d["waveA1Value"][0])],
+        [clean(v) for v in (row[0] for row in d["waveB1Value"][0])],
+        hs, shore_normal)
+    if not comps:
+        raise ValueError("no partition above the minimum height")
+    t = datetime.fromtimestamp(int(d["waveTime"][0]), timezone.utc)
+    return {"t": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "components": comps}
+
+
+def _partitions_doc(label, proxy, meta, time_idx):
+    try:
+        return _partitions_point(label, meta, time_idx)
+    except Exception as e:
+        bulk = _mop_doc(label, proxy)
+        if bulk and bulk.get("hs_m") is not None:
+            return {"t": bulk["t"], "error": str(e),
+                    "components": [{"hs_m": bulk["hs_m"], "tp_s": bulk["tp_s"],
+                                     "dp_deg": bulk["dp_deg"], "kind": "bulk"}]}
+        return {"t": None, "error": str(e), "components": []}
+
+
+def all_partitions():
+    meta = _mop_site_meta()
+    d = _parse_opendap_ascii(fetch(
+        MOP_DODS + "socal_alongshore_nowcast.nc.ascii?waveTime", timeout=30))
+    time_idx = len(d["waveTime"]) - 1
+    labels = {}
+    for _disp, label, proxy in MOP_SPOTS:
+        labels.setdefault(label, proxy)
+    items = list(labels.items())
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        docs = dict(zip([k for k, _v in items],
+                        ex.map(lambda kv: _partitions_doc(kv[0], kv[1], meta, time_idx),
+                               items)))
+    return {"updated": datetime.now(timezone.utc).isoformat(),
+            "breaks": [{"name": disp, **docs[label]}
+                       for disp, label, _p in MOP_SPOTS]}
 
 
 def build(now=None):
