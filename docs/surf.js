@@ -1375,29 +1375,46 @@
   }
   // Swell and wind are independent layers with independent switches
   // (Layers tab). Defaults inherit the old single Flow setting.
-  let flowSwell = true, flowWind = true, pinsOn = true, frontsOn = false;
+  let flowSwell = true, flowWind = true, pinsOn = true, crestOn = false;
   try {
     const old = localStorage.getItem("socal-flow");
     flowSwell = localStorage.getItem("socal-lyr-swell") ? localStorage.getItem("socal-lyr-swell") === "on" : old !== "off";
     flowWind = localStorage.getItem("socal-lyr-wind") ? localStorage.getItem("socal-lyr-wind") === "on" : old !== "off";
     pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
-    frontsOn = localStorage.getItem("socal-lyr-fronts") === "on";
+    crestOn = localStorage.getItem("socal-lyr-fronts") === "on";
   } catch (e) { }
+  // Crest field state: idle -> loading -> ready | failed (crest field
+  // section below). Declared here because syncLegend reads it. The
+  // toggle keeps the old fronts localStorage key and default, so an
+  // existing preference carries over to the crest field.
+  let crestState = "idle";
   function syncLegend() {
     const lg = $("#maplegend"); if (!lg) return;
-    const rows = { swell: flowSwell && !frontsOn, fronts: frontsOn, wind: flowWind };
+    const rows = { swell: flowSwell && !crestOn, crest: crestOn, wind: flowWind };
     let any = false;
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
+    const em = $(".lg-row[data-lg='crest'] em", lg);
+    if (em) em.textContent = crestState === "failed" ? "model crest field unavailable"
+      : crestState === "ready" ? "spacing = model wavelength · nearest break blended · motion 6× · model now"
+      : "loading model crest field…";
     lg.hidden = !any;
   }
-  function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn || spotCam) && (flowGrid || spotCam)) startFlow(); else if (!flowSwell && !flowWind && !frontsOn && !spotCam) stopFlow(); }
+  function crestActive() { return crestOn && crestState === "ready"; }
+  function syncFlow() {
+    syncLegend();
+    const layerOn = flowSwell || flowWind || crestActive() || spotCam;
+    const dataReady = flowGrid || spotCam || crestActive();
+    if (layerOn && dataReady) startFlow();
+    else if (!flowSwell && !flowWind && !crestOn && !spotCam) stopFlow();
+    if (!crestOn) clearCrestCanvas();
+  }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
+  let crestCanvas = null, crestCtx = null, crestPainted = false, crestLastKey = "", crestLastDraw = 0;
   let spotCam = null; // pitched spot-view state (see enterSpotView); counts as an active layer for the flow loop
   let washCanvas = null, washFor = -1, washModeFor = "", washFeatherKey = "";
   let washView = null, washViewCtx = null, washPainted = false;
   let washMode = "bands";
   try { washMode = localStorage.getItem("socal-wash") || "bands"; } catch (e) { }
-  let frontParts = [];
   function spawnPart(kind) {
     // Spawn mostly inside the current viewport (clamped to the flow
     // box): spread over the whole box, the field looked empty at phone
@@ -1426,6 +1443,13 @@
     washView.id = "wash";
     mapEl.appendChild(washView);
     washViewCtx = washView.getContext("2d");
+    // Crest field on its own canvas between wash and flow (same
+    // z-index as wash, later in DOM): hard-cleared each redraw, so
+    // moving crests never smear into the streaks' comet trails.
+    crestCanvas = document.createElement("canvas");
+    crestCanvas.id = "crestfield";
+    mapEl.appendChild(crestCanvas);
+    crestCtx = crestCanvas.getContext("2d");
     flowCanvas = document.createElement("canvas");
     flowCanvas.id = "flow";
     mapEl.appendChild(flowCanvas);
@@ -1433,13 +1457,14 @@
     // trails are screen-space: a pan or zoom would smear them, so a map
     // move hard-clears and the drag rebuilds from the new view
     window.__socalMap.on("moveend", () => { renderSwell(); drawStaticFlow(true); });
-    window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; } });
+    window.__socalMap.on("movestart", () => { if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height); if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; } clearCrestCanvas(); });
     const zClass = () => mapEl.classList.toggle("z-low", window.__socalMap.getZoom() < 9);
     window.__socalMap.on("zoomend", zClass); zClass();
     fetchFlow().then(() => syncFlow());
+    if (crestOn) ensureCrestField();
   }
   function startFlow() {
-    if (flowRAF || (!flowGrid && !spotCam) || (!flowSwell && !flowWind && !frontsOn && !spotCam)) return;
+    if (flowRAF || (!flowGrid && !spotCam && !crestActive()) || (!flowSwell && !flowWind && !crestActive() && !spotCam)) return;
     if (REDUCED) { // one static frame of the field, no loop
       if (!flowParts.length) {
         const mob = (document.getElementById("map") || {}).clientWidth < 700;
@@ -1486,19 +1511,25 @@
   // moveend draws one static frame and the loop stays paused (motion 2,
   // item 13). No-op while the loop is running.
   function drawStaticFlow(newView) {
-    if (!(REDUCED || flowPaused) || (!flowGrid && !spotCam) || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn && !spotCam)) return;
+    if (!(REDUCED || flowPaused) || (!flowGrid && !spotCam && !crestActive()) || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !crestActive() && !spotCam)) return;
     if (newView) {
-      flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = [];
+      flowParts.forEach(p => Object.assign(p, spawnPart(p.kind)));
       // ages spread again so the loop, when it resumes, does not respawn every particle in one wave
       if (!REDUCED) flowParts.forEach(p => { p.age = Math.floor(Math.random() * p.max); });
     }
     flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
-    try { drawFlow(); } catch (e) { }
+    try { drawFlow(1, true); } catch (e) { }
   }
   function stopFlow() {
     if (flowRAF) cancelAnimationFrame(flowRAF); flowRAF = null;
     if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
     if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; }
+    clearCrestCanvas();
+  }
+  function clearCrestCanvas() {
+    if (crestCtx && crestCanvas && crestPainted) crestCtx.clearRect(0, 0, crestCanvas.width, crestCanvas.height);
+    crestPainted = false;
+    crestLastKey = "";
   }
   // One color language for size, shared by the lever scale, the map
   // wash, and every streak: pale at 1 ft, full blue at 4, bright at 6,
@@ -1560,18 +1591,23 @@
     vc.globalCompositeOperation = "source-over";
     washPainted = true;
   }
-  function drawFlow(k = 1) {
+  function drawFlow(k = 1, forceCrest = false) {
     const m = window.__socalMap, c = flowCanvas, ctx = flowCtx;
     if (!m || !c || !ctx) return;
     const mapEl = document.getElementById("map");
     const W = mapEl.clientWidth, H = mapEl.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (spotCam) { // pitched spot view: crest field only, hard clear (no comet trails on crests)
+    if (spotCam) { // pitched spot view: its own crest field only, hard clear (no comet trails on crests)
+      clearCrestCanvas();
       ctx.clearRect(0, 0, W, H);
       drawSpotCrests(m, W, H);
       return;
     }
+    // Flat crest field rides this same loop on its own canvas
+    // (throttled inside; no second repaint loop).
+    if (crestActive()) drawCrestField(m, W, H, dpr, forceCrest);
+    else if (crestPainted) clearCrestCanvas();
     // Drag: instead of clearing, fade last frame's pixels toward
     // transparent so every streak leaves a short comet tail and the
     // motion itself becomes visible. (destination-out fades alpha
@@ -1584,9 +1620,7 @@
     const idx = selIdx != null ? selIdx : nowIdx();
     // Zoomed out, the field's box reads as a hard-edged slab pasted on
     // the coast. Fade the whole field toward nothing as the zoom drops
-    // (full strength at street level, a whisper at the min zoom), and
-    // drop the fronts entirely below z8.3, where crest arcs turn into
-    // scattered marks.
+    // (full strength at street level, a whisper at the min zoom).
     const zNow = m.getZoom ? m.getZoom() : 9.4;
     const zFade = zNow >= 9 ? 1 : zNow <= 7.4 ? 0.10 : 0.10 + 0.90 * ((zNow - 7.4) / 1.6);
     // Wave size on the ocean, four renderers (Layers > Wave size):
@@ -1595,7 +1629,7 @@
     // contour draws the band edges as lines over a faint fill, and
     // dots is a halftone grid whose dots grow with the height. All are
     // rendered from the same field at the selected hour.
-    if ((flowSwell || frontsOn) && flowGrid && washMode !== "dots") {
+    if ((flowSwell || crestOn) && flowGrid && washMode !== "dots") {
       if (!washCanvas) { washCanvas = document.createElement("canvas"); washCanvas.width = 120; washCanvas.height = 76; }
       if (washFor !== idx || washModeFor !== washMode) {
         washFor = idx; washModeFor = washMode;
@@ -1665,7 +1699,7 @@
       washViewCtx.clearRect(0, 0, washView.width, washView.height);
       washPainted = false;
     }
-    if (washMode === "dots" && (flowSwell || frontsOn) && flowGrid) {
+    if (washMode === "dots" && (flowSwell || crestOn) && flowGrid) {
       const step = W < 700 ? 26 : 30;
       for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
         const ll = m.unproject([x, y]);
@@ -1678,7 +1712,7 @@
     }
     ctx.globalAlpha = zFade;
     for (const p of flowParts) {
-      if (p.kind === "swell" && (!flowSwell || frontsOn)) continue;
+      if (p.kind === "swell" && (!flowSwell || crestOn)) continue;
       if (p.kind === "wind" && !flowWind) continue;
       const f = flowAt(p.lon, p.lat, idx);
       const v = f && (p.kind === "swell" ? f.swV : f.wV);
@@ -1719,78 +1753,249 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke();
       if (p.age > p.max || !isWater(p.lon, p.lat) || p.lon < FLOW_BOX.lon0 || p.lon > FLOW_BOX.lon1 || p.lat < FLOW_BOX.lat0 || p.lat > FLOW_BOX.lat1) Object.assign(p, spawnPart(p.kind));
     }
-    // Wave fronts (prototype layer): crest lines perpendicular to the
-    // swell, marching shoreward at phase speed (faster on a longer
-    // period), bowed by the local direction at each point along the
-    // crest, colored by the same size ramp, and fading as they reach
-    // the beach. Where streaks show energy, fronts show arrival.
     ctx.globalAlpha = 1;
-    if (frontsOn && flowGrid && zNow > 8.3) {
-      if (!frontParts.length) { const n = W < 700 ? 60 : 92; for (let i = 0; i < n; i++) frontParts.push(spawnPart()); }
-      ctx.setLineDash([]);
-      ctx.lineWidth = 2;
-      for (const p of frontParts) {
-        const f = flowAt(p.lon, p.lat, idx);
-        if (!f || !f.swV) { Object.assign(p, spawnPart()); continue; }
-        const h = f.swH || 0, per = f.swP || 10;
-        const cosLat = Math.cos(p.lat * Math.PI / 180) || 1;
-        const sp = 0.00016 * (0.5 + per / 12);
-        p.lon += f.swV.x * sp * k / cosLat; p.lat += f.swV.y * sp * k; p.age += k;
-        const dist = coastDist(p.lon, p.lat);
-        if (!isWater(p.lon, p.lat) || dist < 0.006 || p.age > 1200) { Object.assign(p, spawnPart()); continue; }
-        const fade = Math.max(0.10, Math.min(1, (dist - 0.006) / 0.045));
-        const half = 0.015 + Math.min(0.018, h * 0.0035);
-        const perp = { x: -f.swV.y, y: f.swV.x };
-        ctx.strokeStyle = swellRGBA(h, fade * zFade);
-        ctx.beginPath();
-        for (let k = -3; k <= 3; k++) {
-          const o = k / 3;
-          const lx = p.lon + perp.x * o * half / cosLat, ly = p.lat + perp.y * o * half;
-          const lf = flowAt(lx, ly, idx);
-          const lv = lf && lf.swV ? lf.swV : f.swV;
-          const bow = (1 - o * o) * 0.013;
-          const pt = m.project([lx + lv.x * bow / cosLat, ly + lv.y * bow]);
-          if (k === -3) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-        }
-        ctx.stroke();
-      }
-      // MOP crest ticks: at each break with CDIP MOP data, one fixed
-      // 200 m straight segment centered on the pin, oriented along the
-      // modeled crest (bearing dp + 90). They do not move, interpolate,
-      // or connect: one tick per modeled point, nothing between points.
-      // Drawn in this same pass from the cached payload (no extra loop),
-      // so REDUCED and the sheet pause behave exactly as the fronts do.
-      for (const t of mopTicks()) {
-        const th = ((t.dp + 90) % 360) * Math.PI / 180;
-        const cosLat = Math.cos(t.lat * Math.PI / 180) || 1;
-        const dLat = 100 * Math.cos(th) / 111320, dLon = 100 * Math.sin(th) / (111320 * cosLat);
-        const a = m.project([t.lon - dLon, t.lat - dLat]), b = m.project([t.lon + dLon, t.lat + dLat]);
-        ctx.strokeStyle = `rgba(0,0,0,${0.35 * zFade})`; ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        ctx.strokeStyle = swellRGBA(t.ft, zFade); ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-    } else if (frontParts.length) frontParts = [];
   }
-  // Tick list from the cached /api/mop payload, rebuilt only when the
-  // payload changes. Pins come from the spot list by name; breaks that
-  // share a MOP point and a pin collapse to one tick.
-  let mopTickFor = null, mopTickList = [];
-  function mopTicks() {
-    if (mopTickFor === mopEntries) return mopTickList;
-    mopTickFor = mopEntries; mopTickList = [];
+  // ---------------- flat crest field (brief: research/CREST_FIELD_BRIEF.md)
+  // Replaces the wave-fronts scallops and the flat MOP crest ticks.
+  // Crest lines from served /api/partitions components only: spacing
+  // is the true deep-water wavelength L = 1.56 Tp^2, orientation
+  // dp + 90, weight and color by hs_m in the shared swell language,
+  // two components draw two crossing families, a bulk fallback
+  // component renders as one family. Values come from the nearest
+  // break, blended at boundaries on a static 100 m grid (signed coast
+  // distance plus four nearest breaks, softmax weights, temperature
+  // 400 m, as prototyped). Hard clip at the COAST water side, shore
+  // fade inside 180 m, offshore fade 9-12 km, density fade at coast
+  // zoom instead of moire. Crests are never respaced. Motion
+  // shoreward at phase speed, labeled 6x in the legend; model now,
+  // does not follow the lever. No set implication: texture here is
+  // components, not sets.
+  const CREST_TIMESCALE = 6;
+  const CREST_LAT0 = 33.55, CREST_LON0 = -117.85;
+  const CREST_KX = Math.cos(CREST_LAT0 * Math.PI / 180) * 111320, CREST_KY = 110540;
+  const crestToM = (lon, lat) => [(lon - CREST_LON0) * CREST_KX, (lat - CREST_LAT0) * CREST_KY];
+  const crestToLL = (x, y) => [CREST_LON0 + x / CREST_KX, CREST_LAT0 + y / CREST_KY];
+  let crestBreaks = null; // [{name, lat, lon, x, y, comps, bbox}]
+  let crestGrid = null;   // {gx0, gy0, gs, gw, gh, sd, top, w}
+  function ensureCrestField() {
+    if (crestState === "ready" || crestState === "loading") return;
+    if (crestState === "failed") { partPromise = null; partEntries = null; } // retry on re-enable
+    crestState = "loading";
+    syncLegend();
+    fetchPartitions().then(entries => {
+      if (!entries || !entries.length) { crestState = "failed"; syncLegend(); return; }
+      buildCrestField(entries);
+    });
+  }
+  function buildCrestField(entries) {
     const pins = new Map();
     for (const sp of [...allSpots(), ...SPOT_LIBRARY]) if (!pins.has(normName(sp.name))) pins.set(normName(sp.name), sp);
-    const seen = new Set();
-    for (const e of mopEntries || []) {
-      const mo = e.mop, sp = pins.get(normName(e.name));
-      if (!mo || !sp || mo.dp_deg == null || mo.hs_m == null) continue;
-      const key = mo.point + "|" + sp.lat + "|" + sp.lon;
-      if (seen.has(key)) continue;
+    const seen = new Set(), breaks = [];
+    for (const e of entries) {
+      const sp = pins.get(normName(e.name));
+      if (!sp || !e.components || !e.components.length) continue;
+      const key = sp.lat.toFixed(4) + "|" + sp.lon.toFixed(4);
+      if (seen.has(key)) continue; // duplicate names at identical coords merge
+      const comps = e.components.filter(c => c && c.hs_m != null && c.tp_s > 0 && c.dp_deg != null);
+      if (!comps.length) continue;
       seen.add(key);
-      mopTickList.push({ lat: sp.lat, lon: sp.lon, dp: mo.dp_deg, ft: mo.hs_m * M2FT });
+      const [x, y] = crestToM(sp.lon, sp.lat);
+      breaks.push({ name: e.name, lat: sp.lat, lon: sp.lon, x, y, comps, bbox: null });
     }
-    return mopTickList;
+    if (!breaks.length) { crestState = "failed"; syncLegend(); return; }
+    crestBreaks = breaks;
+    buildCrestGrid();
+  }
+  // Static grid over the break coast band: exact signed distance to
+  // the COAST polyline (positive = water, same cross convention as
+  // isWater) plus four nearest breaks with softmax weights. Built in
+  // time slices on first enable so the toggle never janks the map;
+  // the field appears when the grid lands.
+  function buildCrestGrid() {
+    const coastM = COAST.map(p => crestToM(p[0], p[1]));
+    const GS = 100;
+    let gx0 = 1e18, gx1 = -1e18, gy0 = 1e18, gy1 = -1e18;
+    for (const b of crestBreaks) {
+      gx0 = Math.min(gx0, b.x); gx1 = Math.max(gx1, b.x);
+      gy0 = Math.min(gy0, b.y); gy1 = Math.max(gy1, b.y);
+    }
+    gx0 -= 15000; gy0 -= 15000; gx1 += 4000; gy1 += 4000; // offshore room SW, small inland margin
+    const gw = Math.round((gx1 - gx0) / GS) + 1, gh = Math.round((gy1 - gy0) / GS) + 1;
+    const sd = new Float32Array(gw * gh);
+    const top = new Uint8Array(gw * gh * 4), w = new Float32Array(gw * gh * 4);
+    const bboxes = crestBreaks.map(() => [1e18, 1e18, -1e18, -1e18]);
+    let j = 0;
+    const slice = () => {
+      const t0 = performance.now();
+      while (j < gh && performance.now() - t0 < 12) {
+        const y = gy0 + j * GS;
+        for (let i = 0; i < gw; i++) {
+          const x = gx0 + i * GS, k = j * gw + i;
+          let best = 1e18, cross = 0;
+          for (let s = 0; s + 1 < coastM.length; s++) {
+            const ax = coastM[s][0], ay = coastM[s][1];
+            const dx = coastM[s + 1][0] - ax, dy = coastM[s + 1][1] - ay;
+            const len2 = dx * dx + dy * dy;
+            let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+            t = Math.max(0, Math.min(1, t));
+            const qx = ax + dx * t, qy = ay + dy * t;
+            const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
+            if (d2 < best) { best = d2; cross = dx * (y - ay) - dy * (x - ax); }
+          }
+          const d = Math.sqrt(best);
+          sd[k] = cross < 0 ? d : -d;
+          if (sd[k] <= 0 || sd[k] > 12500) continue;
+          const topD = [1e18, 1e18, 1e18, 1e18], topN = [0, 0, 0, 0];
+          for (let b = 0; b < crestBreaks.length; b++) {
+            const dd = Math.hypot(x - crestBreaks[b].x, y - crestBreaks[b].y);
+            for (let r = 0; r < 4; r++) if (dd < topD[r]) {
+              for (let q = 3; q > r; q--) { topD[q] = topD[q - 1]; topN[q] = topN[q - 1]; }
+              topD[r] = dd; topN[r] = b; break;
+            }
+          }
+          let wsum = 0;
+          const ws = topD.map(dd => { const ww = Math.exp(-(dd - topD[0]) / 400); wsum += ww; return ww; });
+          for (let r = 0; r < 4; r++) {
+            top[k * 4 + r] = topN[r];
+            w[k * 4 + r] = ws[r] / wsum;
+            if (w[k * 4 + r] > 0.015) {
+              const bb = bboxes[topN[r]];
+              if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y;
+              if (x > bb[2]) bb[2] = x; if (y > bb[3]) bb[3] = y;
+            }
+          }
+        }
+        j++;
+      }
+      if (j < gh) { setTimeout(slice, 0); return; }
+      crestBreaks.forEach((b, i) => { b.bbox = bboxes[i][0] < 1e17 ? bboxes[i] : null; });
+      crestGrid = { gx0, gy0, gs: GS, gw, gh, sd, top, w };
+      crestState = "ready";
+      syncLegend();
+      syncFlow();
+      drawStaticFlow(true);
+    };
+    slice();
+  }
+  function drawCrestField(m, W, H, dpr, force) {
+    if (!crestCanvas || !crestCtx || !crestGrid || !crestBreaks) return;
+    const zNow = m.getZoom ? m.getZoom() : 9.4;
+    // Coast zoom and in at full strength; below that fade out rather
+    // than alias (zero at the old fronts gate, z8.3, so the field is
+    // still faintly present in the cold-open home framing).
+    const zoomFade = zNow >= 9.8 ? 1 : zNow <= 8.3 ? 0 : (zNow - 8.3) / 1.5;
+    const ctr = m.getCenter();
+    const key = [ctr.lng.toFixed(5), ctr.lat.toFixed(5), zNow.toFixed(3), W, H].join("|");
+    const now = performance.now();
+    // Crests move at most ~11 px/s at street zoom on the 6x scale, so
+    // a 100 ms redraw cadence inside the 30 fps flow loop is smooth
+    // and keeps the segment work off most frames. Camera moves and
+    // forced static frames redraw immediately.
+    if (!force && key === crestLastKey && now - crestLastDraw < 100) return;
+    crestLastKey = key; crestLastDraw = now;
+    const ctx = crestCtx;
+    // Coast zoom renders at 1x: the field is texture there, and the
+    // segment raster is the frame cost on a phone.
+    const cdpr = zNow < 13.5 ? 1 : dpr;
+    if (crestCanvas.width !== Math.round(W * cdpr) || crestCanvas.height !== Math.round(H * cdpr)) {
+      crestCanvas.width = W * cdpr; crestCanvas.height = H * cdpr;
+      crestCanvas.style.width = W + "px"; crestCanvas.style.height = H + "px";
+    }
+    ctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    crestPainted = true;
+    if (zoomFade <= 0) { window.__crestDrawMs = performance.now() - now; return; }
+    const t = REDUCED ? 2.5 : now / 1000;
+    const bounds = m.getBounds();
+    const corners = [[bounds.getWest(), bounds.getSouth()], [bounds.getEast(), bounds.getSouth()],
+      [bounds.getEast(), bounds.getNorth()], [bounds.getWest(), bounds.getNorth()]]
+      .map(c => crestToM(c[0], c[1]));
+    const vx0 = Math.min(...corners.map(c => c[0])), vx1 = Math.max(...corners.map(c => c[0]));
+    const vy0 = Math.min(...corners.map(c => c[1])), vy1 = Math.max(...corners.map(c => c[1]));
+    const mpp = 156543.03 * Math.cos(ctr.lat * Math.PI / 180) / Math.pow(2, zNow);
+    const step = Math.max(60, Math.min(350, mpp * 9));
+    const g = crestGrid;
+    const buckets = new Map();
+    const seg = (ax, ay, bx, by, hsFt, width, mul) => {
+      if (mul < 0.02) return;
+      const q = Math.round(mul / 0.05) * 0.05;
+      const bkey = hsFt.toFixed(2) + "|" + width.toFixed(1) + "|" + q.toFixed(2);
+      let b = buckets.get(bkey);
+      if (!b) { b = { path: new Path2D(), hsFt, width, mul: q }; buckets.set(bkey, b); }
+      b.path.moveTo(ax, ay); b.path.lineTo(bx, by);
+    };
+    for (let bi = 0; bi < crestBreaks.length; bi++) {
+      const br = crestBreaks[bi];
+      if (!br.bbox) continue;
+      const [bx0, by0, bx1, by1] = br.bbox;
+      if (bx1 < vx0 || bx0 > vx1 || by1 < vy0 || by0 > vy1) continue;
+      for (const comp of br.comps) {
+        const L = 1.56 * comp.tp_s * comp.tp_s;
+        const travel = (comp.dp_deg + 180) * Math.PI / 180;
+        const ux = Math.sin(travel), uy = Math.cos(travel); // shoreward
+        const vx = -uy, vy = ux;                            // along crest
+        const densityFade = Math.max(0.05, Math.min(1, (L / mpp - 1.1) / 2.6));
+        const hsFt = comp.hs_m * M2FT;
+        const width = Math.max(0.8, Math.min(2.6, 0.7 + comp.hs_m * 1.5));
+        // s/q ranges: break influence bbox intersected with viewport,
+        // so each family only samples where its blend weight matters.
+        const range = pts => {
+          let s0 = 1e18, s1 = -1e18, q0 = 1e18, q1 = -1e18;
+          for (const c of pts) {
+            const s = (c[0] - br.x) * ux + (c[1] - br.y) * uy;
+            const q = (c[0] - br.x) * vx + (c[1] - br.y) * vy;
+            s0 = Math.min(s0, s); s1 = Math.max(s1, s);
+            q0 = Math.min(q0, q); q1 = Math.max(q1, q);
+          }
+          return [s0, s1, q0, q1];
+        };
+        const rb = range([[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]]);
+        const rv = range(corners);
+        const sMin = Math.max(rb[0], rv[0]), sMax = Math.min(rb[1], rv[1]);
+        const qMin = Math.max(rb[2], rv[2]), qMax = Math.min(rb[3], rv[3]);
+        if (sMax < sMin || qMax < qMin) continue;
+        const phase = ((t * CREST_TIMESCALE * 1.56 * comp.tp_s) % L + L) % L;
+        const k0 = Math.ceil((sMin - phase) / L), k1 = Math.floor((sMax - phase) / L);
+        for (let kk = k0; kk <= k1; kk++) {
+          const s = kk * L + phase;
+          let prev = null;
+          for (let q = qMin; q <= qMax; q += step) {
+            const x = br.x + ux * s + vx * q, y = br.y + uy * s + vy * q;
+            const i = Math.round((x - g.gx0) / g.gs), j = Math.round((y - g.gy0) / g.gs);
+            let mul = 0;
+            if (i >= 0 && j >= 0 && i < g.gw && j < g.gh) {
+              const cell = j * g.gw + i, sdv = g.sd[cell];
+              if (sdv > 0) {
+                let wgt = 0;
+                for (let r = 0; r < 4; r++) if (g.top[cell * 4 + r] === bi) { wgt = g.w[cell * 4 + r]; break; }
+                if (wgt > 0) {
+                  const shore = Math.min(1, sdv / 180);
+                  const offshore = sdv > 9000 ? Math.max(0, 1 - (sdv - 9000) / 3000) : 1;
+                  // Weight sharpened past the prototype's linear blend:
+                  // faint neighbor families fade faster, so overlap
+                  // zones crossfade without reading woven.
+                  mul = shore * offshore * Math.min(1, Math.pow(wgt, 1.5) * 1.6) * densityFade * zoomFade;
+                }
+              }
+            }
+            const cur = mul >= 0.02 ? { x, y, mul } : null;
+            if (prev && cur) {
+              const a = m.project(crestToLL(prev.x, prev.y));
+              const b = m.project(crestToLL(cur.x, cur.y));
+              seg(a.x, a.y, b.x, b.y, hsFt, width, (prev.mul + cur.mul) / 2);
+            }
+            prev = cur;
+          }
+        }
+      }
+    }
+    ctx.lineCap = "round"; ctx.setLineDash([]);
+    for (const b of buckets.values()) {
+      ctx.strokeStyle = swellRGBA(b.hsFt, b.mul);
+      ctx.lineWidth = b.width;
+      ctx.stroke(b.path);
+    }
+    window.__crestDrawMs = performance.now() - now; // verification hook, like __socalMap
   }
   // ---------------- pitched spot view (brief: research/SPOT_VIEW_BRIEF.md)
   // Planning stays flat; experiencing a break is pitched. Entered only
@@ -2528,7 +2733,7 @@
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="fronts"><span class="lg-sw fronts"></span>Wave fronts <em>same swell, arriving · ticks: crest at breaks</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Crest field</span> <em>loading model crest field…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
@@ -2976,7 +3181,7 @@
     el.className = "surf-layers";
     el.innerHTML = `<h3>Surf</h3>
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
-      <label class="tog"><input type="checkbox" data-surf="fronts"> Wave fronts <small>crest lines marching in, spacing from the period</small></label>
+      <label class="tog"><input type="checkbox" data-surf="fronts"> Crest field <small>crest lines from the nearshore model, spacing = wavelength</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>
       <h3>Wave size</h3>
@@ -2989,14 +3194,14 @@
       <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>
       <label class="tog"><input type="checkbox" data-proxy="drops"> Raindrops <small>follows the rain on its own; this tap overrides it</small></label>`;
     tab.appendChild(el);
-    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn, fronts: frontsOn };
+    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn, fronts: crestOn };
     $$("[data-surf]", el).forEach(inp => {
       inp.checked = !!surfState[inp.dataset.surf];
       inp.onchange = () => {
         const k = inp.dataset.surf;
         try { localStorage.setItem(`socal-lyr-${k}`, inp.checked ? "on" : "off"); } catch (e) { }
         if (k === "swell") { flowSwell = inp.checked; syncFlow(); }
-        if (k === "fronts") { frontsOn = inp.checked; syncFlow(); }
+        if (k === "fronts") { crestOn = inp.checked; if (crestOn) ensureCrestField(); syncFlow(); }
         if (k === "wind") { flowWind = inp.checked; syncFlow(); }
         if (k === "pins") { pinsOn = inp.checked; paintPins(); }
       };

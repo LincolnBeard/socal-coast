@@ -403,6 +403,9 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 #hover { display: none !important; }
 .edge-strip.bottom { bottom: 0; }
 #wash { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+/* Crest field: same z-index as wash, later in DOM so it paints above
+   the wash and below the flow streaks. */
+#crestfield { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -729,7 +732,9 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .lg-sw { width: 18px; flex: none; }
 .lg-sw.swell { height: 6px; border-radius: 3px; background: #3894eb; box-shadow: 0 0 0 1.5px rgba(6,26,54,.5); }
 .lg-sw.wind { height: 2px; border-radius: 1px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.45); }
-.lg-sw.fronts { height: 9px; border: 2px solid #9fc6ee; border-bottom: 0; border-radius: 10px 10px 0 0; }
+.lg-sw.crest { height: 9px; background: repeating-linear-gradient(180deg, #9fc6ee 0 2px, transparent 2px 5px); border-radius: 2px; }
+.lg-row[data-lg="crest"] { white-space: normal; max-width: 320px; }
+.lg-name { white-space: nowrap; flex: none; }
 #searchfield { display: none; }
 @media (min-width: 900px) {
   #bestchip { top: calc(23px + env(safe-area-inset-top)); left: calc(50% + 10px); transform: none; }
