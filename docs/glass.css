@@ -858,3 +858,43 @@ input[type="text"], input[type="search"], input:not([type]), textarea, select { 
 .maplibregl-popup { z-index: 6; }
 body { overscroll-behavior: none; }
 #sheet { overscroll-behavior: contain; }
+
+/* --- pitched spot view (research/SPOT_VIEW_BRIEF.md) --- */
+/* Entry row in the sheet, same language as the check-in row. */
+.svrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.sv-open { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.sv-hint { font-size: 0.75rem; color: var(--text-2); }
+/* In the mode the sheet slides away with its state untouched, the
+   planning chrome hides, and the matte info card carries the break.
+   Attribution (bottom right) stays uncovered: the card is left-set
+   and lifted clear of the attribution line. */
+body.spotview-on #sheet { transform: translate(-50%, 106%); transition: transform var(--dur-3) var(--ease); }
+body.spotview-on #sheet-scrim { opacity: 0; pointer-events: none; }
+body.spotview-on #brand, body.spotview-on #bestchip, body.spotview-on #homestrip,
+body.spotview-on #scrub, body.spotview-on #maplegend, body.spotview-on #searchfield,
+body.spotview-on #cicard { opacity: 0; pointer-events: none; }
+/* Attribution, scale and the GitHub link lift clear of the card in
+   the mode; they stay visible, never covered. */
+body.spotview-on .maplibregl-ctrl-bottom-right { bottom: calc(252px + env(safe-area-inset-bottom)); }
+#spotview-card {
+  position: fixed; z-index: 36; left: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: min(400px, calc(100vw - 24px)); box-sizing: border-box;
+  background: var(--matte, #10131a); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom) * 0);
+  box-shadow: 0 12px 44px rgba(0,0,0,.45);
+  font: 400 0.8125rem/1.45 -apple-system, system-ui, sans-serif;
+}
+#spotview-card[hidden] { display: none; }
+.sv-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); font-weight: 700; }
+.sv-v { font-size: 0.9375rem; font-weight: 650; margin: 2px 0 4px; }
+.sv-m { color: var(--text-2); }
+.sv-m a { color: var(--link); }
+.sv-exit { min-height: 44px; margin-top: 10px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.sv-label {
+  pointer-events: none; white-space: nowrap;
+  font: 600 0.6875rem/1.2 -apple-system, system-ui, sans-serif;
+  color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.8);
+}
+html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba(255,255,255,.85), 0 0 2px rgba(255,255,255,.85); }

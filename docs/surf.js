@@ -1199,8 +1199,9 @@
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     lg.hidden = !any;
   }
-  function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn) && flowGrid) startFlow(); else if (!flowSwell && !flowWind && !frontsOn) stopFlow(); }
+  function syncFlow() { syncLegend(); if ((flowSwell || flowWind || frontsOn || spotCam) && (flowGrid || spotCam)) startFlow(); else if (!flowSwell && !flowWind && !frontsOn && !spotCam) stopFlow(); }
   let flowParts = [], flowRAF = null, flowCanvas = null, flowCtx = null;
+  let spotCam = null; // pitched spot-view state (see enterSpotView); counts as an active layer for the flow loop
   let washCanvas = null, washFor = -1, washModeFor = "", washFeatherKey = "";
   let washView = null, washViewCtx = null, washPainted = false;
   let washMode = "bands";
@@ -1247,7 +1248,7 @@
     fetchFlow().then(() => syncFlow());
   }
   function startFlow() {
-    if (flowRAF || !flowGrid || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (flowRAF || (!flowGrid && !spotCam) || (!flowSwell && !flowWind && !frontsOn && !spotCam)) return;
     if (REDUCED) { // one static frame of the field, no loop
       if (!flowParts.length) {
         const mob = (document.getElementById("map") || {}).clientWidth < 700;
@@ -1294,7 +1295,7 @@
   // moveend draws one static frame and the loop stays paused (motion 2,
   // item 13). No-op while the loop is running.
   function drawStaticFlow(newView) {
-    if (!(REDUCED || flowPaused) || !flowGrid || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn)) return;
+    if (!(REDUCED || flowPaused) || (!flowGrid && !spotCam) || !flowCtx || !flowCanvas || (!flowSwell && !flowWind && !frontsOn && !spotCam)) return;
     if (newView) {
       flowParts.forEach(p => Object.assign(p, spawnPart(p.kind))); frontParts = [];
       // ages spread again so the loop, when it resumes, does not respawn every particle in one wave
@@ -1375,6 +1376,11 @@
     const W = mapEl.clientWidth, H = mapEl.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (spotCam) { // pitched spot view: crest field only, hard clear (no comet trails on crests)
+      ctx.clearRect(0, 0, W, H);
+      drawSpotCrests(m, W, H);
+      return;
+    }
     // Drag: instead of clearing, fade last frame's pixels toward
     // transparent so every streak leaves a short comet tail and the
     // motion itself becomes visible. (destination-out fades alpha
@@ -1594,6 +1600,249 @@
       mopTickList.push({ lat: sp.lat, lon: sp.lon, dp: mo.dp_deg, ft: mo.hs_m * M2FT });
     }
     return mopTickList;
+  }
+  // ---------------- pitched spot view (brief: research/SPOT_VIEW_BRIEF.md)
+  // Planning stays flat; experiencing a break is pitched. Entered only
+  // from the sheet's Spot view button, one break at a time. The crest
+  // field renders that break's CDIP MOP bulk values: spacing is the
+  // true deep-water wavelength L = 1.56 Tp^2, orientation dp + 90,
+  // weight and color by hs_m in the shared swell language, motion
+  // shoreward at phase speed on a labeled 20x time scale. Hard clip
+  // to the water side of the COAST polyline with a shore fade; short
+  // periods are handled by a stronger distance fade, never by
+  // respacing crests. No set grouping or rhythm beyond period.
+  const SPOTVIEW_TIMESCALE = 20;
+  // Shared motion curve cubic-bezier(.32,.72,.24,1) as a MapLibre easing.
+  function spotEase(t) {
+    const x1 = 0.32, y1 = 0.72, x2 = 0.24, y2 = 1;
+    let lo = 0, hi = 1, u = t;
+    for (let i = 0; i < 24; i++) {
+      const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+      if (Math.abs(x - t) < 1e-5) break;
+      if (x < t) lo = u; else hi = u;
+      u = (lo + hi) / 2;
+    }
+    return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+  }
+  // Camera bearing derived per break: local shoreline bearing from the
+  // COAST segment nearest the pin, minus 90, so land is up and ocean
+  // down. The candidate whose 500 m test point lands on land wins, so
+  // harbor-detour segments cannot flip the view.
+  function spotBearing(lon, lat) {
+    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
+    // Nearest point on the polyline, then the chord bearing over
+    // +-600 m of line around it: a single simplified segment is too
+    // noisy to orient a camera (Blackies' nearest segment alone
+    // reads 105 degrees against the stretch's 117).
+    let best = 1e12, nearAt = 0;
+    const cum = [0];
+    for (let i = 0; i + 1 < COAST.length; i++) {
+      const dx = (COAST[i + 1][0] - COAST[i][0]) * cosLat * 111320;
+      const dy = (COAST[i + 1][1] - COAST[i][1]) * 111320;
+      cum.push(cum[i] + Math.hypot(dx, dy));
+    }
+    for (let i = 0; i + 1 < COAST.length; i++) {
+      const ax = COAST[i][0], ay = COAST[i][1];
+      const dx = (COAST[i + 1][0] - ax) * cosLat, dy = COAST[i + 1][1] - ay;
+      const px = (lon - ax) * cosLat, py = lat - ay;
+      const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+      const d2 = (px - dx * t) ** 2 + (py - dy * t) ** 2;
+      if (d2 < best) { best = d2; nearAt = cum[i] + t * (cum[i + 1] - cum[i]); }
+    }
+    const atDist = d => {
+      d = Math.max(0, Math.min(cum[cum.length - 1], d));
+      let i = 0;
+      while (i + 2 < cum.length && cum[i + 1] < d) i++;
+      const t = (d - cum[i]) / ((cum[i + 1] - cum[i]) || 1);
+      return [COAST[i][0] + (COAST[i + 1][0] - COAST[i][0]) * t,
+              COAST[i][1] + (COAST[i + 1][1] - COAST[i][1]) * t];
+    };
+    const pA = atDist(nearAt - 600), pB = atDist(nearAt + 600);
+    const segB = Math.atan2((pB[0] - pA[0]) * cosLat, pB[1] - pA[1]) * 180 / Math.PI;
+    for (const cand of [segB - 90, segB + 90]) {
+      const r = cand * Math.PI / 180;
+      const tLon = lon + 500 * Math.sin(r) / (111320 * cosLat);
+      const tLat = lat + 500 * Math.cos(r) / 111320;
+      if (!isWater(tLon, tLat)) return ((cand % 360) + 360) % 360;
+    }
+    return ((segB - 90) % 360 + 360) % 360;
+  }
+  function swellAlpha(h) {
+    const STOPS = document.documentElement.dataset.theme === "light" ? SW_STOPS_LIGHT : SW_STOPS;
+    h = Math.max(0, h || 0);
+    if (h >= 8) return STOPS[STOPS.length - 1][1][3];
+    for (let i = 0; i + 1 < STOPS.length; i++) {
+      if (h >= STOPS[i][0] && h <= STOPS[i + 1][0]) {
+        const t = (h - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]);
+        return STOPS[i][1][3] + (STOPS[i + 1][1][3] - STOPS[i][1][3]) * t;
+      }
+    }
+    return STOPS[0][1][3];
+  }
+  // coastGeom restricted to segments near the break (the full 162
+  // segment scan per crest segment per frame is the one real cost).
+  function spotCoastGeom(sv, lon, lat) {
+    let best = 1e12, cross = 0;
+    for (const seg of sv.coastSegs) {
+      const ax = seg[0], ay = seg[1], dx = seg[2] - ax, dy = seg[3] - ay;
+      const t = Math.max(0, Math.min(1, ((lon - ax) * dx + (lat - ay) * dy) / (dx * dx + dy * dy || 1)));
+      const px = ax + dx * t, py = ay + dy * t;
+      const d2 = (lon - px) ** 2 + (lat - py) ** 2;
+      if (d2 < best) { best = d2; cross = dx * (lat - ay) - dy * (lon - ax); }
+    }
+    return { d: Math.sqrt(best), cross };
+  }
+  function drawSpotCrests(m, W, H) {
+    const sv = spotCam, mo = sv.mop, ctx = flowCtx;
+    const tp = mo.tp_s, dp = mo.dp_deg, hsFt = mo.hs_m * M2FT;
+    const L = 1.56 * tp * tp; // deep-water wavelength, meters
+    const phase = REDUCED ? L * 0.35 : (1.56 * tp * SPOTVIEW_TIMESCALE * (performance.now() - sv.t0) / 1000) % L;
+    const tr = (dp + 180) * Math.PI / 180, cr = (dp + 90) * Math.PI / 180;
+    const u = { x: Math.sin(tr), y: Math.cos(tr) }; // travel, shoreward
+    const v = { x: Math.sin(cr), y: Math.cos(cr) }; // along the crest
+    const cosLat = Math.cos(sv.lat * Math.PI / 180) || 1;
+    // Display choice, stated per brief: crest stroke alpha floored at
+    // 0.55 so small heights stay legible on dark water. The SW_STOPS
+    // ramp itself is unchanged; the floor rides the multiplier.
+    const alphaMul = Math.max(1, 0.55 / Math.max(0.05, swellAlpha(hsFt)));
+    // Density treatment: the offshore distance fade tightens as the
+    // wavelength shrinks, so a 7 s day fades before moire forms in
+    // the pitch-compressed far field. Spacing stays wavelength-true.
+    const D50 = Math.max(700, Math.min(3200, 14 * L));
+    const sMin = -D50 * 1.9, sMax = 700, tMax = 2600, step = 90;
+    const buckets = new Map();
+    const addSeg = (a, b, alpha) => {
+      if (alpha < 0.02) return;
+      const key = Math.min(13, Math.round(alpha * 14));
+      let p = buckets.get(key);
+      if (!p) { p = new Path2D(); buckets.set(key, p); }
+      p.moveTo(a.x, a.y); p.lineTo(b.x, b.y);
+    };
+    const crestAt = s => {
+      const dOff = -s;
+      const offFade = 1 / (1 + Math.exp((dOff - D50) / (0.30 * D50)));
+      if (offFade < 0.02) return;
+      let prev = null;
+      for (let t = -tMax; t <= tMax; t += step) {
+        const e = t + step / 2; // segment midpoint for clip and fades
+        const mx = u.x * s + v.x * e, my = u.y * s + v.y * e;
+        const mLon = sv.lon + mx / (111320 * cosLat), mLat = sv.lat + my / 111320;
+        const g = spotCoastGeom(sv, mLon, mLat);
+        if (g.cross >= 0) { prev = null; continue; } // hard clip: land, bay, harbor
+        const distM = g.d * 100000; // degrees to meters, approx at this latitude
+        const shore = Math.min(1, distM / 180);
+        const shoreFade = shore * shore * (3 - 2 * shore);
+        const latFade = 1 / (1 + Math.exp((Math.abs(e) - 1900) / 350));
+        const alpha = offFade * shoreFade * latFade;
+        const p0 = m.project([sv.lon + (u.x * s + v.x * t) / (111320 * cosLat), sv.lat + (u.y * s + v.y * t) / 111320]);
+        const p1 = m.project([sv.lon + (u.x * s + v.x * (t + step)) / (111320 * cosLat), sv.lat + (u.y * s + v.y * (t + step)) / 111320]);
+        addSeg(p0, p1, alpha);
+        prev = p1;
+      }
+    };
+    for (let s = phase; s > sMin; s -= L) crestAt(s);
+    for (let s = phase + L; s <= sMax; s += L) crestAt(s);
+    const wdt = 1.7 + Math.min(2.0, hsFt * 0.4);
+    ctx.lineCap = "round"; ctx.setLineDash([]);
+    for (const pass of [0, 1]) {
+      for (const [key, path] of buckets) {
+        const a = key / 14;
+        if (pass === 0) { ctx.strokeStyle = `rgba(6,26,54,${0.30 * a})`; ctx.lineWidth = wdt + 1.8; }
+        else { ctx.strokeStyle = swellRGBA(hsFt, a * alphaMul); ctx.lineWidth = wdt; }
+        ctx.stroke(path);
+      }
+    }
+  }
+  function enterSpotView(d) {
+    const m = window.__socalMap;
+    if (!m || spotCam || !d || !d.mop || d.mop.hs_m == null || !(d.mop.tp_s > 0) || d.mop.dp_deg == null) return;
+    const spot = d.spot, mo = d.mop;
+    const c = m.getCenter();
+    const coastSegs = [];
+    for (let i = 0; i + 1 < COAST.length; i++) {
+      const mx = (COAST[i][0] + COAST[i + 1][0]) / 2, my = (COAST[i][1] + COAST[i + 1][1]) / 2;
+      if (Math.abs(mx - spot.lon) < 0.07 && Math.abs(my - spot.lat) < 0.07)
+        coastSegs.push([COAST[i][0], COAST[i][1], COAST[i + 1][0], COAST[i + 1][1]]);
+    }
+    spotCam = {
+      name: spot.name, lat: spot.lat, lon: spot.lon, mop: mo, t0: performance.now(),
+      saved: { center: [c.lng, c.lat], zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() },
+      coastSegs: coastSegs.length ? coastSegs : COAST.slice(0, -1).map((p, i) => [p[0], p[1], COAST[i + 1][0], COAST[i + 1][1]]),
+      labels: [],
+    };
+    document.body.classList.add("spotview-on");
+    document.body.classList.remove("sheet-open"); // the flow loop pauses under an open sheet; the crest field rides that loop
+    if (washViewCtx && washView) { washViewCtx.clearRect(0, 0, washView.width, washView.height); washPainted = false; }
+    // Neighbor labels, distance-faded. Pins themselves stay as they are.
+    if (window.maplibregl) {
+      const seen = new Set(), placed = [];
+      const cands = [...allSpots(), ...SPOT_LIBRARY]
+        .map(sp => ({ sp, distM: Math.hypot((sp.lat - spot.lat) * 111320, (sp.lon - spot.lon) * 92000) }))
+        .filter(x => x.distM <= 3200)
+        .sort((a, b) => a.distM - b.distM);
+      for (const { sp, distM } of cands) {
+        if (seen.has(normName(sp.name))) continue;
+        // One label per stretch of beach: library aliases of a core
+        // spot and tight neighbors collapse to the nearest label.
+        if (placed.some(p => Math.hypot((sp.lat - p.lat) * 111320, (sp.lon - p.lon) * 92000) < 400)) continue;
+        seen.add(normName(sp.name));
+        placed.push(sp);
+        const el = document.createElement("div");
+        el.className = "sv-label";
+        const inner = document.createElement("span");
+        inner.textContent = sp.name;
+        // Opacity on the inner span: MapLibre manages the marker
+        // element's own opacity under pitch.
+        inner.style.opacity = String(Math.max(0.25, Math.min(1, 1.15 - distM / 3200)));
+        el.appendChild(inner);
+        spotCam.labels.push(new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -12] }).setLngLat([sp.lon, sp.lat]).addTo(m));
+      }
+    }
+    // Info card: matte content surface. Names the break whose model
+    // point drives the field; verdict and water cap state ride along
+    // so entering the mode never hides or softens the cap.
+    let card = $("#spotview-card");
+    if (!card) { card = document.createElement("div"); card.id = "spotview-card"; document.body.appendChild(card); }
+    const L = Math.round(1.56 * mo.tp_s * mo.tp_s);
+    const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : "";
+    card.innerHTML = `<div class="sv-k">Spot view · ${esc(spot.name)}</div>
+      <div class="sv-v">${esc(d.verdict)}${capTxt}</div>
+      <div class="sv-m">Nearshore model (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(mo.point)}): <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · swell from ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}° at 10 m depth${mo.proxy ? " · harbor-mouth proxy" : ""}${mo.t ? ` · model ${ageTxt(mo.t)}` : ""}</div>
+      <div class="sv-m">Crest spacing is the model wavelength at ${esc(spot.name)} (${L} m); motion sped up ${SPOTVIEW_TIMESCALE}×.</div>
+      <button type="button" class="sv-exit">Exit spot view</button>`;
+    card.hidden = false;
+    $(".sv-exit", card).onclick = () => exitSpotView();
+    const H = m.getContainer().clientHeight;
+    // Center offshore of the pin (toward the swell source) so the
+    // pitched frame is mostly water with the break in the lower
+    // third above the card, not a city view with a water strip.
+    const cosLat = Math.cos(spot.lat * Math.PI / 180) || 1;
+    const offR = mo.dp_deg * Math.PI / 180;
+    const center = [
+      spot.lon + 750 * Math.sin(offR) / (111320 * cosLat),
+      spot.lat + 750 * Math.cos(offR) / 111320,
+    ];
+    m.easeTo({
+      center, zoom: 13.2, pitch: 55,
+      bearing: spotBearing(spot.lon, spot.lat),
+      offset: [0, Math.round(H / 10)],
+      duration: REDUCED ? 0 : 340, easing: spotEase,
+    });
+    flowPaused = false;
+    startFlow();
+    if (REDUCED) setTimeout(() => drawStaticFlow(true), 60);
+  }
+  function exitSpotView(instant) {
+    if (!spotCam) return;
+    const m = window.__socalMap, saved = spotCam.saved;
+    spotCam.labels.forEach(mk => mk.remove());
+    spotCam = null;
+    document.body.classList.remove("spotview-on");
+    const card = $("#spotview-card"); if (card) card.hidden = true;
+    if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
+    if (m) m.easeTo({ center: saved.center, zoom: saved.zoom, bearing: saved.bearing, pitch: saved.pitch, offset: [0, 0], duration: (instant || REDUCED) ? 0 : 340, easing: spotEase });
+    if (sheetName || previewData) document.body.classList.add("sheet-open");
+    syncFlow();
   }
   function toggleFav(name) {
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
@@ -1945,6 +2194,10 @@
       dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
+    let sv = "";
+    if (inSheet && d.mop && d.mop.hs_m != null && d.mop.tp_s > 0 && d.mop.dp_deg != null) {
+      sv = `<div class="svrow"><button type="button" class="sv-open" data-spotview="${esc(d.spot.name)}">Spot view</button><span class="sv-hint">Pitched view from the beach, crest spacing from the model period</span></div>`;
+    }
     let ci = "";
     if (inSheet) {
       const exCi = ciTodayRec(d.spot.name);
@@ -1958,6 +2211,7 @@
       <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
       ${dayline}
       ${water}
+      ${sv}
       ${ci}
     </div>`;
   }
@@ -2158,6 +2412,7 @@
     }, 4200);
   }
   function openSpotSheet(name) {
+    if (spotCam) exitSpotView(true); // a pin tap in spot view leaves the mode first
     stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     previewSeq++;
@@ -2170,6 +2425,7 @@
     if (s) sheetCamera(s.lon, s.lat);
   }
   function openPreviewSheet(d) {
+    if (spotCam) exitSpotView(true);
     stopPlay(); // the sheet covers the play button (audit finding 3)
     buildChrome();
     ciMode = false; lbMode = false; sheetRegions(true);
@@ -2195,6 +2451,7 @@
     m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
   }
   function closeSheet() {
+    if (spotCam) exitSpotView();
     const el = $("#sheet"); if (el) el.classList.remove("open");
     const sc = $("#sheet-scrim"); if (sc) sc.classList.remove("on");
     document.body.classList.remove("sheet-open");
@@ -2223,6 +2480,7 @@
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
     fillCountyLines(cardBox);
     $$("[data-ci]", cardBox).forEach(b => b.onclick = () => { if (d) openCheckin(d); });
+    $$("[data-spotview]", cardBox).forEach(b => b.onclick = () => { if (d) enterSpotView(d); });
     const saveBox = $("#sheet-save");
     if (previewData) {
       const nm = previewData.spot.name;
