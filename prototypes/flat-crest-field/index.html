@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waves prototype: flat-map crest field</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b1622;font-family:-apple-system,system-ui,sans-serif;color:#eaf2f8}
+  #map{position:absolute;inset:0}
+  #crests{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .bar{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+  .bar button{flex:1;padding:10px 0;border-radius:999px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(10,22,34,.72);color:#eaf2f8;font-size:14px;font-weight:600;backdrop-filter:blur(8px)}
+  .bar button.on{background:#0b5fa5;border-color:#0b5fa5}
+  .card{position:absolute;left:12px;right:12px;bottom:calc(36px + env(safe-area-inset-bottom));z-index:5;
+    background:rgba(10,22,34,.80);border:1px solid rgba(255,255,255,.16);border-radius:16px;
+    padding:12px 14px;backdrop-filter:blur(10px)}
+  .card h1{font-size:15px;margin:0 0 4px}
+  .card p{font-size:12.5px;line-height:1.45;margin:0;color:#cfe2f0}
+  .pin{width:9px;height:9px;border-radius:50%;background:rgba(10,22,34,.55);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .pin.core{background:#ff5a4e;width:12px;height:12px}
+  .pinlbl{position:absolute;transform:translate(-50%,-24px);white-space:nowrap;font-size:11px;font-weight:600;
+    color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none}
+</style></head><body>
+<div id="map"></div><canvas id="crests"></canvas>
+<div class="bar"><button id="btn-coast">Coast view</button><button id="btn-near">Blackies / low 30s</button></div>
+<div class="card"><h1>Model crest field (prototype)</h1><p id="legend"></p></div>
+<script>
+const COAST = [[-118.4315, 33.9200], [-118.4110, 33.8812], [-118.4035, 33.8653], [-118.3998, 33.8531], [-118.3997, 33.8512], [-118.4019, 33.8494], [-118.4013, 33.8458], [-118.3999, 33.8435], [-118.3918, 33.8390], [-118.3905, 33.8366], [-118.3906, 33.8186], [-118.3929, 33.8070], [-118.3945, 33.8037], [-118.4052, 33.7996], [-118.4080, 33.7969], [-118.4069, 33.7918], [-118.4188, 33.7859], [-118.4231, 33.7818], [-118.4252, 33.7769], [-118.4280, 33.7742], [-118.4275, 33.7726], [-118.4243, 33.7723], [-118.4226, 33.7713], [-118.4221, 33.7687], [-118.4243, 33.7668], [-118.4226, 33.7660], [-118.4220, 33.7635], [-118.4182, 33.7621], [-118.4181, 33.7595], [-118.4154, 33.7546], [-118.4135, 33.7528], [-118.4143, 33.7512], [-118.4133, 33.7488], [-118.4136, 33.7470], [-118.4115, 33.7430], [-118.4114, 33.7412], [-118.4042, 33.7408], [-118.3994, 33.7362], [-118.3973, 33.7363], [-118.3924, 33.7392], [-118.3826, 33.7422], [-118.3757, 33.7397], [-118.3751, 33.7371], [-118.3717, 33.7384], [-118.3692, 33.7364], [-118.3669, 33.7381], [-118.3627, 33.7375], [-118.3597, 33.7365], [-118.3558, 33.7334], [-118.3514, 33.7274], [-118.3420, 33.7257], [-118.3309, 33.7205], [-118.3238, 33.7184], [-118.3202, 33.7167], [-118.3174, 33.7139], [-118.3125, 33.7144], [-118.3099, 33.7129], [-118.2977, 33.7094], [-118.2961, 33.7083], [-118.2947, 33.7050], [-118.2938, 33.7047], [-118.2886, 33.7054], [-118.2859, 33.7069], [-118.2848, 33.7085], [-118.2828, 33.7088], [-118.2797, 33.7082], [-118.2682, 33.7032], [-118.2650, 33.7036], [-118.2057, 33.7229], [-118.1367, 33.7230], [-118.1830, 33.7637], [-118.1680, 33.7625], [-118.1501, 33.7590], [-118.1344, 33.7531], [-118.1207, 33.7459], [-118.1157, 33.7424], [-118.1015, 33.7362], [-118.1027, 33.7275], [-118.1009, 33.7265], [-118.0999, 33.7262], [-118.0889, 33.7299], [-118.0869, 33.7293], [-118.0548, 33.7025], [-118.0359, 33.6828], [-118.0234, 33.6717], [-118.0010, 33.6548], [-117.9405, 33.6203], [-117.9341, 33.6142], [-117.9292, 33.6072], [-117.9043, 33.6016], [-117.8872, 33.5961], [-117.8737, 33.5931], [-117.8687, 33.5898], [-117.8639, 33.5850], [-117.8571, 33.5823], [-117.8529, 33.5796], [-117.8469, 33.5776], [-117.8406, 33.5741], [-117.8317, 33.5653], [-117.8234, 33.5612], [-117.8199, 33.5578], [-117.8193, 33.5544], [-117.8104, 33.5520], [-117.8043, 33.5470], [-117.7961, 33.5455], [-117.7850, 33.5420], [-117.7821, 33.5394], [-117.7763, 33.5318], [-117.7662, 33.5237], [-117.7604, 33.5151], [-117.7550, 33.5124], [-117.7388, 33.4956], [-117.7377, 33.4902], [-117.7343, 33.4881], [-117.7321, 33.4851], [-117.7270, 33.4838], [-117.7254, 33.4826], [-117.7208, 33.4734], [-117.7155, 33.4656], [-117.7150, 33.4630], [-117.7156, 33.4613], [-117.7142, 33.4601], [-117.7077, 33.4602], [-117.7040, 33.4577], [-117.6917, 33.4550], [-117.6915, 33.4569], [-117.6899, 33.4578], [-117.6893, 33.4616], [-117.6820, 33.4618], [-117.6761, 33.4597], [-117.6667, 33.4537], [-117.6565, 33.4487], [-117.6322, 33.4309], [-117.6221, 33.4216], [-117.6022, 33.3993], [-117.5972, 33.3893], [-117.5943, 33.3858], [-117.5879, 33.3825], [-117.5753, 33.3803], [-117.5725, 33.3790], [-117.5659, 33.3732], [-117.5457, 33.3631], [-117.5101, 33.3370], [-117.4853, 33.3133], [-117.4697, 33.2961], [-117.4416, 33.2631], [-117.4202, 33.2360], [-117.4086, 33.2232], [-117.4039, 33.2163], [-117.4059, 33.2132], [-117.4060, 33.2096], [-117.4050, 33.2081], [-117.4022, 33.2055], [-117.3963, 33.2070], [-117.3948, 33.2058], [-117.3622, 33.1689], [-117.3416, 33.1426], [-117.3371, 33.1325], [-117.3295, 33.1237], [-117.3255, 33.1164], [-117.3132, 33.0885], [-117.3113, 33.0806]];
+const SW_STOPS = [[0,[38,92,178,0.30]],[1.5,[33,116,214,0.48]],[3,[28,148,226,0.62]],[4.5,[36,182,232,0.76]],[6.5,[120,214,242,0.88]],[8,[214,244,255,0.96]]];
+function swellRGBA(hFt, mul){
+  hFt = Math.max(0, hFt||0);
+  let a = SW_STOPS[0], b = SW_STOPS[SW_STOPS.length-1];
+  if (hFt < 8) for (let i=0;i+1<SW_STOPS.length;i++)
+    if (hFt>=SW_STOPS[i][0] && hFt<=SW_STOPS[i+1][0]){a=SW_STOPS[i];b=SW_STOPS[i+1];break;}
+  if (hFt>=8){a=b=SW_STOPS[SW_STOPS.length-1];}
+  const t = b[0]===a[0]?0:(hFt-a[0])/(b[0]-a[0]);
+  const r=Math.round(a[1][0]+(b[1][0]-a[1][0])*t),
+        g=Math.round(a[1][1]+(b[1][1]-a[1][1])*t),
+        bl=Math.round(a[1][2]+(b[1][2]-a[1][2])*t);
+  return [r,g,bl,(a[1][3]+(b[1][3]-a[1][3])*t)*mul];
+}
+// Unique break locations (coords from docs/surf.js SPOTS + SPOT_LIBRARY;
+// duplicate names at identical coords merged to one field source).
+const BREAKS = [
+ ["Seal Beach Pier",33.7396,-118.1065],["Bolsa Chica",33.6985,-118.0510],
+ ["Huntington Cliffs",33.6736,-118.0256],["Huntington Pier",33.655,-118.003],
+ ["Magnolia Street",33.6392,-117.9746],["River Jetties",33.6295,-117.9565],
+ ["56th Street",33.6239,-117.9459],["54th Street",33.6237,-117.9445],
+ ["40th Street",33.6197,-117.9345],["36th Street",33.6170,-117.9341],
+ ["Newport, low 30s",33.618,-117.945],["Blackies / Newport Pier",33.607,-117.929],
+ ["Newport Pier",33.6065,-117.9275],["15th Street",33.6072,-117.9206],
+ ["The Wedge",33.5932,-117.8825],["Corona del Mar",33.5939,-117.8765],
+ ["Crystal Cove",33.575,-117.842],["Crescent Bay",33.5456,-117.8023],
+ ["Rockpile",33.5438,-117.7905],["Thalia Street",33.5362,-117.7779],
+ ["Agate Street",33.5291,-117.7726],["Brooks Street",33.5091,-117.7490],
+ ["Aliso Beach",33.5083,-117.7518],["Salt Creek",33.4788,-117.7237],
+ ["Doheny State Beach",33.4602,-117.6768],["Poche Beach",33.4412,-117.6460],
+ ["204s",33.4249,-117.6141],["San Clemente Pier",33.418,-117.622],
+ ["T-Street",33.4162,-117.6176],["San Clemente State Beach",33.4039,-117.6017],
+ ["San Onofre",33.3730,-117.5660],["Cottons",33.3935,-117.5995],
+ ["Upper Trestles",33.3895,-117.5970],["Middles",33.3873,-117.5953],
+ ["Lower Trestles",33.3853,-117.5937],["Church",33.3800,-117.5900]
+];
+const LABELS = new Set(["Huntington Pier","River Jetties","54th Street",
+  "Newport, low 30s","Blackies / Newport Pier","15th Street","The Wedge","Crystal Cove"]);
+const CORE = new Set(["Blackies / Newport Pier","Newport, low 30s","Huntington Pier","Crystal Cove","San Clemente Pier"]);
+// Baked fallback: live /api/partitions + /api/mop fetched 2026-12-18T21:50Z.
+const SNAPSHOT = {"partitions": {"updated": "2026-12-18T21:46:04.326491+00:00", "breaks": [{"name": "Seal Beach Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.655, "tp_s": 16.7, "dp_deg": 227.2, "kind": "swell"}]}, {"name": "Bolsa Chica", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.147, "tp_s": 18.2, "dp_deg": 223.3, "kind": "swell"}, {"hs_m": 0.463, "tp_s": 11.1, "dp_deg": 245.4, "kind": "swell"}]}, {"name": "Huntington Cliffs", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.258, "tp_s": 16.7, "dp_deg": 231.4, "kind": "swell"}]}, {"name": "Huntington Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.847, "tp_s": 18.2, "dp_deg": 223.9, "kind": "swell"}]}, {"name": "Huntington Beach Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.847, "tp_s": 18.2, "dp_deg": 223.9, "kind": "swell"}]}, {"name": "Magnolia Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.639, "tp_s": 18.2, "dp_deg": 198.3, "kind": "swell"}, {"hs_m": 0.439, "tp_s": 11.1, "dp_deg": 245.0, "kind": "swell"}]}, {"name": "River Jetties", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.67, "tp_s": 18.2, "dp_deg": 201.6, "kind": "swell"}, {"hs_m": 0.445, "tp_s": 11.1, "dp_deg": 244.9, "kind": "swell"}]}, {"name": "56th Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.741, "tp_s": 18.2, "dp_deg": 214.7, "kind": "swell"}]}, {"name": "54th Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.722, "tp_s": 18.2, "dp_deg": 215.4, "kind": "swell"}]}, {"name": "40th Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.778, "tp_s": 16.7, "dp_deg": 206.4, "kind": "swell"}]}, {"name": "36th Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.735, "tp_s": 16.7, "dp_deg": 208.1, "kind": "swell"}]}, {"name": "Blackies / Newport Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.361, "tp_s": 7.1, "dp_deg": 242.8, "kind": "wind_sea"}]}, {"name": "Blackies", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.361, "tp_s": 7.1, "dp_deg": 242.8, "kind": "wind_sea"}]}, {"name": "Newport Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.318, "tp_s": 5.6, "dp_deg": 245.5, "kind": "wind_sea"}]}, {"name": "Newport, low 30s", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.73, "tp_s": 16.7, "dp_deg": 213.8, "kind": "swell"}]}, {"name": "15th Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.526, "tp_s": 16.7, "dp_deg": 192.3, "kind": "swell"}, {"hs_m": 0.342, "tp_s": 7.1, "dp_deg": 242.3, "kind": "wind_sea"}]}, {"name": "The Wedge", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.602, "tp_s": 18.2, "dp_deg": 213.1, "kind": "swell"}]}, {"name": "Corona del Mar", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.565, "tp_s": 16.7, "dp_deg": 210.1, "kind": "swell"}]}, {"name": "Crystal Cove", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.62, "tp_s": 16.7, "dp_deg": 226.7, "kind": "swell"}]}, {"name": "Crescent Bay", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.558, "tp_s": 16.7, "dp_deg": 205.4, "kind": "swell"}, {"hs_m": 0.466, "tp_s": 11.1, "dp_deg": 236.4, "kind": "swell"}]}, {"name": "Rockpile", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.629, "tp_s": 16.7, "dp_deg": 212.5, "kind": "swell"}, {"hs_m": 0.498, "tp_s": 11.1, "dp_deg": 242.3, "kind": "swell"}]}, {"name": "Thalia Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.786, "tp_s": 16.7, "dp_deg": 241.7, "kind": "swell"}]}, {"name": "Agate Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.865, "tp_s": 16.7, "dp_deg": 236.1, "kind": "swell"}]}, {"name": "Brooks Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.994, "tp_s": 16.7, "dp_deg": 242.8, "kind": "swell"}]}, {"name": "Aliso Beach", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.987, "tp_s": 16.7, "dp_deg": 244.4, "kind": "swell"}]}, {"name": "Salt Creek", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.094, "tp_s": 16.7, "dp_deg": 256.5, "kind": "swell"}]}, {"name": "Doheny State Beach", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.906, "tp_s": 16.7, "dp_deg": 228.2, "kind": "swell"}]}, {"name": "Poche Beach", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.802, "tp_s": 16.7, "dp_deg": 233.4, "kind": "swell"}]}, {"name": "204s", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.011, "tp_s": 16.7, "dp_deg": 240.0, "kind": "swell"}]}, {"name": "San Clemente Pier", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.021, "tp_s": 16.7, "dp_deg": 240.4, "kind": "swell"}]}, {"name": "T-Street", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.882, "tp_s": 16.7, "dp_deg": 241.2, "kind": "swell"}]}, {"name": "San Clemente State Beach", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.933, "tp_s": 16.7, "dp_deg": 246.2, "kind": "swell"}]}, {"name": "San Onofre", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.877, "tp_s": 16.7, "dp_deg": 237.8, "kind": "swell"}]}, {"name": "Cottons", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.013, "tp_s": 18.2, "dp_deg": 247.7, "kind": "swell"}]}, {"name": "Upper Trestles", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.819, "tp_s": 16.7, "dp_deg": 251.2, "kind": "swell"}]}, {"name": "Middles", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 1.049, "tp_s": 18.2, "dp_deg": 241.7, "kind": "swell"}]}, {"name": "Lower Trestles", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.989, "tp_s": 16.7, "dp_deg": 243.3, "kind": "swell"}]}, {"name": "Church", "t": "2026-12-18T20:00:00Z", "components": [{"hs_m": 0.996, "tp_s": 16.7, "dp_deg": 241.8, "kind": "swell"}]}]}, "mop": {"updated": "2026-12-18T21:46:01.016610+00:00", "breaks": [{"name": "Seal Beach Pier", "mop": {"point": "OC660", "t": "2026-12-18T20:00Z", "hs_m": 0.655, "tp_s": 16.7, "dp_deg": 231, "proxy": false}}, {"name": "Bolsa Chica", "mop": {"point": "OC580", "t": "2026-12-18T20:00Z", "hs_m": 1.237, "tp_s": 18.2, "dp_deg": 223, "proxy": false}}, {"name": "Huntington Cliffs", "mop": {"point": "OC544", "t": "2026-12-18T20:00Z", "hs_m": 1.258, "tp_s": 16.7, "dp_deg": 230, "proxy": false}}, {"name": "Huntington Pier", "mop": {"point": "OC515", "t": "2026-12-18T20:00Z", "hs_m": 0.846, "tp_s": 18.2, "dp_deg": 216, "proxy": false}}, {"name": "Huntington Beach Pier", "mop": {"point": "OC515", "t": "2026-12-18T20:00Z", "hs_m": 0.846, "tp_s": 18.2, "dp_deg": 216, "proxy": false}}, {"name": "Magnolia Street", "mop": {"point": "OC483", "t": "2026-12-18T20:00Z", "hs_m": 0.774, "tp_s": 18.2, "dp_deg": 199, "proxy": false}}, {"name": "River Jetties", "mop": {"point": "OC463", "t": "2026-12-18T20:00Z", "hs_m": 0.804, "tp_s": 18.2, "dp_deg": 204, "proxy": false}}, {"name": "56th Street", "mop": {"point": "OC451", "t": "2026-12-18T20:00Z", "hs_m": 0.74, "tp_s": 18.2, "dp_deg": 202, "proxy": false}}, {"name": "54th Street", "mop": {"point": "OC450", "t": "2026-12-18T20:00Z", "hs_m": 0.72, "tp_s": 18.2, "dp_deg": 201, "proxy": false}}, {"name": "40th Street", "mop": {"point": "OC441", "t": "2026-12-18T20:00Z", "hs_m": 0.777, "tp_s": 16.7, "dp_deg": 191, "proxy": false}}, {"name": "36th Street", "mop": {"point": "OC438", "t": "2026-12-18T20:00Z", "hs_m": 0.733, "tp_s": 16.7, "dp_deg": 195, "proxy": false}}, {"name": "Blackies / Newport Pier", "mop": {"point": "OC427", "t": "2026-12-18T20:00Z", "hs_m": 0.358, "tp_s": 7.1, "dp_deg": 234, "proxy": false}}, {"name": "Blackies", "mop": {"point": "OC427", "t": "2026-12-18T20:00Z", "hs_m": 0.358, "tp_s": 7.1, "dp_deg": 234, "proxy": false}}, {"name": "Newport Pier", "mop": {"point": "OC425", "t": "2026-12-18T20:00Z", "hs_m": 0.321, "tp_s": 5.6, "dp_deg": 250, "proxy": false}}, {"name": "Newport, low 30s", "mop": {"point": "OC447", "t": "2026-12-18T20:00Z", "hs_m": 0.728, "tp_s": 16.7, "dp_deg": 198, "proxy": false}}, {"name": "15th Street", "mop": {"point": "OC419", "t": "2026-12-18T20:00Z", "hs_m": 0.625, "tp_s": 16.7, "dp_deg": 189, "proxy": false}}, {"name": "The Wedge", "mop": {"point": "OC381", "t": "2026-12-18T20:00Z", "hs_m": 0.6, "tp_s": 18.2, "dp_deg": 205, "proxy": false}}, {"name": "Corona del Mar", "mop": {"point": "OC376", "t": "2026-12-18T20:00Z", "hs_m": 0.564, "tp_s": 16.7, "dp_deg": 198, "proxy": false}}, {"name": "Crystal Cove", "mop": {"point": "OC337", "t": "2026-12-18T20:00Z", "hs_m": 0.617, "tp_s": 16.7, "dp_deg": 215, "proxy": false}}, {"name": "Crescent Bay", "mop": {"point": "OC285", "t": "2026-12-18T20:00Z", "hs_m": 0.723, "tp_s": 16.7, "dp_deg": 207, "proxy": false}}, {"name": "Rockpile", "mop": {"point": "OC274", "t": "2026-12-18T20:00Z", "hs_m": 0.797, "tp_s": 16.7, "dp_deg": 213, "proxy": false}}, {"name": "Thalia Street", "mop": {"point": "OC259", "t": "2026-12-18T20:00Z", "hs_m": 0.781, "tp_s": 16.7, "dp_deg": 234, "proxy": false}}, {"name": "Agate Street", "mop": {"point": "OC249", "t": "2026-12-18T20:00Z", "hs_m": 0.86, "tp_s": 16.7, "dp_deg": 230, "proxy": false}}, {"name": "Brooks Street", "mop": {"point": "OC218", "t": "2026-12-18T20:00Z", "hs_m": 0.989, "tp_s": 16.7, "dp_deg": 239, "proxy": false}}, {"name": "Aliso Beach", "mop": {"point": "OC219", "t": "2026-12-18T20:00Z", "hs_m": 0.982, "tp_s": 16.7, "dp_deg": 241, "proxy": false}}, {"name": "Salt Creek", "mop": {"point": "OC175", "t": "2026-12-18T20:00Z", "hs_m": 1.09, "tp_s": 16.7, "dp_deg": 256, "proxy": false}}, {"name": "Doheny State Beach", "mop": {"point": "OC113", "t": "2026-12-18T20:00Z", "hs_m": 0.901, "tp_s": 16.7, "dp_deg": 218, "proxy": true}}, {"name": "Poche Beach", "mop": {"point": "OC077", "t": "2026-12-18T20:00Z", "hs_m": 0.797, "tp_s": 16.7, "dp_deg": 226, "proxy": false}}, {"name": "204s", "mop": {"point": "OC045", "t": "2026-12-18T20:00Z", "hs_m": 1.007, "tp_s": 16.7, "dp_deg": 236, "proxy": false}}, {"name": "San Clemente Pier", "mop": {"point": "OC043", "t": "2026-12-18T20:00Z", "hs_m": 1.017, "tp_s": 16.7, "dp_deg": 236, "proxy": false}}, {"name": "T-Street", "mop": {"point": "OC039", "t": "2026-12-18T20:00Z", "hs_m": 0.876, "tp_s": 16.7, "dp_deg": 236, "proxy": false}}, {"name": "San Clemente State Beach", "mop": {"point": "OC019", "t": "2026-12-18T20:00Z", "hs_m": 0.928, "tp_s": 16.7, "dp_deg": 241, "proxy": false}}, {"name": "San Onofre", "mop": {"point": "D1177", "t": "2026-12-18T20:00Z", "hs_m": 0.872, "tp_s": 16.7, "dp_deg": 229, "proxy": false}}, {"name": "Cottons", "mop": {"point": "OC008", "t": "2026-12-18T20:00Z", "hs_m": 1.008, "tp_s": 18.2, "dp_deg": 244, "proxy": false}}, {"name": "Upper Trestles", "mop": {"point": "OC003", "t": "2026-12-18T20:00Z", "hs_m": 0.813, "tp_s": 16.7, "dp_deg": 244, "proxy": false}}, {"name": "Middles", "mop": {"point": "D1210", "t": "2026-12-18T20:00Z", "hs_m": 1.043, "tp_s": 18.2, "dp_deg": 237, "proxy": false}}, {"name": "Lower Trestles", "mop": {"point": "D1207", "t": "2026-12-18T20:00Z", "hs_m": 0.984, "tp_s": 16.7, "dp_deg": 240, "proxy": false}}, {"name": "Church", "mop": {"point": "D1202", "t": "2026-12-18T20:00Z", "hs_m": 0.99, "tp_s": 16.7, "dp_deg": 234, "proxy": false}}]}};
+const TIME_SCALE = 6;
+const params = new URLSearchParams(location.search);
+let view = params.get("view")==="near" ? "near" : "coast";
+const freezeT = params.get("t")!==null ? parseFloat(params.get("t")) : null;
+const VIEWS = {
+  coast:{center:[-117.985,33.612], zoom:11.2},
+  near:{center:[-117.952,33.610], zoom:13.0}
+};
+const map = new maplibregl.Map({
+  container:"map", style:"https://tiles.openfreemap.org/styles/dark",
+  center:VIEWS[view].center, zoom:VIEWS[view].zoom, pitch:0, bearing:0,
+  attributionControl:{compact:true}
+});
+window.__map = map;
+for (const [name,lat,lon] of BREAKS){
+  const el=document.createElement("div");
+  el.innerHTML=(LABELS.has(name)?'<div class="pinlbl">'+name+'</div>':'')+
+    '<div class="pin'+(CORE.has(name)?' core':'')+'"></div>';
+  el.style.position="relative";
+  new maplibregl.Marker({element:el,anchor:"center"}).setLngLat([lon,lat]).addTo(map);
+}
+// tangent plane, meters, origin near Newport
+const LAT0=33.62, LON0=-117.95;
+const KX=Math.cos(LAT0*Math.PI/180)*111320, KY=110540;
+const toM=(lon,lat)=>[(lon-LON0)*KX,(lat-LAT0)*KY];
+const toLL=(x,y)=>[LON0+x/KX,LAT0+y/KY];
+const coastM=COAST.map(p=>toM(p[0],p[1]));
+const breakM=BREAKS.map(b=>toM(b[2],b[1]));
+
+// Static field grid: signed coast distance (+ = water) and nearest /
+// second-nearest break with distances, for soft boundary blending.
+const GX0=-17000,GX1=17000,GY0=-15000,GY1=15000,GS=100;
+const GW=Math.round((GX1-GX0)/GS)+1, GH=Math.round((GY1-GY0)/GS)+1;
+const gSD=new Float32Array(GW*GH);
+const gTop=new Uint8Array(GW*GH*4), gW=new Float32Array(GW*GH*4);
+function nearestCoast(px,py){
+  let best=1e18, cross=0;
+  for(let i=0;i+1<coastM.length;i++){
+    const ax=coastM[i][0],ay=coastM[i][1],bx=coastM[i+1][0],by=coastM[i+1][1];
+    const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+    let t=len2?((px-ax)*dx+(py-ay)*dy)/len2:0; t=Math.max(0,Math.min(1,t));
+    const qx=ax+dx*t,qy=ay+dy*t,d2=(px-qx)*(px-qx)+(py-qy)*(py-qy);
+    if(d2<best){best=d2;cross=dx*(py-ay)-dy*(px-ax);}
+  }
+  return [Math.sqrt(best),cross];
+}
+// sign calibration: known offshore water point SW of Newport
+const testPt=toM(-117.98,33.58);
+const signFlip = nearestCoast(testPt[0],testPt[1])[1] > 0 ? 1 : -1;
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){
+  const x=GX0+i*GS,y=GY0+j*GS,k=j*GW+i;
+  const [d,c]=nearestCoast(x,y);
+  gSD[k]=signFlip*(c>=0?1:-1)*d;
+  const topD=[1e18,1e18,1e18,1e18],topN=[0,0,0,0];
+  for(let b=0;b<breakM.length;b++){
+    const dd=Math.hypot(x-breakM[b][0],y-breakM[b][1]);
+    for(let r=0;r<4;r++)if(dd<topD[r]){
+      for(let q=3;q>r;q--){topD[q]=topD[q-1];topN[q]=topN[q-1];}
+      topD[r]=dd;topN[r]=b;break;
+    }
+  }
+  let wsum=0;const ws=topD.map(d=>{const w=Math.exp(-(d-topD[0])/400);wsum+=w;return w;});
+  for(let r=0;r<4;r++){gTop[k*4+r]=topN[r];gW[k*4+r]=ws[r]/wsum;}
+}
+function sampleGrid(x,y){
+  const i=Math.round((x-GX0)/GS),j=Math.round((y-GY0)/GS);
+  if(i<0||j<0||i>=GW||j>=GH)return null;
+  const k=j*GW+i;
+  return {sd:gSD[k],k};
+}
+
+let field=null; // per break index: components[]
+let modelTime="", dataSrc="";
+function applyData(part,mop,src){
+  const byName={};
+  for(const b of part.breaks) byName[b.name]=b;
+  const mopByName={};
+  for(const b of (mop?mop.breaks:[])) mopByName[b.name]=b.mop;
+  field=BREAKS.map(([name])=>{
+    const p=byName[name];
+    if(p&&p.components&&p.components.length)return p.components;
+    const m=mopByName[name];
+    if(m)return [{hs_m:m.hs_m,tp_s:m.tp_s,dp_deg:m.dp_deg,kind:"bulk"}];
+    return [];
+  });
+  modelTime=(part.breaks[0]&&part.breaks[0].t)||"";
+  dataSrc=src;
+  const two=field.filter(c=>c.length>1).length;
+  document.getElementById("legend").textContent=
+    "Crest spacing = model wavelength (1.56·Tp²), orientation across swell direction, "+
+    "color/weight by component height. Values from nearest break, blended at boundaries; "+
+    two+" of "+BREAKS.length+" breaks carry two crossing components. Motion "+TIME_SCALE+
+    "×, crests travel shoreward. Model "+modelTime.replace("T"," ").replace(":00Z","Z")+
+    " · "+src+". Short-period texture fades at coast zoom rather than respacing.";
+  window.__fieldReady=true;
+}
+applyData(SNAPSHOT.partitions,SNAPSHOT.mop,"baked snapshot fetched 2026-12-18T21:50Z");
+Promise.all([
+  fetch("https://socal-coast-api.vercel.app/api/partitions").then(r=>r.json()),
+  fetch("https://socal-coast-api.vercel.app/api/mop").then(r=>r.json())
+]).then(([p,m])=>applyData(p,m,"live /api/partitions"))
+  .catch(()=>{ /* keep baked snapshot, labeled */ });
+
+const canvas=document.getElementById("crests"),ctx=canvas.getContext("2d");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function draw(nowMs){
+  const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+  if(canvas.width!==Math.round(W*dpr)){canvas.width=W*dpr;canvas.height=H*dpr;
+    canvas.style.width=W+"px";canvas.style.height=H+"px";}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  if(!field)return;
+  const t=freezeT!==null?freezeT:(reduced?0:nowMs/1000);
+  const bounds=map.getBounds();
+  const corners=[[bounds.getWest(),bounds.getSouth()],[bounds.getEast(),bounds.getSouth()],
+                 [bounds.getEast(),bounds.getNorth()],[bounds.getWest(),bounds.getNorth()]]
+                 .map(c=>toM(c[0],c[1]));
+  const mpp=156543.03*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,map.getZoom());
+  const step=Math.max(50,Math.min(250,mpp*7));
+  const buckets=new Map(); // key color|width|alphaQ -> Path2D
+  function seg(x1,y1,x2,y2,color,width,alpha){
+    if(alpha<0.015)return;
+    const q=Math.round(alpha/0.05)*0.05;
+    const key=color.join(",")+"|"+width.toFixed(1)+"|"+q.toFixed(2);
+    let p=buckets.get(key);
+    if(!p){p={path:new Path2D(),color,width,alpha:q};buckets.set(key,p);}
+    const a=map.project(toLL(x1,y1)),b=map.project(toLL(x2,y2));
+    p.path.moveTo(a.x,a.y);p.path.lineTo(b.x,b.y);
+  }
+  for(let bi=0;bi<BREAKS.length;bi++){
+    const comps=field[bi]; if(!comps.length)continue;
+    const [bx,by]=breakM[bi];
+    // skip breaks far outside viewport
+    if(bx<Math.min(...corners.map(c=>c[0]))-9000||bx>Math.max(...corners.map(c=>c[0]))+9000||
+       by<Math.min(...corners.map(c=>c[1]))-9000||by>Math.max(...corners.map(c=>c[1]))+9000)continue;
+    for(const comp of comps){
+      const L=1.56*comp.tp_s*comp.tp_s;
+      const travel=(comp.dp_deg+180)*Math.PI/180;
+      const ux=Math.sin(travel),uy=Math.cos(travel); // shoreward unit, ENU
+      const vx=-uy,vy=ux;                            // crest direction
+      const spacingPx=L/mpp;
+      const densityFade=Math.max(0.05,Math.min(1,(spacingPx-1.1)/2.6));
+      const [r,g,bl,baseA]=swellRGBA(comp.hs_m*3.28084,1);
+      const width=Math.max(0.8,Math.min(2.6,0.7+comp.hs_m*1.5));
+      let sMin=1e18,sMax=-1e18,qMin=1e18,qMax=-1e18;
+      for(const c of corners){
+        const s=(c[0]-bx)*ux+(c[1]-by)*uy,q=(c[0]-bx)*vx+(c[1]-by)*vy;
+        sMin=Math.min(sMin,s);sMax=Math.max(sMax,s);
+        qMin=Math.min(qMin,q);qMax=Math.max(qMax,q);
+      }
+      const phase=((t*TIME_SCALE*1.56*comp.tp_s)%L+L)%L;
+      const k0=Math.ceil((sMin-phase)/L),k1=Math.floor((sMax-phase)/L);
+      for(let k=k0;k<=k1;k++){
+        const s=k*L+phase;
+        let prev=null;
+        for(let q=qMin;q<=qMax;q+=step){
+          const x=bx+ux*s+vx*q,y=by+uy*s+vy*q;
+          const gcell=sampleGrid(x,y);
+          let alpha=0;
+          if(gcell&&gcell.sd>0){
+            const shore=Math.min(1,gcell.sd/180);
+            const offshore=gcell.sd>9000?Math.max(0,1-(gcell.sd-9000)/3000):1;
+            let w=0;
+            for(let r=0;r<4;r++)if(gTop[gcell.k*4+r]===bi){w=gW[gcell.k*4+r];break;}
+            w=Math.min(1,w*1.6);
+            alpha=baseA*shore*offshore*w*densityFade;
+          }
+          const cur=alpha>0.015?{x,y,alpha}:null;
+          if(prev&&cur)seg(prev.x,prev.y,cur.x,cur.y,[r,g,bl],
+                           width,(prev.alpha+cur.alpha)/2);
+          prev=cur;
+        }
+      }
+    }
+  }
+  ctx.lineCap="round";
+  for(const b of buckets.values()){
+    ctx.strokeStyle=`rgba(${b.color[0]},${b.color[1]},${b.color[2]},${b.alpha})`;
+    ctx.lineWidth=b.width;
+    ctx.stroke(b.path);
+  }
+  window.__drawn=true;
+}
+function loop(now){draw(now);if(freezeT===null&&!reduced)requestAnimationFrame(loop);}
+map.on("load",()=>{requestAnimationFrame(loop);});
+map.on("move",()=>{if(freezeT!==null||reduced)draw(0);});
+function setView(v){
+  view=v;
+  document.getElementById("btn-coast").classList.toggle("on",v==="coast");
+  document.getElementById("btn-near").classList.toggle("on",v==="near");
+  map.flyTo({center:VIEWS[v].center,zoom:VIEWS[v].zoom,pitch:0,bearing:0,
+             duration:reduced?0:900});
+}
+document.getElementById("btn-coast").onclick=()=>setView("coast");
+document.getElementById("btn-near").onclick=()=>setView("near");
+setView(view);
+</script></body></html>
