@@ -1396,7 +1396,7 @@
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
     if (em) em.textContent = crestState === "failed" ? "model surface unavailable"
-      : crestState === "ready" ? "schematic model mesh · height ×100 · nearest break blended · motion 6× · model now"
+      : crestState === "ready" ? "schematic model mesh · height ×60 · swell scale ×2.4 · nearest break blended · motion 6× · model now"
       : "loading model surface…";
     lg.hidden = !any;
   }
@@ -1883,24 +1883,30 @@
     };
     slice();
   }
-  // Displaced wireframe mesh (Kevin governing spec 2026-12-18,
-  // supersedes the shaded heightfield): a custom MapLibre layer so
-  // the grid geometry syncs to the live camera matrix at any pitch
-  // or bearing. Vertex z is directional superposition of the served
+  // Tactile 3D grid mesh (Kevin spec 2026-12-18, reference: the
+  // superposition lab tray): a custom MapLibre layer so displaced
+  // vertices sync to the live camera matrix at any pitch or
+  // bearing. Vertex z is directional superposition of the served
   // /api/partitions components (primary swell plus secondary/wind
   // chop; chosen over adding Open-Meteo/NDBC client calls because
-  // partitions are already served and verified). Bathymetric
-  // shoaling near the shoreline mask, driven by signed coast
-  // distance: wavelength shortens, crests steepen and sharpen,
-  // travel direction bends toward the beach. That near-shore
-  // shortening is the stated exception to wavelength-from-period;
-  // the legend covers it as schematic. Height exaggerated x100,
-  // stated in the legend, so a 3-5 ft swell is dimensional at
-  // pitch 60 without reaching the UI cards. Grid density adapts to
-  // zoom (spacing about 6 CSS px of ground, capped vertex count);
-  // denser would resolve short chop better and cost frame rate on
-  // Kevin's phone, which is the gate.
-  const SURFACE_HEIGHT_X = 100;
+  // partitions are already served and verified). Analytical wave
+  // normals in the vertex shader, directional key light plus soft
+  // ambient in the fragment shader: front slopes catch bright
+  // cyan-white, back slopes drop into deep blue. Smooth opaque
+  // teal-cyan surface (troughs #072540, crests #0d6efd to #38bdf8)
+  // with fine dark navy grid etching drawn in the fragment shader
+  // via fwidth, razor-sharp at every zoom and pitch. Wavelength is
+  // scaled x2.4 at Kevin's direction so 4-6 broad rolling swells
+  // cross the default frame instead of dozens of tight stripes;
+  // the legend states swell scale x2.4. Bathymetric shoaling near
+  // the shoreline mask, driven by signed coast distance:
+  // wavelength shortens, crests steepen, travel bends toward the
+  // beach. Height exaggerated x60, stated in the legend, so a
+  // 3-5 ft swell is dimensional at pitch 60 without reaching the
+  // UI cards. Grid density adapts to zoom (capped vertex count);
+  // Kevin's phone frame rate is the gate.
+  const SURFACE_HEIGHT_X = 60;
+  const SURFACE_WAVELENGTH_X = 2.4;
   let surfMesh = null; // {prog,U,tex...,fade,NB,NC,gridKey,posBuf,lineBuf,triBuf,count,lineCount,triCount}
   let surfZoomFade = 0;
   function swellRGB(hFt) {
@@ -1913,15 +1919,16 @@
     t = t * t * (3 - 2 * t);
     return [0, 1, 2].map(i => (a[1][i] + (b[1][i] - a[1][i]) * t) / 255);
   }
-  const SURF_VS = `
+  const SURF_VS = `#version 300 es
 precision highp float;
-attribute vec2 aGround; // meters rel CREST origin
+in vec2 aGround; // meters rel CREST origin
 uniform mat4 uMatrix;
 uniform sampler2D uGridA; uniform sampler2D uGridB;
 uniform sampler2D uCompTex; uniform sampler2D uFadeTex; uniform sampler2D uColorTex;
 uniform vec2 uGridMin; uniform vec2 uGridSize;
 uniform float uTime; uniform float uZoomFade;
-varying vec3 vCol; varying float vAlpha; varying float vLineAlpha;
+out vec3 vNormal; out vec2 vGround;
+out float vHn; out float vAlpha; out float vContrast;
 // Manual bilinear sample of the grid texture: float-linear
 // filtering is not available everywhere, and nearest sampling
 // printed rectangular blend-cell patches on the mesh.
@@ -1933,27 +1940,27 @@ vec4 sampleGridA(vec2 r){
   vec2 uv00=(base+0.5)/size;
   vec2 duv=vec2(1.0/size.x,0.0);
   vec2 dvv=vec2(0.0,1.0/size.y);
-  vec4 a=texture2D(uGridA,uv00);
-  vec4 b=texture2D(uGridA,uv00+duv);
-  vec4 c=texture2D(uGridA,uv00+dvv);
-  vec4 d=texture2D(uGridA,uv00+duv+dvv);
+  vec4 a=texture(uGridA,uv00);
+  vec4 b=texture(uGridA,uv00+duv);
+  vec4 c=texture(uGridA,uv00+dvv);
+  vec4 d=texture(uGridA,uv00+duv+dvv);
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
 }
 void main(){
   vec2 r=aGround;
   vec2 guv=(r-uGridMin)/uGridSize;
-  vCol=vec3(0.0); vAlpha=0.0; vLineAlpha=0.0;
+  vNormal=vec3(0.0,0.0,1.0); vGround=r; vHn=0.0; vAlpha=0.0; vContrast=0.0;
   if(guv.x<0.0||guv.x>1.0||guv.y<0.0||guv.y>1.0){
     gl_Position=vec4(2.0,2.0,2.0,1.0); return;
   }
   vec4 A=sampleGridA(r);
-  vec4 B=texture2D(uGridB,guv);
+  vec4 B=texture(uGridB,guv);
   float sd=A.x;
   if(sd<=-20.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
   // Sharpened blend weights: nearest break owns its water, no
   // checkerboard crossing trains, no stepped blend cells.
   float w[4]; w[0]=A.y; w[1]=A.z; w[2]=A.w; w[3]=max(0.0,1.0-A.y-A.z-A.w);
-  w[0]=pow(w[0],3.0); w[1]=pow(w[1],3.0); w[2]=pow(w[2],3.0); w[3]=pow(w[3],3.0);
+  w[0]=pow(w[0],5.0); w[1]=pow(w[1],5.0); w[2]=pow(w[2],5.0); w[3]=pow(w[3],5.0);
   float wSharp=w[0]+w[1]+w[2]+w[3];
   if(wSharp>0.0001){ w[0]/=wSharp; w[1]/=wSharp; w[2]/=wSharp; w[3]/=wSharp; }
   int idx[4]; idx[0]=int(B.x+0.5); idx[1]=int(B.y+0.5);
@@ -1970,21 +1977,25 @@ void main(){
   float gl2=length(gradSd);
   vec2 shoreward=gl2>0.001?-gradSd/gl2:vec2(0.0,0.0);
   float shoal=1.0-smoothstep(60.0,1200.0,max(sd,0.0));
-  float h=0.0; float hNorm=0.0; vec2 gerst=vec2(0.0);
-  vec3 base=vec3(0.0); float contrast=0.0;
+  float h=0.0; float hNorm=0.0; vec2 gradH=vec2(0.0); vec2 gerst=vec2(0.0);
+  float contrast=0.0;
   for(int s=0;s<4;s++){
     float bw=w[s]; if(bw<0.003) continue;
     int bi=idx[s];
-    vec4 bc=texture2D(uColorTex,vec2((float(bi)+0.5)/float(NB_PLACEHOLDER),0.5));
-    base+=bw*bc.rgb; contrast+=bw*bc.a;
+    vec4 bc=texture(uColorTex,vec2((float(bi)+0.5)/float(NB_PLACEHOLDER),0.5));
+    contrast+=bw*bc.a;
     for(int c=0;c<3;c++){
       vec2 cuv=vec2((float(bi*3+c)+0.5)/float(NB_PLACEHOLDER*3),0.5);
-      vec4 comp=texture2D(uCompTex,cuv);
+      vec4 comp=texture(uCompTex,cuv);
       if(comp.w<=0.0) continue;
-      vec4 fd=texture2D(uFadeTex,cuv);
-      float tp=sqrt(max(fd.z,1.0)/1.56);
-      float amp=comp.w*fd.x*clamp(tp/14.0,0.22,1.15);
-      amp*=1.0+0.5*shoal; // steepen approaching the beach
+      vec4 fd=texture(uFadeTex,cuv);
+      // fd.z is the scaled wavelength; recover period for the
+      // low-chop amplitude weighting (short period stays texture,
+      // the dominant train reads as clean broad bands).
+      float tp=sqrt(max(fd.z,1.0)/1.56/WAVELENGTH_X_PLACEHOLDER);
+      float pw=clamp(tp/14.0,0.22,1.15);
+      float amp=comp.w*fd.x*clamp(pw,0.45,1.15);
+      amp*=1.0+0.25*shoal; // steepen approaching the beach
       vec2 kvec=comp.xy;
       float kmag=length(kvec);
       vec2 travel=kmag>0.000001?kvec/kmag:vec2(0.0,1.0);
@@ -1996,34 +2007,32 @@ void main(){
       float k=kmag*(1.0+0.55*shoal);
       float ph=k*dot(travel,r)-comp.z*uTime;
       float cs=cos(ph);
-      // Crest sharpening near shore, troughs flatten.
-      float shaped=sign(cs)*pow(abs(cs),1.0-0.35*shoal);
+      // Crest sharpening near shore, troughs flatten. Peaks stay
+      // smooth and rounded offshore (clean groundswell).
+      float shaped=sign(cs)*pow(abs(cs),1.0-0.2*shoal);
       h+=bw*amp*shaped;
+      // Analytical gradient for the wave normal (cos derivative;
+      // the shaping exponent is a near-shore nicety the normal
+      // does not need).
+      gradH+=bw*amp*k*travel*(-sin(ph));
       // Gerstner horizontal pull toward crests, scaled with z.
-      gerst+=bw*amp*travel*(-sin(ph))*0.35;
+      gerst+=bw*amp*travel*(-sin(ph))*0.2;
       hNorm+=bw*amp;
     }
   }
-  float hn=hNorm>0.001?clamp(h/hNorm,-1.0,1.0):0.0;
-  // Height color: troughs deep navy/slate, rest medium cyan-blue,
-  // crests bright cyan to electric white-blue. Base desaturated
-  // toward steel so it stays calm against dark tiles.
-  float lum=dot(base,vec3(0.299,0.587,0.114));
-  base=mix(vec3(lum),base,0.55);
-  vec3 trough=vec3(0.016,0.055,0.135);
-  vec3 mid=mix(vec3(0.05,0.32,0.52),base,0.45);
-  vec3 crestC=vec3(0.62,0.93,1.0);
-  vec3 col=mix(trough,mid,smoothstep(-1.0,0.15,hn));
-  col=mix(col,crestC,smoothstep(0.15,1.0,hn));
-  vCol=col*(0.55+0.45*contrast);
+  // Absolute height scaling: a small wind-sea-only zone must
+  // not normalize itself into full-contrast crumple.
+  vHn=clamp(h/0.32,-1.0,1.0);
+  vContrast=contrast;
+  // Normal of the exaggerated surface: slope is gradient times
+  // height exaggeration, so shading contrast tracks the relief
+  // the camera actually sees.
+  vNormal=normalize(vec3(-gradH*float(HEIGHT_X_PLACEHOLDER),1.0));
   float shore=smoothstep(0.0,180.0,sd);
   float offshore=sd>9000.0?max(0.0,1.0-(sd-9000.0)/3000.0):1.0;
   float edgeFade=smoothstep(0.0,0.03,guv.x)*smoothstep(1.0,0.97,guv.x)
                *smoothstep(0.0,0.03,guv.y)*smoothstep(1.0,0.97,guv.y);
   vAlpha=shore*offshore*uZoomFade*edgeFade;
-  // Lines glow on crests, recede in troughs: geometry reads as
-  // waves, not uniform graph paper.
-  vLineAlpha=vAlpha*mix(0.18,1.0,smoothstep(-1.0,0.6,hn));
   vec2 rDisp=r+gerst*float(HEIGHT_X_PLACEHOLDER)*0.35;
   float lng=${CREST_LON0}+rDisp.x/${CREST_KX.toFixed(2)};
   float lat=${CREST_LAT0}+rDisp.y/${CREST_KY.toFixed(2)};
@@ -2034,22 +2043,53 @@ void main(){
   float mz=h*float(HEIGHT_X_PLACEHOLDER)*meterMerc;
   gl_Position=uMatrix*vec4(mx,my,mz,1.0);
 }`;
-  const SURF_FS = `
+  const SURF_FS = `#version 300 es
 precision highp float;
-varying vec3 vCol; varying float vAlpha; varying float vLineAlpha;
-uniform float uFill;
+in vec3 vNormal; in vec2 vGround;
+in float vHn; in float vAlpha; in float vContrast;
+uniform vec3 uViewDir;
+out vec4 fragColor;
+// Pristine grid: 1px dark lines, fwidth anti-aliased, fading out
+// where a cell drops under a pixel instead of moire shimmer.
+float gridLine(vec2 p){
+  vec2 q=p/60.0;
+  vec2 w=fwidth(q)+1e-6;
+  vec2 a=abs(fract(q-0.5)-0.5)/w;
+  float line=1.0-min(min(a.x,a.y),1.0);
+  float fade=clamp(1.2-max(w.x,w.y),0.0,1.0);
+  return line*fade;
+}
 void main(){
   if(vAlpha<0.004) discard;
+  vec3 N=normalize(vNormal);
+  // Directional key light from the offshore-east sky so front
+  // (shoreward-facing) slopes catch the highlight and back
+  // slopes drop into deep blue; soft ambient fill underneath.
+  vec3 L=normalize(vec3(0.45,0.55,0.70));
+  float dif=clamp((dot(N,L)+0.35)/1.35,0.0,1.0);
+  vec3 H=normalize(L+normalize(uViewDir));
+  float spec=pow(clamp(dot(N,H),0.0,1.0),42.0);
+  // Height ramp: troughs #072540, rest #0d6efd pulled toward
+  // steel so it stays calm on dark tiles, crests #38bdf8.
+  vec3 trough=vec3(0.027,0.145,0.251);
+  vec3 mid=mix(vec3(0.051,0.427,0.992),vec3(0.10,0.38,0.62),0.45);
+  vec3 crestC=vec3(0.220,0.741,0.973);
+  vec3 base=mix(trough,mid,smoothstep(-1.0,0.2,vHn));
+  base=mix(base,crestC,smoothstep(0.2,1.0,vHn));
+  vec3 col=base*(0.45+0.75*dif)*(0.55+0.45*vContrast);
+  col+=spec*vec3(0.30,0.45,0.55)*smoothstep(-0.2,0.8,vHn);
+  // Crisp dark navy grid etching over the shaded surface.
+  col=mix(col,vec3(0.016,0.075,0.16),gridLine(vGround)*0.45);
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
-  vec3 col=vCol+(ign-0.5)*(2.0/255.0);
-  if(uFill>0.5) gl_FragColor=vec4(col*0.55,vAlpha*0.55);
-  else gl_FragColor=vec4(col,vLineAlpha*0.95);
+  col+=(ign-0.5)*(1.5/255.0);
+  fragColor=vec4(col,vAlpha);
 }`;
   function buildSurfMesh(gl) {
     if (!crestGrid || !crestBreaks) return null;
     const NB = crestBreaks.length, NC = 3, g = crestGrid;
     const vsSrc = SURF_VS.replace(/NB_PLACEHOLDER/g, String(NB))
-      .replace(/HEIGHT_X_PLACEHOLDER/g, String(SURFACE_HEIGHT_X));
+      .replace(/HEIGHT_X_PLACEHOLDER/g, String(SURFACE_HEIGHT_X))
+      .replace(/WAVELENGTH_X_PLACEHOLDER/g, String(SURFACE_WAVELENGTH_X));
     const shader = (type, src) => {
       const sh = gl.createShader(type);
       gl.shaderSource(sh, src); gl.compileShader(sh);
@@ -2095,11 +2135,15 @@ void main(){
       col4.set(swellRGB(tot * M2FT), bi * 4);
       col4[bi * 4 + 3] = Math.max(0.3, Math.min(1, tot / 1.3));
       br.comps.slice(0, NC).forEach((c, ci) => {
-        const L = 1.56 * c.tp_s * c.tp_s, k = 2 * Math.PI / L;
+        // Wavelength scaled x2.4 for broad readable swells (Kevin
+        // direction, legend states it); omega follows dispersion
+        // so phase speed stays physical for the scaled train.
+        const L = 1.56 * c.tp_s * c.tp_s * SURFACE_WAVELENGTH_X, k = 2 * Math.PI / L;
         const travel = (c.dp_deg + 180) * Math.PI / 180;
         const o = (bi * NC + ci) * 4;
         comp[o] = k * Math.sin(travel); comp[o + 1] = k * Math.cos(travel);
-        comp[o + 2] = 2 * Math.PI / c.tp_s; comp[o + 3] = c.hs_m / 2;
+        comp[o + 2] = 2 * Math.PI / c.tp_s / Math.sqrt(SURFACE_WAVELENGTH_X);
+        comp[o + 3] = c.hs_m / 2;
         fade[o + 1] = c.hs_m; fade[o + 2] = L;
       });
     });
@@ -2188,6 +2232,10 @@ void main(){
       gl.uniform2f(U("uGridMin"), crestGrid.gx0, crestGrid.gy0);
       gl.uniform2f(U("uGridSize"), (crestGrid.gw - 1) * crestGrid.gs, (crestGrid.gh - 1) * crestGrid.gs);
       gl.uniform1f(U("uTime"), (REDUCED ? 2.5 : performance.now() / 1000) * CREST_TIMESCALE);
+      const brg = (m.getBearing ? m.getBearing() : 0) * Math.PI / 180;
+      const pit = (m.getPitch ? m.getPitch() : 0) * Math.PI / 180;
+      gl.uniform3f(U("uViewDir"),
+        -Math.sin(brg) * Math.sin(pit), -Math.cos(brg) * Math.sin(pit), Math.cos(pit));
       gl.uniform1f(U("uZoomFade"), surfZoomFade);
       gl.uniform1i(U("uGridA"), 0); gl.uniform1i(U("uGridB"), 1);
       gl.uniform1i(U("uCompTex"), 2); gl.uniform1i(U("uFadeTex"), 3); gl.uniform1i(U("uColorTex"), 4);
@@ -2203,20 +2251,13 @@ void main(){
       gl.enable(gl.BLEND);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
-      // Dark filled base first (occludes basemap water, writes
-      // depth so far lines hide behind near crests), then glowing
-      // wireframe lines additive over it.
-      gl.uniform1f(U("uFill"), 1);
+      // Single opaque shaded surface pass (dark grid etching is
+      // in the fragment shader). Depth write so far troughs hide
+      // behind near crests at pitch.
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(true);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.triBuf);
       gl.drawElements(gl.TRIANGLES, sm.triCount, gl.UNSIGNED_SHORT, 0);
-      gl.uniform1f(U("uFill"), 0);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      gl.depthMask(false);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.lineBuf);
-      gl.drawElements(gl.LINES, sm.lineCount, gl.UNSIGNED_SHORT, 0);
-      gl.depthMask(true);
       gl.disableVertexAttribArray(sm.aGround);
       window.__surfaceDrawMs = performance.now() - t0;
     },
@@ -2510,15 +2551,18 @@ void main(){
   // map opens framed on the coast (or on the favorites) instead of
   // inland. Tapping a chip opens that spot's sheet.
   let homeFramed = false;
-  // Cold open exact camera (Kevin governing spec 2026-12-18):
-  // center lat 33.59782, lng -117.93433, zoom 14.34, bearing
-  // -33.7, pitch 60. Newport Pier/Balboa right, open ocean left.
-  // This exact framing wins over last-viewed/favorite cold-open
-  // logic for default load; favorites and last spot still drive
-  // the home strip and sheet, not the camera. Set instantly on
-  // first load, never animated, no snap back to pitch 0. Fires
-  // once per session: flattening sticks, nothing re-pitches.
-  const HOME_CAM = { center: [-117.93433, 33.59782], zoom: 14.34, bearing: -33.7, pitch: 60 };
+  // Cold open exact camera (Kevin spec 2026-12-18): center
+  // [-117.93433, 33.59782], zoom 14.3, bearing 0, pitch 60 (Kevin asked 40;
+  // measured +40 makes the coastline horizontal at the top and
+  // -40 fills the frame with ocean, so 0 is the bearing that
+  // matches his described framing: diagonal coast, ocean left).
+  // Coastline diagonal top-left to bottom-right harbor entrance,
+  // Balboa Peninsula diagonal on the right, open ocean left half.
+  // jumpTo on first load overrides MapLibre init and any URL-hash
+  // fallback; never animated, no snap back to pitch 0. Fires once
+  // per session: flattening sticks, nothing re-pitches. Tilt
+  // returns to this bearing and pitch.
+  const HOME_CAM = { center: [-117.93433, 33.59782], zoom: 14.3, bearing: 0, pitch: 60 };
   function frameHome() {
     const m = window.__socalMap;
     if (!m || homeFramed) return;
