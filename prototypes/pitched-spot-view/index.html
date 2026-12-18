@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waves prototype: pitched spot view</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b1622;font-family:-apple-system,system-ui,sans-serif;color:#eaf2f8}
+  #map{position:absolute;inset:0}
+  #crests{position:absolute;inset:0;pointer-events:none}
+  .bar{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+  .bar button{flex:1;padding:10px 0;border-radius:999px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(10,22,34,.72);color:#eaf2f8;font-size:14px;font-weight:600;backdrop-filter:blur(8px)}
+  .bar button.on{background:#0b5fa5;border-color:#0b5fa5}
+  .presets{position:absolute;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5}
+  .presets button{flex:1;padding:7px 0;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(10,22,34,.55);color:#cfe2f0;font-size:12px;backdrop-filter:blur(8px)}
+  .presets button.on{background:rgba(11,95,165,.85);color:#fff}
+  .card{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;
+    background:rgba(10,22,34,.78);border:1px solid rgba(255,255,255,.16);border-radius:16px;
+    padding:12px 14px;backdrop-filter:blur(10px)}
+  .card h1{font-size:16px;margin:0 0 4px}
+  .card p{font-size:12.5px;line-height:1.45;margin:0;color:#cfe2f0}
+  .pin{width:12px;height:12px;border-radius:50%;background:#ff5a4e;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .pinlbl{position:absolute;transform:translate(-50%,-26px);white-space:nowrap;font-size:11px;font-weight:600;
+    color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+</style></head><body>
+<div id="map"></div><canvas id="crests"></canvas>
+<div class="bar"><button id="btn-flat">Flat</button><button id="btn-pitched">Pitched spot view</button></div>
+<div class="presets" id="presets"></div>
+<div class="card"><h1 id="card-title"></h1><p id="card-body"></p></div>
+<script>
+const COAST = [[-118.4315, 33.9200], [-118.4110, 33.8812], [-118.4035, 33.8653], [-118.3998, 33.8531], [-118.3997, 33.8512], [-118.4019, 33.8494], [-118.4013, 33.8458], [-118.3999, 33.8435], [-118.3918, 33.8390], [-118.3905, 33.8366], [-118.3906, 33.8186], [-118.3929, 33.8070], [-118.3945, 33.8037], [-118.4052, 33.7996], [-118.4080, 33.7969], [-118.4069, 33.7918], [-118.4188, 33.7859], [-118.4231, 33.7818], [-118.4252, 33.7769], [-118.4280, 33.7742], [-118.4275, 33.7726], [-118.4243, 33.7723], [-118.4226, 33.7713], [-118.4221, 33.7687], [-118.4243, 33.7668], [-118.4226, 33.7660], [-118.4220, 33.7635], [-118.4182, 33.7621], [-118.4181, 33.7595], [-118.4154, 33.7546], [-118.4135, 33.7528], [-118.4143, 33.7512], [-118.4133, 33.7488], [-118.4136, 33.7470], [-118.4115, 33.7430], [-118.4114, 33.7412], [-118.4042, 33.7408], [-118.3994, 33.7362], [-118.3973, 33.7363], [-118.3924, 33.7392], [-118.3826, 33.7422], [-118.3757, 33.7397], [-118.3751, 33.7371], [-118.3717, 33.7384], [-118.3692, 33.7364], [-118.3669, 33.7381], [-118.3627, 33.7375], [-118.3597, 33.7365], [-118.3558, 33.7334], [-118.3514, 33.7274], [-118.3420, 33.7257], [-118.3309, 33.7205], [-118.3238, 33.7184], [-118.3202, 33.7167], [-118.3174, 33.7139], [-118.3125, 33.7144], [-118.3099, 33.7129], [-118.2977, 33.7094], [-118.2961, 33.7083], [-118.2947, 33.7050], [-118.2938, 33.7047], [-118.2886, 33.7054], [-118.2859, 33.7069], [-118.2848, 33.7085], [-118.2828, 33.7088], [-118.2797, 33.7082], [-118.2682, 33.7032], [-118.2650, 33.7036], [-118.2057, 33.7229], [-118.1367, 33.7230], [-118.1830, 33.7637], [-118.1680, 33.7625], [-118.1501, 33.7590], [-118.1344, 33.7531], [-118.1207, 33.7459], [-118.1157, 33.7424], [-118.1015, 33.7362], [-118.1027, 33.7275], [-118.1009, 33.7265], [-118.0999, 33.7262], [-118.0889, 33.7299], [-118.0869, 33.7293], [-118.0548, 33.7025], [-118.0359, 33.6828], [-118.0234, 33.6717], [-118.0010, 33.6548], [-117.9405, 33.6203], [-117.9341, 33.6142], [-117.9292, 33.6072], [-117.9043, 33.6016], [-117.8872, 33.5961], [-117.8737, 33.5931], [-117.8687, 33.5898], [-117.8639, 33.5850], [-117.8571, 33.5823], [-117.8529, 33.5796], [-117.8469, 33.5776], [-117.8406, 33.5741], [-117.8317, 33.5653], [-117.8234, 33.5612], [-117.8199, 33.5578], [-117.8193, 33.5544], [-117.8104, 33.5520], [-117.8043, 33.5470], [-117.7961, 33.5455], [-117.7850, 33.5420], [-117.7821, 33.5394], [-117.7763, 33.5318], [-117.7662, 33.5237], [-117.7604, 33.5151], [-117.7550, 33.5124], [-117.7388, 33.4956], [-117.7377, 33.4902], [-117.7343, 33.4881], [-117.7321, 33.4851], [-117.7270, 33.4838], [-117.7254, 33.4826], [-117.7208, 33.4734], [-117.7155, 33.4656], [-117.7150, 33.4630], [-117.7156, 33.4613], [-117.7142, 33.4601], [-117.7077, 33.4602], [-117.7040, 33.4577], [-117.6917, 33.4550], [-117.6915, 33.4569], [-117.6899, 33.4578], [-117.6893, 33.4616], [-117.6820, 33.4618], [-117.6761, 33.4597], [-117.6667, 33.4537], [-117.6565, 33.4487], [-117.6322, 33.4309], [-117.6221, 33.4216], [-117.6022, 33.3993], [-117.5972, 33.3893], [-117.5943, 33.3858], [-117.5879, 33.3825], [-117.5753, 33.3803], [-117.5725, 33.3790], [-117.5659, 33.3732], [-117.5457, 33.3631], [-117.5101, 33.3370], [-117.4853, 33.3133], [-117.4697, 33.2961], [-117.4416, 33.2631], [-117.4202, 33.2360], [-117.4086, 33.2232], [-117.4039, 33.2163], [-117.4059, 33.2132], [-117.4060, 33.2096], [-117.4050, 33.2081], [-117.4022, 33.2055], [-117.3963, 33.2070], [-117.3948, 33.2058], [-117.3622, 33.1689], [-117.3416, 33.1426], [-117.3371, 33.1325], [-117.3295, 33.1237], [-117.3255, 33.1164], [-117.3132, 33.0885], [-117.3113, 33.0806]];
+const SW_STOPS = [[0,[38,92,178,0.30]],[1.5,[33,116,214,0.48]],[3,[28,148,226,0.62]],[4.5,[36,182,232,0.76]],[6.5,[120,214,242,0.88]],[8,[214,244,255,0.96]]];
+// Live /api/mop values fetched 2026-12-18T20:56Z, model time 2026-12-18T19:00Z
+const PRESETS = {
+  blackies:{label:"Blackies (live)", name:"Blackies / Newport Pier", hs_m:0.359, tp_s:7.1, dp_deg:233},
+  low30s:{label:"Low 30s (live)", name:"Newport, low 30s", hs_m:0.755, tp_s:16.7, dp_deg:198},
+  st54:{label:"54th St (live)", name:"54th Street", hs_m:0.747, tp_s:18.2, dp_deg:202}
+};
+const PINS = [
+  ["River Jetties",33.6295,-117.9565],["56th Street",33.6239,-117.9459],
+  ["54th Street",33.6237,-117.9445],["40th Street",33.6197,-117.9345],
+  ["36th Street",33.6170,-117.9341],["Blackies / Newport Pier",33.607,-117.929],
+  ["15th Street",33.6072,-117.9206],["The Wedge",33.5932,-117.8825]
+];
+const CENTER = [-117.9395, 33.6075]; // slightly offshore of Blackies
+const BEARING = 27, PITCH = 55, ZOOM = 13.2, TIME_SCALE = 20;
+const params = new URLSearchParams(location.search);
+let mode = params.get("mode") === "flat" ? "flat" : "pitched";
+let presetKey = PRESETS[params.get("preset")] ? params.get("preset") : "blackies";
+
+const map = new maplibregl.Map({
+  container:"map", style:"https://tiles.openfreemap.org/styles/dark",
+  center:CENTER, zoom:ZOOM, pitch: mode==="pitched"?PITCH:0,
+  bearing: mode==="pitched"?BEARING:0, attributionControl:{compact:true}
+});
+map.addControl(new maplibregl.NavigationControl({showCompass:true}), "bottom-right");
+
+const pinEls = [];
+for (const [name,lat,lon] of PINS){
+  const el = document.createElement("div");
+  el.innerHTML = '<div class="pinlbl">'+name+'</div><div class="pin"></div>';
+  el.style.position = "relative";
+  new maplibregl.Marker({element:el, anchor:"center"}).setLngLat([lon,lat]).addTo(map);
+  pinEls.push({el:el.querySelector(".pinlbl"), lat, lon});
+}
+
+// tangent plane meters around Blackies
+const LAT0 = 33.607, LON0 = -117.929;
+const KX = Math.cos(LAT0*Math.PI/180)*111320, KY = 110540;
+const toM = (lon,lat)=>[(lon-LON0)*KX,(lat-LAT0)*KY];
+const toLL = (x,y)=>[LON0+x/KX, LAT0+y/KY];
+const coastM = COAST.map(p=>toM(p[0],p[1]))
+  .filter(p=>Math.hypot(p[0],p[1])<7000);
+// water side sign: test known offshore point SW of Blackies
+function sideSign(px,py){
+  let best=1e18, s=0;
+  for(let i=0;i+1<coastM.length;i++){
+    const [ax,ay]=coastM[i],[bx,by]=coastM[i+1];
+    const dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy||1;
+    let t=((px-ax)*dx+(py-ay)*dy)/L2; t=Math.max(0,Math.min(1,t));
+    const cx=ax+t*dx, cy=ay+t*dy, d=Math.hypot(px-cx,py-cy);
+    if(d<best){best=d; s=Math.sign(dx*(py-ay)-dy*(px-ax))||1;}
+  }
+  return {d:best, s};
+}
+const WATER_S = sideSign(-900,-900).s;
+
+function swellRGBA(ft){
+  const S=SW_STOPS;
+  if(ft<=S[0][0]) return S[0][1];
+  for(let i=0;i+1<S.length;i++){
+    if(ft<=S[i+1][0]){
+      const t=(ft-S[i][0])/(S[i+1][0]-S[i][0]);
+      return S[i][1].map((v,j)=>v+(S[i+1][1][j]-v)*t);
+    }
+  }
+  return S[S.length-1][1];
+}
+
+const cv = document.getElementById("crests"), ctx = cv.getContext("2d");
+function resize(){
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  cv.width = innerWidth*dpr; cv.height = innerHeight*dpr;
+  cv.style.width = innerWidth+"px"; cv.style.height = innerHeight+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize", resize); resize();
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let phase = 0, lastT = performance.now();
+function draw(now){
+  const dt = Math.min(0.05,(now-lastT)/1000); lastT = now;
+  const P = PRESETS[presetKey];
+  const L = 1.56*P.tp_s*P.tp_s;                 // wavelength, m
+  const cg = 9.81*P.tp_s/(4*Math.PI);           // group speed, m/s
+  if(!reduced) phase = (phase + cg*TIME_SCALE*dt) % L;
+  const travel = (P.dp_deg+180)%360;            // compass dir crests move
+  const tr = travel*Math.PI/180;
+  const ux = Math.sin(tr), uy = Math.cos(tr);   // travel unit (x east, y north)
+  const vx = uy, vy = -ux;                      // along-crest unit
+  const hs_ft = P.hs_m*3.28084;
+  const [r,g,b,a] = swellRGBA(hs_ft);
+  const weight = Math.max(1.2, Math.min(4.5, 0.8+hs_ft*1.1));
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  const R = 3200;                               // field radius, m
+  for(let s=-R+phase; s<R; s+=L){
+    // crest line center offset s along travel from Blackies, segmented
+    for(let t=-R; t<R; t+=160){
+      const mx = ux*s + vx*(t+80), my = uy*s + vy*(t+80);
+      if(Math.hypot(mx,my)>R) continue;
+      const {d, s:sgn} = sideSign(mx,my);
+      if(sgn !== WATER_S) continue;             // hard clip: water only
+      const fade = Math.min(1, d/180) * Math.max(0.25, 1 - Math.hypot(mx,my)/4200);          // shore fade band
+      if(fade<=0.02) continue;
+      const p1 = map.project(toLL(ux*s+vx*t,     uy*s+vy*t));
+      const p2 = map.project(toLL(ux*s+vx*(t+168),uy*s+vy*(t+168)));
+      if((p1.x<-60&&p2.x<-60)||(p1.x>innerWidth+60&&p2.x>innerWidth+60)||
+         (p1.y<-60&&p2.y<-60)||(p1.y>innerHeight+60&&p2.y>innerHeight+60)) continue;
+      ctx.strokeStyle = "rgba(4,18,30,"+(0.35*a*fade)+")";
+      ctx.lineWidth = weight+1.6; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y+2.5); ctx.lineTo(p2.x,p2.y+2.5); ctx.stroke();
+      ctx.strokeStyle = "rgba("+Math.round(r)+","+Math.round(g)+","+Math.round(b)+","+(a*fade)+")";
+      ctx.lineWidth = weight;
+      ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+    }
+  }
+  // label distance fade in pitched mode
+  for(const p of pinEls){
+    if(mode!=="pitched"){ p.el.style.opacity = 1; continue; }
+    const dm = Math.hypot(...toM(p.lon,p.lat));
+    p.el.style.opacity = Math.max(0.15, Math.min(1, 1.15 - dm/2600));
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+function updateCard(){
+  const P = PRESETS[presetKey];
+  const L = 1.56*P.tp_s*P.tp_s;
+  document.getElementById("card-title").textContent =
+    (mode==="pitched"?"Pitched spot view":"Flat")+" · "+P.name;
+  document.getElementById("card-body").textContent =
+    "Model read (CDIP MOP, 2026-12-18 19:00Z): "+(P.hs_m*3.28084).toFixed(1)+" ft ("+P.hs_m.toFixed(2)+" m) at "+
+    P.tp_s.toFixed(1)+" s from "+P.dp_deg+"°. Crest spacing = wavelength 1.56·T² = "+Math.round(L)+
+    " m. Crests travel shoreward at "+TIME_SCALE+"x time. Clipped to water at the CDIP backbeach line, fading at shore.";
+  document.getElementById("btn-flat").className = mode==="flat"?"on":"";
+  document.getElementById("btn-pitched").className = mode==="pitched"?"on":"";
+  document.querySelectorAll("#presets button").forEach(b=>
+    b.className = b.dataset.k===presetKey?"on":"");
+}
+function setMode(m){
+  mode = m;
+  map.easeTo({pitch: m==="pitched"?PITCH:0, bearing: m==="pitched"?BEARING:0,
+              center:CENTER, zoom:ZOOM, duration:900});
+  updateCard();
+}
+document.getElementById("btn-flat").onclick = ()=>setMode("flat");
+document.getElementById("btn-pitched").onclick = ()=>setMode("pitched");
+const pr = document.getElementById("presets");
+for(const k of Object.keys(PRESETS)){
+  const b = document.createElement("button");
+  b.textContent = PRESETS[k].label; b.dataset.k = k;
+  b.onclick = ()=>{ presetKey = k; phase = 0; updateCard(); };
+  pr.appendChild(b);
+}
+updateCard();
+window.__protoReady = ()=> map.loaded() && map.areTilesLoaded();
+</script></body></html>
