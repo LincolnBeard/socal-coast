@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wave mesh tile prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f14;color:#e8eef4;font:15px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:430px;margin:0 auto;padding:16px 14px 28px}
+h1{font-size:19px;margin:2px 0 4px}.sub{color:#9fb0bf;font-size:13px;margin:0 0 12px}
+.toggle{display:flex;gap:8px;margin-bottom:12px}
+button{flex:1;padding:10px;border-radius:10px;border:1px solid #33414f;background:#151d26;color:#e8eef4;font:600 14px inherit;cursor:pointer}
+button[aria-pressed=true]{background:#1d4e79;border-color:#2f7fc4}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 0%,#16202b,#0b0f14 70%);border:1px solid #26323f;border-radius:16px;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:1/0.80}
+.gauge{position:absolute;top:10px;right:10px;background:rgba(10,15,20,.82);border:1px solid #33414f;border-radius:8px;padding:6px 8px;font-size:12px;text-align:right}
+.shore{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;letter-spacing:.18em;color:#cfe3f2;text-shadow:0 1px 4px #000}
+.card{background:#121a23;border:1px solid #26323f;border-radius:14px;padding:14px;margin-top:12px}
+.card h2{font-size:16px;margin:0 0 6px}.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #22303e;font-size:14px}
+.row span:first-child{color:#9fb0bf}.note{color:#9fb0bf;font-size:13px;margin:10px 0 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+</style></head><body><main>
+<h1>Wave mesh tile</h1>
+<p class="sub">Prototype. One model component per break, drawn as a surface in a tray. Shore edge at the front.</p>
+<div class="toggle">
+<button id="b-blackies" aria-pressed="true">Blackies</button>
+<button id="b-low30s" aria-pressed="false">Newport, low 30s</button>
+</div>
+<div class="stage">
+<canvas id="gl" width="780" height="624"></canvas>
+<div class="gauge">height gauge<br><strong>height ×100</strong><br><span id="gauge-ft"></span></div>
+<div class="shore">— SHORE —</div>
+</div>
+<section class="card" id="card"></section>
+</main>
+<script>
+"use strict";
+// Baked fallback = live fetch 2026-12-18T21:26Z. Page refetches /api/mop and
+// /api/spots on load and replaces these if the fetch succeeds.
+const PRESETS={
+ blackies:{label:"Blackies / Newport Pier",point:"OC427",normal:221.97,hs_m:0.358,tp_s:7.1,dp_deg:234,t:"2026-12-18T20:00Z",src:"baked fallback"},
+ low30s:{label:"Newport, low 30s",point:"OC447",normal:215.96,hs_m:0.728,tp_s:16.7,dp_deg:198,t:"2026-12-18T20:00Z",src:"baked fallback"}
+};
+const SW_STOPS=[[0,[38,92,178]],[1.5,[33,116,214]],[3,[28,148,226]],[4.5,[36,182,232]],[6.5,[120,214,242]],[8,[214,244,255]]];
+function swellRGB(ft){for(let i=1;i<SW_STOPS.length;i++){if(ft<=SW_STOPS[i][0]){const[a,ca]=SW_STOPS[i-1],[b,cb]=SW_STOPS[i],f=(ft-a)/(b-a);return ca.map((v,j)=>(v+(cb[j]-v)*f)/255);}}return SW_STOPS.at(-1)[1].map(v=>v/255);}
+const params=new URLSearchParams(location.search);
+let cur=params.get("preset")==="low30s"?"low30s":"blackies";
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const freezeT=params.has("t")?parseFloat(params.get("t")):null;
+
+// --- WebGL scene: displaced grid mesh + tray, analytic normals ---
+const cv=document.getElementById("gl"),gl=cv.getContext("webgl",{antialias:true});
+const VS=`precision highp float;attribute vec3 p;attribute float kind;
+uniform float uTime,uAmp,uKx,uKz,uOmega;varying vec3 vN;varying float vKind;varying float vH;varying vec3 vP;
+void main(){
+ vec3 pos=p;float h=0.0;vec3 n=vec3(0.,1.,0.);
+ if(kind<0.5){
+   float ph=uKx*p.x+uKz*p.z-uOmega*uTime;
+   h=uAmp*sin(ph);
+   float dhx=uAmp*cos(ph)*uKx, dhz=uAmp*cos(ph)*uKz;
+   n=normalize(vec3(-dhx,1.0,-dhz));
+   pos.y+=h;
+ }
+ vN=n;vKind=kind;vH=h;vP=pos;
+ // oblique camera, ~40deg elevation, shore (+z) toward viewer
+ float cy=0.951,sy=-0.309; // yaw -18deg
+ vec3 r=vec3(pos.x*cy-pos.z*sy, pos.y, pos.x*sy+pos.z*cy);
+ float ce=0.766,se=0.643; // cos/sin 40deg elevation
+ vec3 q=vec3(r.x, r.y*ce-r.z*se, r.y*se+r.z*ce);
+ float w=1.0+q.z*0.055;
+ gl_Position=vec4(q.x*0.165, q.y*0.165+0.14, -q.z*0.05, w);
+}`;
+const FS=`precision highp float;varying vec3 vN;varying float vKind;varying float vH;varying vec3 vP;
+uniform vec3 uCol;uniform float uAmp;
+void main(){
+ vec3 base;
+ if(vKind<0.5) base=uCol;
+ else if(vKind<1.5) base=vec3(0.10,0.14,0.18);       // tray walls
+ else base=vec3(0.16,0.20,0.25);                      // tray base slab
+ vec3 L=normalize(vec3(-0.45,0.85,0.35));
+ float dif=max(dot(normalize(vN),L),0.0);
+ vec3 V=vec3(0.,0.64,0.77);
+ vec3 H=normalize(L+V);
+ float spec=(vKind<0.5)?pow(max(dot(normalize(vN),H),0.0),42.0)*0.55:0.0;
+ float crest=(vKind<0.5&&uAmp>0.0)?smoothstep(0.55,1.0,vH/uAmp)*0.18:0.0;
+ vec3 c=base*(0.58+0.52*dif)+vec3(spec*0.7)+vec3(crest);
+ if(vKind<0.5){vec2 g=abs(fract(vP.xz*2.0)-0.5);float line=smoothstep(0.46,0.5,max(g.x,g.y));c=mix(c,c*0.72,line*0.55);}
+ gl_FragColor=vec4(c,1.0);
+}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const prog=gl.createProgram();
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error("LINK",gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+gl.enable(gl.DEPTH_TEST);
+
+// Geometry in scene units: tray 9 x 6.5 representing 900 m x 650 m (100 m/unit).
+const W=9,D=6.5,NX=150,NZ=108;
+function buildGeometry(){
+ const pos=[],kind=[],idx=[];
+ for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){
+   pos.push(-W/2+W*i/NX,0,-D/2+D*j/NZ);kind.push(0);}
+ for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){
+   const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;idx.push(a,c,b,b,c,d);}
+ // tray: base slab + four low walls (kind 1 walls, 2 slab), static boxes
+ function box(x0,x1,y0,y1,z0,z1,k){
+   const base=pos.length/3;
+   const v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+   v.forEach(p=>{pos.push(...p);kind.push(k);});
+   const f=[[0,1,2,0,2,3],[4,6,5,4,7,6],[0,4,5,0,5,1],[2,6,7,2,7,3],[0,3,7,0,7,4],[1,5,6,1,6,2]];
+   f.flat().forEach(i=>idx.push(base+i));}
+ const m=0.28; // tray margin
+ box(-W/2-m,W/2+m,-0.62,-0.34,-D/2-m,D/2+m,2);            // slab
+ box(-W/2-m,W/2+m,-0.34,-0.20,-D/2-m,-D/2,1);              // back wall
+ box(-W/2-m,-W/2,-0.34,-0.20,-D/2,D/2,1);
+ box( W/2, W/2+m,-0.34,-0.20,-D/2,D/2,1);
+ return{pos:new Float32Array(pos),kind:new Float32Array(kind),idx:new Uint32Array(idx)};
+}
+const geo=buildGeometry();
+gl.getExtension("OES_element_index_uint");
+function buf(data,target){const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b;}
+buf(geo.pos,gl.ARRAY_BUFFER);
+const aP=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(aP);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);
+buf(geo.kind,gl.ARRAY_BUFFER);
+const aK=gl.getAttribLocation(prog,"kind");gl.enableVertexAttribArray(aK);gl.vertexAttribPointer(aK,1,gl.FLOAT,false,0,0);
+buf(geo.idx,gl.ELEMENT_ARRAY_BUFFER);
+const U=n=>gl.getUniformLocation(prog,n);
+
+function uniforms(p){
+ const ft=p.hs_m*3.28084, L=1.56*p.tp_s*p.tp_s;          // wavelength m
+ const theta=(p.dp_deg-p.normal)*Math.PI/180;            // offset from shore normal
+ const k=2*Math.PI/(L/100);                              // rad per scene unit
+ return{ft,L,thetaDeg:p.dp_deg-p.normal,
+   amp:(p.hs_m/2)*100/100,                                // Hs/2, height x100, 100 m/unit
+   kx:k*Math.sin(theta),kz:k*Math.cos(theta),
+   omega:2*Math.PI/p.tp_s*20};                            // 20x time scale
+}
+function draw(tSec){
+ const p=PRESETS[cur],u=uniforms(p);
+ gl.viewport(0,0,cv.width,cv.height);
+ gl.clearColor(0.043,0.059,0.078,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform1f(U("uTime"),tSec);gl.uniform1f(U("uAmp"),u.amp);
+ gl.uniform1f(U("uKx"),u.kx);gl.uniform1f(U("uKz"),u.kz);gl.uniform1f(U("uOmega"),u.omega);
+ gl.uniform3fv(U("uCol"),swellRGB(u.ft));
+ gl.drawElements(gl.TRIANGLES,geo.idx.length,gl.UNSIGNED_INT,0);
+}
+const t0=performance.now();
+function frame(){
+ const t=freezeT!==null?freezeT:(reduced?1.25:(performance.now()-t0)/1000);
+ draw(t);
+ if(freezeT===null&&!reduced)requestAnimationFrame(frame);
+}
+function compass(d){return["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(d/22.5)%16];}
+function renderCard(){
+ const p=PRESETS[cur],u=uniforms(p);
+ const ageH=Math.max(0,(Date.now()-Date.parse(p.t))/36e5);
+ document.getElementById("gauge-ft").textContent=`1 gauge step = 1 ft at ×100`;
+ const rgb=swellRGB(u.ft).map(v=>Math.round(v*255));
+ document.getElementById("card").innerHTML=`
+  <h2>${p.label}</h2>
+  <div class="row"><span><i class="dot" style="background:rgb(${rgb})"></i>Model component (CDIP MOP ${p.point}, bulk)</span>
+  <strong>${u.ft.toFixed(1)} ft · ${p.tp_s} s · from ${compass(p.dp_deg)} ${p.dp_deg}°</strong></div>
+  <div class="row"><span>Wavelength in tray</span><strong>${Math.round(u.L)} m</strong></div>
+  <div class="row"><span>Angle off shore normal</span><strong>${u.thetaDeg>=0?"+":""}${u.thetaDeg.toFixed(0)}°</strong></div>
+  <div class="row"><span>Tray size · height · motion</span><strong>900 × 650 m · ×100 · 20×</strong></div>
+  <p class="note">Model values, ${ageH<1.5?"about 1 h":Math.round(ageH)+" h"} old (${p.src}). One bulk component only:
+  the API does not serve a full partition split for this break, so no secondary or wind-sea
+  component is drawn. Crest passage matches the ${p.tp_s} s period at 20×.</p>`;
+ document.getElementById("b-blackies").setAttribute("aria-pressed",cur==="blackies");
+ document.getElementById("b-low30s").setAttribute("aria-pressed",cur==="low30s");
+}
+function select(k){cur=k;renderCard();if(freezeT!==null||reduced)frame();}
+document.getElementById("b-blackies").onclick=()=>select("blackies");
+document.getElementById("b-low30s").onclick=()=>select("low30s");
+renderCard();frame();
+// Live refresh; failure keeps baked fallback, labeled as such.
+fetch("https://socal-coast-api.vercel.app/api/mop").then(r=>r.json()).then(d=>{
+ const by={};d.breaks.forEach(b=>by[b.name]=b.mop);
+ [["blackies","Blackies / Newport Pier"],["low30s","Newport, low 30s"]].forEach(([k,name])=>{
+   const m=by[name];if(!m)return;
+   Object.assign(PRESETS[k],{hs_m:m.hs_m,tp_s:m.tp_s,dp_deg:m.dp_deg,t:m.t,point:m.point,src:"live /api/mop"});
+ });
+ renderCard();if(freezeT!==null||reduced)frame();
+}).catch(()=>{});
+</script></body></html>
