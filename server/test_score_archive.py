@@ -194,14 +194,24 @@ class V3Tests(unittest.TestCase):
         # named-model identity / null integrity
         status = {x["source_id"]: x["status"]
                   for x in s["rule6_source_status"]}
+        labels = {x["source_id"]: x["label"]
+                  for x in s["rule6_source_status"]}
         self.assertEqual(status["ecmwf_wam01"], "all_null")
-        self.assertEqual(status["gfs_wave"], "not_archived")
+        # collector v6 ids: not_archived until the first v6 day is
+        # archived, then eligible/returning/all_null by the gate
+        for sid in ("ecmwf_wam025", "ncep_gfswave025"):
+            self.assertIn(status[sid], ("not_archived", "eligible",
+                                        "returning_all_null_gate",
+                                        "all_null"))
+        self.assertIn("height only", labels["ecmwf_wam025"])
+        self.assertIn("GFS Wave", labels["ncep_gfswave025"])
+        self.assertNotIn("gfs_wave", status)
         self.assertEqual(status["nwps_46224"], "not_archived")
         self.assertEqual(status["meteofrance_wave_alias"],
                          "identical_series_merged_into_best_match")
         sources = list(s["rule6_hs_claim_sources_m"])
         self.assertTrue(any("resolved to MFWAM" in x for x in sources))
-        self.assertFalse(any("ECMWF" in x for x in sources))
+        self.assertFalse(any("ECMWF WAM 9 km" in x for x in sources))
         # driver cells exclude pre-driver days
         prov = s["rule2_driver_provenance"]
         self.assertEqual(prov["pre_driver_days_excluded_from_driver_cells"],
@@ -231,6 +241,58 @@ class V3Tests(unittest.TestCase):
         walk(s)
         self.assertEqual(bad, [])
         self.assertNotIn("-1.257", json.dumps(s))
+
+    def test_11b_collector_v6_source_labels(self):
+        # Synthetic collector-v6 day: wam025 height-only (partitions
+        # null), GFS Wave present, best-match labeled MFWAM.
+        spots = ["Blackies / Newport Pier", "Newport, low 30s",
+                 "Huntington Pier", "Crystal Cove",
+                 "San Clemente Pier"]
+        times = [f"2026-12-19T{h:02d}:00" for h in range(24)]
+        def hourly(h, partitions=True):
+            return {"time": times, "wave_height": [h] * 24,
+                    "swell_wave_height": [h] * 24 if partitions
+                    else [None] * 24,
+                    "secondary_swell_wave_height": [0.1] * 24,
+                    "secondary_swell_wave_period": [12.0] * 24,
+                    "secondary_swell_wave_direction": [200.0] * 24}
+        day = {
+            "meta": {"date": "2026-12-19",
+                     "captured_at": "2026-12-19T14:12:00+00:00",
+                     "collector": "server/collect_archive.py v6"},
+            "ours": {"doc": {"spots": [
+                {"name": n, "buoy": {"station": "46222"}}
+                for n in spots]}},
+            "openmeteo": {
+                "status": "ok",
+                "spots": {n: {"marine_hourly": hourly(1.0)}
+                          for n in spots},
+                "models": {
+                    "ecmwf_wam025": {n: {"hourly": hourly(0.9, False)}
+                                     for n in spots},
+                    "meteofrance_wave": {n: {"hourly": hourly(1.0)}
+                                         for n in spots},
+                    "ncep_gfswave025": {n: {"hourly": hourly(1.1)}
+                                        for n in spots}},
+                "model_labels": {
+                    "ecmwf_wam025": "ECMWF WAM 0.25 deg (height only)",
+                    "meteofrance_wave": "MFWAM (Meteo-France)",
+                    "ncep_gfswave025": "GFS Wave 0.25 deg"},
+                "best_match_identity": {
+                    "status": "resolved",
+                    "resolved_to": "meteofrance_wave"}},
+            "cdip_mop": {"status": "pending"}}
+        _result, _rank, status_rows, _excl = sa.rule6_hs([day], {}, {})
+        status = {x["source_id"]: x["status"] for x in status_rows}
+        labels = {x["source_id"]: x["label"] for x in status_rows}
+        self.assertEqual(status["ecmwf_wam025"], "eligible")
+        self.assertEqual(status["ncep_gfswave025"], "eligible")
+        # historical id absent from a v6-only archive: not_archived
+        # here, all_null once pre-v6 days are in the archive
+        self.assertEqual(status["ecmwf_wam01"], "not_archived")
+        self.assertIn("height only", labels["ecmwf_wam025"])
+        self.assertIn("GFS Wave", labels["ncep_gfswave025"])
+        self.assertNotIn("gfs_wave", status)
 
     def test_13_rule7_subfloor_and_tamper(self):
         with tempfile.TemporaryDirectory() as tmp:

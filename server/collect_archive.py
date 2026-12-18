@@ -13,14 +13,19 @@ owns the only record; this script is the archive. It stores:
              each core spot, 6 days hourly: the raw material our
              verdicts (and half the industry's) are built from. From
              v4: the marine series carries wave_height (total) and
-             the returned grid cell per spot, plus two named models
-             (ecmwf_wam01, meteofrance_wave) fetched for all spots in
-             one call each, so Rule 6 can score forecasters by name.
-             GFS Wave is NOT archived: its Open-Meteo model id could
-             not be verified (gfs_seamless answers on the marine
-             endpoint but its mapping to GFS Wave is unverified, and
-             an unverified label in a pre-registered rule is worse
-             than a missing source).
+             the returned grid cell per spot, plus named models
+             fetched for all spots in one call each, so Rule 6 can
+             score forecasters by name. From v6 (swarm review 1
+             item 2, 2026-12-18): ecmwf_wam01 (all-null every
+             archived day, not served) is replaced by ecmwf_wam025,
+             archived labeled height-only (partitions expected
+             null); GFS Wave joins as ncep_gfswave025 (id verified
+             served by swarm review 1); secondary swell period and
+             direction are archived beside the height; per-call
+             HTTP status/headers metadata is recorded so a 429 day
+             is diagnosable from the file alone; and best-match
+             identity is labeled by identical-series comparison
+             against the named models, or recorded undetermined.
   ndbc       The day's observations from buoys 46222 and 46224, the
              offshore truth swell forecasts get scored against, plus
              (from v4) 46285 (CDIP 284, Capistrano Beach Nearshore,
@@ -62,6 +67,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -87,7 +93,11 @@ def section(fn):
     try:
         return {"status": "ok", **fn()}
     except Exception as e:  # a dead source is data, not a crash
-        return {"status": "error", "error": f"{type(e).__name__}: {e}"}
+        out = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+        meta = getattr(e, "http_meta", None)
+        if meta is not None:
+            out["http"] = meta
+        return out
 
 
 def our_doc():
@@ -128,52 +138,162 @@ def nws_srf():
     }
 
 
-def get_json_slow(url):
+class HttpCallError(Exception):
+    """A failed HTTP call carrying its status/headers metadata, so
+    the archive file alone can diagnose e.g. a 429 day (v6)."""
+
+    def __init__(self, message, http_meta):
+        super().__init__(message)
+        self.http_meta = http_meta
+
+
+def _header_subset(headers):
+    keep = {}
+    for k, v in (headers or {}).items():
+        lk = k.lower()
+        if ("ratelimit" in lk or "rate-limit" in lk
+                or lk in ("retry-after", "content-type")):
+            keep[lk] = v
+    return keep
+
+
+def get_json_meta(url, timeout=30):
+    """One JSON GET. Returns (doc, {status, headers}); failures
+    raise HttpCallError with the same metadata shape."""
+    req = urllib.request.Request(url, headers=UA)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            meta = {"status": r.status,
+                    "headers": _header_subset(r.headers)}
+            return json.loads(r.read().decode("utf-8", "replace")), meta
+    except urllib.error.HTTPError as e:
+        meta = {"status": e.code, "headers": _header_subset(e.headers)}
+        detail = ""
+        try:
+            body = json.loads(e.read().decode("utf-8", "replace"))
+            detail = str(body.get("reason") or "")[:200]
+        except Exception:
+            pass
+        raise HttpCallError(
+            f"HTTP {e.code}" + (f": {detail}" if detail else ""), meta)
+    except Exception as e:
+        raise HttpCallError(f"{type(e).__name__}: {e}",
+                            {"status": None, "headers": {}})
+
+
+def get_json_slow_meta(url):
     # Open-Meteo's free tier rate-limits bursts (429s), and this
     # collector shares an egress IP with the live app. Pace and retry
     # with a longer ladder than v3: the 429s on 2026-12-03 and
-    # 2026-12-05 erased the section those days.
-    import time
+    # 2026-12-05 erased the section those days. Ladder unchanged in
+    # v6; every attempt's status/headers are recorded.
+    attempts = []
     last = None
     for wait in (0, 10, 30, 90, 240):
         if wait:
             time.sleep(wait)
         try:
-            return get_json(url, timeout=45)
-        except Exception as e:
+            doc, meta = get_json_meta(url, timeout=45)
+            attempts.append(meta)
+            return doc, {**meta, "attempts": attempts}
+        except HttpCallError as e:
+            attempts.append(e.http_meta)
             last = e
-    raise last
+    raise HttpCallError(str(last),
+                        {**last.http_meta, "attempts": attempts})
+
+
+def get_json_slow(url):
+    return get_json_slow_meta(url)[0]
 
 
 MARINE_VARS = ("wave_height,swell_wave_height,swell_wave_period,"
-               "swell_wave_direction,wind_wave_height,secondary_swell_wave_height")
-# Verified against the live API 2026-12-05 (each id answered with
-# data at a snapped cell). GFS Wave's id is unverified; see header.
-OM_MODELS = {"ecmwf_wam01": "ECMWF WAM 9 km",
-             "meteofrance_wave": "MFWAM (Meteo-France)"}
+               "swell_wave_direction,wind_wave_height,"
+               "secondary_swell_wave_height,secondary_swell_wave_period,"
+               "secondary_swell_wave_direction")
+# ecmwf_wam01 answered all-null on every archived day through
+# 2026-12-18 (not served); v6 replaces it with ecmwf_wam025, which
+# serves wave_height only, partitions null, and is labeled so.
+# ncep_gfswave025 (GFS Wave) verified served by swarm review 1
+# (2026-12-17). meteofrance_wave unchanged.
+OM_MODELS = {"ecmwf_wam025": "ECMWF WAM 0.25 deg (height only)",
+             "meteofrance_wave": "MFWAM (Meteo-France)",
+             "ncep_gfswave025": "GFS Wave 0.25 deg"}
+OM_MODEL_NOTES = {
+    "ecmwf_wam025": "height only: wave_height served, partition "
+                    "fields expected null; do not expect partitions",
+    "meteofrance_wave": "full partitions",
+    "ncep_gfswave025": "full partitions",
+}
+
+
+def _multi_meta(url):
+    resp, meta = get_json_slow_meta(url)
+    return ([resp] if isinstance(resp, dict) else resp), meta
 
 
 def _multi(url):
-    resp = get_json_slow(url)
-    return [resp] if isinstance(resp, dict) else resp
+    return _multi_meta(url)[0]
+
+
+def _best_match_identity(spots, models):
+    """Label which named model best-match resolved to, by exact
+    wave_height series identity per spot. Resolved only when one
+    model is identical at every compared spot (>=4 spots) and no
+    other model is; otherwise explicitly undetermined (v6)."""
+    identical = {}
+    compared = {}
+    for mid, per_spot in models.items():
+        if "error" in per_spot:
+            continue
+        n_cmp = n_same = 0
+        for name, sdoc in spots.items():
+            best = (sdoc.get("marine_hourly") or {}).get("wave_height")
+            other = ((per_spot.get(name) or {}).get("hourly") or {}) \
+                .get("wave_height")
+            if not best or not other:
+                continue
+            if not any(v is not None for v in best):
+                continue
+            if not any(v is not None for v in other):
+                continue
+            n_cmp += 1
+            if list(best) == list(other):
+                n_same += 1
+        compared[mid] = n_cmp
+        identical[mid] = n_same
+    winners = [m for m in compared
+               if compared[m] >= 4 and identical[m] == compared[m]]
+    if len(winners) == 1:
+        return {"status": "resolved", "resolved_to": winners[0],
+                "method": "identical wave_height series at every "
+                          "compared spot",
+                "spots_compared": compared,
+                "spots_identical": identical}
+    return {"status": "undetermined", "resolved_to": None,
+            "method": "identical wave_height series at every "
+                      "compared spot (>=4 spots, unique model); "
+                      "criterion not met, identity not guessed",
+            "spots_compared": compared,
+            "spots_identical": identical}
 
 
 def openmeteo():
     # Every request is multi-location (all five spots in one call):
-    # four Open-Meteo calls a day in total. The free tier rate-limits
-    # this shared egress IP hard (429s erased the section on
-    # 2026-12-03 and 2026-12-05 under the old 12-call shape), so call
-    # count is a reliability feature, not a nicety.
-    import time
+    # five Open-Meteo calls a day in total from v6 (marine, wind,
+    # three named models; GFS Wave is the one added call). The free
+    # tier rate-limits this shared egress IP hard (429s erased the
+    # section on 2026-12-03 and 2026-12-05 under the old 12-call
+    # shape), so call count is a reliability feature, not a nicety.
     lats = ",".join(str(s["lat"]) for s in coast.SPOTS)
     lons = ",".join(str(s["lon"]) for s in coast.SPOTS)
-    marine = _multi(
+    marine, marine_http = _multi_meta(
         "https://marine-api.open-meteo.com/v1/marine"
         f"?latitude={lats}&longitude={lons}"
         f"&hourly={MARINE_VARS}"
         "&forecast_days=6&timezone=America%2FLos_Angeles")
     time.sleep(2)
-    wind = _multi(
+    wind, wind_http = _multi_meta(
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={lats}&longitude={lons}"
         "&hourly=wind_speed_10m,wind_direction_10m"
@@ -187,13 +307,15 @@ def openmeteo():
                      "longitude": mloc.get("longitude")},
         }
     models = {}
+    http_calls = {"marine": marine_http, "wind": wind_http, "models": {}}
     for mid in OM_MODELS:
         try:
-            resp = _multi(
+            resp, meta = _multi_meta(
                 "https://marine-api.open-meteo.com/v1/marine"
                 f"?latitude={lats}&longitude={lons}"
                 f"&hourly={MARINE_VARS}&forecast_days=6"
                 f"&timezone=America%2FLos_Angeles&models={mid}")
+            http_calls["models"][mid] = meta
             per_spot = {}
             for spot, loc in zip(coast.SPOTS, resp):
                 per_spot[spot["name"]] = {
@@ -204,8 +326,14 @@ def openmeteo():
             models[mid] = per_spot
         except Exception as e:
             models[mid] = {"error": f"{type(e).__name__}: {e}"}
+            meta = getattr(e, "http_meta", None)
+            if meta is not None:
+                http_calls["models"][mid] = meta
         time.sleep(2)
-    return {"spots": out, "models": models, "model_labels": OM_MODELS}
+    return {"spots": out, "models": models, "model_labels": OM_MODELS,
+            "model_notes": OM_MODEL_NOTES,
+            "best_match_identity": _best_match_identity(out, models),
+            "http_calls": http_calls}
 
 
 def _ndbc_station(stn):
@@ -454,6 +582,26 @@ def cdip_mop(day):
         if re.search(r"model|source|driv|input", name + " " + val, re.I):
             fc_attrs.append(f"{name}={val}")
     fc_attrs = fc_attrs[:20]
+    # v6: the same forcing attributes machine-readable, so the
+    # forecast driver identity per day (WW3 vs ECMWF ecmwf_fc
+    # input) is explicit without parsing "name=value" strings.
+    # forecast_attrs above stays for scorer compatibility.
+    global_attrs = {}
+    gm = re.search(r"NC_GLOBAL\s*\{([\s\S]*?)\n\s*\}", das)
+    if gm:
+        for name, val in re.findall(r'(\w+)\s+"([^"]{1,500})";',
+                                    gm.group(1)):
+            global_attrs[name] = val
+    init_file = global_attrs.get("MOP_initialization_file")
+    forecast_driver = {
+        "initialization_file": init_file,
+        "driver": ("ecmwf" if init_file and "ecmwf" in init_file.lower()
+                   else "ww3" if init_file and "ww3" in init_file.lower()
+                   else None),
+        "global_attrs": global_attrs,
+        "note": "driver derived from MOP_initialization_file; null "
+                "when the file does not name a known driver",
+    }
     points = {}
     for label, meta in MOP_POINTS.items():
         try:
@@ -473,6 +621,7 @@ def cdip_mop(day):
         "label": "model-as-truth: modeled Hs at 10 m depth, not surf face height",
         "forecast_issued": m.group(1) if m else None,
         "forecast_attrs": fc_attrs,
+        "forecast_driver": forecast_driver,
         "nowcast_day": target,
         "points": points,
     }
@@ -484,8 +633,8 @@ def main():
         "meta": {
             "date": day,
             "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v5",
-            "note": "Daily verification snapshot. v5 adds the usgs section (river discharge via the OGC API). See data/archive/README.md.",
+            "collector": "server/collect_archive.py v6",
+            "note": "Daily verification snapshot. v6 source repair (swarm review 1 item 2): ecmwf_wam025 height-only replaces all-null ecmwf_wam01, GFS Wave (ncep_gfswave025) added, secondary swell period/direction archived, per-call HTTP metadata, best-match identity label, structured MOP forecast driver. See data/archive/README.md.",
         },
         "ours": section(our_doc),
         "nws_srf": section(nws_srf),

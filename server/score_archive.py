@@ -1389,6 +1389,15 @@ def rule6_hs(days, idx, clim):
                 identity.append((date_s, name, _series_hash(best),
                                  _series_hash(other)))
     best_is_mfwam = bool(identity) and all(a == b for _d, _n, a, b in identity)
+    # Collector v6 archives a per-day best-match identity label.
+    # If any labeled day resolves to a different model, the merge
+    # no longer holds for the whole archive: do not merge.
+    for d in days:
+        om = d.get("openmeteo") or {}
+        ident = om.get("best_match_identity") or {}
+        if (ident.get("status") == "resolved"
+                and ident.get("resolved_to") != "meteofrance_wave"):
+            best_is_mfwam = False
 
     def eligibility(source_id):
         status = daily_status.get(source_id, {})
@@ -1409,12 +1418,22 @@ def rule6_hs(days, idx, clim):
                 return "returning_all_null_gate"
         return "eligible"
 
+    # Default labels so a source not yet present in the archive is
+    # still named correctly. ecmwf_wam01 is the historical
+    # (pre-v6, all-null) id; collector v6 archives ecmwf_wam025
+    # height-only and GFS Wave as ncep_gfswave025 from its first
+    # day forward. Historical days keep as-issued labels.
+    default_labels = {
+        "ecmwf_wam01": "ECMWF WAM 9 km (pre-v6 id, all-null)",
+        "ecmwf_wam025": "ECMWF WAM 0.25 deg (height only)",
+        "ncep_gfswave025": "GFS Wave 0.25 deg",
+        "nwps_46224": "NWPS point spectra 46224",
+    }
     source_status = []
-    for sid in sorted(set(daily_status) | {"ecmwf_wam01", "gfs_wave",
-                                           "nwps_46224"}):
+    for sid in sorted(set(daily_status) | set(default_labels)):
         source_status.append({
             "source_id": sid,
-            "label": labels.get(sid, sid),
+            "label": labels.get(sid, default_labels.get(sid, sid)),
             "status": eligibility(sid),
             "archive_days_present": len(daily_status.get(sid, {}))})
     if best_is_mfwam:
@@ -1493,7 +1512,8 @@ def rule6_hs(days, idx, clim):
                     continue  # identical series: one source (clause 11)
                 if eligibility(mid) != "eligible":
                     continue  # all-null / returning: no ranked cell
-                label_name = labels.get(mid, mid)
+                label_name = labels.get(
+                    mid, default_labels.get(mid, mid))
                 seen = set()
                 for name, sdoc in per_spot.items():
                     stn = station_for.get(name)

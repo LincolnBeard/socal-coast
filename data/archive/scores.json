@@ -1,6 +1,6 @@
 {
  "rules_version": "v3 (2026-12-17)",
- "generated_at": "2026-12-18T06:54:52Z",
+ "generated_at": "2026-12-18T20:44:29Z",
  "bootstrap": {
   "seed": 20261205,
   "resamples": 2000,
@@ -25,7 +25,8 @@
   "2026-12-14",
   "2026-12-15",
   "2026-12-16",
-  "2026-12-17"
+  "2026-12-17",
+  "2026-12-18"
  ],
  "restatement": {
   "version": "v3 (2026-12-17)",
@@ -42,6 +43,80 @@
    "46222": {
     "0-24": {
      "model": {
+      "n": 864,
+      "n_days": 12,
+      "n_target_days": 14,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 864,
+      "n_days": 12,
+      "n_target_days": 14,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 864,
+      "n_days": 12,
+      "n_target_days": 14
+     }
+    },
+    "120-144": {
+     "model": {
+      "n": 357,
+      "n_days": 7,
+      "n_target_days": 9,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 357,
+      "n_days": 7,
+      "n_target_days": 9,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 357,
+      "n_days": 7,
+      "n_target_days": 9
+     }
+    },
+    "24-48": {
+     "model": {
       "n": 792,
       "n_days": 11,
       "n_target_days": 13,
@@ -77,44 +152,7 @@
       "n_target_days": 13
      }
     },
-    "120-144": {
-     "model": {
-      "n": 306,
-      "n_days": 6,
-      "n_target_days": 8,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 306,
-      "n_days": 6,
-      "n_target_days": 8,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 306,
-      "n_days": 6,
-      "n_target_days": 8
-     }
-    },
-    "24-48": {
+    "48-72": {
      "model": {
       "n": 720,
       "n_days": 10,
@@ -151,7 +189,7 @@
       "n_target_days": 12
      }
     },
-    "48-72": {
+    "72-96": {
      "model": {
       "n": 648,
       "n_days": 9,
@@ -188,7 +226,7 @@
       "n_target_days": 11
      }
     },
-    "72-96": {
+    "96-120": {
      "model": {
       "n": 576,
       "n_days": 8,
@@ -223,49 +261,86 @@
       "n": 576,
       "n_days": 8,
       "n_target_days": 10
-     }
-    },
-    "96-120": {
-     "model": {
-      "n": 504,
-      "n_days": 7,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 504,
-      "n_days": 7,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 504,
-      "n_days": 7,
-      "n_target_days": 9
      }
     }
    },
    "46224": {
     "0-24": {
      "model": {
+      "n": 288,
+      "n_days": 12,
+      "n_target_days": 14,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 288,
+      "n_days": 12,
+      "n_target_days": 14,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 288,
+      "n_days": 12,
+      "n_target_days": 14
+     }
+    },
+    "120-144": {
+     "model": {
+      "n": 119,
+      "n_days": 7,
+      "n_target_days": 9,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 119,
+      "n_days": 7,
+      "n_target_days": 9,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 119,
+      "n_days": 7,
+      "n_target_days": 9
+     }
+    },
+    "24-48": {
+     "model": {
       "n": 264,
       "n_days": 11,
       "n_target_days": 13,
@@ -301,44 +376,7 @@
       "n_target_days": 13
      }
     },
-    "120-144": {
-     "model": {
-      "n": 102,
-      "n_days": 6,
-      "n_target_days": 8,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 102,
-      "n_days": 6,
-      "n_target_days": 8,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 102,
-      "n_days": 6,
-      "n_target_days": 8
-     }
-    },
-    "24-48": {
+    "48-72": {
      "model": {
       "n": 240,
       "n_days": 10,
@@ -375,7 +413,7 @@
       "n_target_days": 12
      }
     },
-    "48-72": {
+    "72-96": {
      "model": {
       "n": 216,
       "n_days": 9,
@@ -412,7 +450,7 @@
       "n_target_days": 11
      }
     },
-    "72-96": {
+    "96-120": {
      "model": {
       "n": 192,
       "n_days": 8,
@@ -448,48 +486,85 @@
       "n_days": 8,
       "n_target_days": 10
      }
-    },
-    "96-120": {
-     "model": {
-      "n": 168,
-      "n_days": 7,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 168,
-      "n_days": 7,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 168,
-      "n_days": 7,
-      "n_target_days": 9
-     }
     }
    }
   },
   "pooled": {
    "0-24": {
+    "model": {
+     "n": 1152,
+     "n_days": 12,
+     "n_target_days": 14,
+     "published": false,
+     "mae": null,
+     "bias": null,
+     "rmse": null,
+     "correlation": null,
+     "scatter_index": null,
+     "ci95": null,
+     "ci95_sensitivity": null
+    },
+    "persistence": {
+     "n": 1152,
+     "n_days": 12,
+     "n_target_days": 14,
+     "published": false,
+     "mae": null,
+     "bias": null,
+     "rmse": null,
+     "correlation": null,
+     "scatter_index": null,
+     "ci95": null,
+     "ci95_sensitivity": null
+    },
+    "skill_vs_persistence": {
+     "value": null,
+     "ci95": null,
+     "ci95_sensitivity": null,
+     "published": false,
+     "n": 1152,
+     "n_days": 12,
+     "n_target_days": 14
+    }
+   },
+   "120-144": {
+    "model": {
+     "n": 476,
+     "n_days": 7,
+     "n_target_days": 9,
+     "published": false,
+     "mae": null,
+     "bias": null,
+     "rmse": null,
+     "correlation": null,
+     "scatter_index": null,
+     "ci95": null,
+     "ci95_sensitivity": null
+    },
+    "persistence": {
+     "n": 476,
+     "n_days": 7,
+     "n_target_days": 9,
+     "published": false,
+     "mae": null,
+     "bias": null,
+     "rmse": null,
+     "correlation": null,
+     "scatter_index": null,
+     "ci95": null,
+     "ci95_sensitivity": null
+    },
+    "skill_vs_persistence": {
+     "value": null,
+     "ci95": null,
+     "ci95_sensitivity": null,
+     "published": false,
+     "n": 476,
+     "n_days": 7,
+     "n_target_days": 9
+    }
+   },
+   "24-48": {
     "model": {
      "n": 1056,
      "n_days": 11,
@@ -526,44 +601,7 @@
      "n_target_days": 13
     }
    },
-   "120-144": {
-    "model": {
-     "n": 408,
-     "n_days": 6,
-     "n_target_days": 8,
-     "published": false,
-     "mae": null,
-     "bias": null,
-     "rmse": null,
-     "correlation": null,
-     "scatter_index": null,
-     "ci95": null,
-     "ci95_sensitivity": null
-    },
-    "persistence": {
-     "n": 408,
-     "n_days": 6,
-     "n_target_days": 8,
-     "published": false,
-     "mae": null,
-     "bias": null,
-     "rmse": null,
-     "correlation": null,
-     "scatter_index": null,
-     "ci95": null,
-     "ci95_sensitivity": null
-    },
-    "skill_vs_persistence": {
-     "value": null,
-     "ci95": null,
-     "ci95_sensitivity": null,
-     "published": false,
-     "n": 408,
-     "n_days": 6,
-     "n_target_days": 8
-    }
-   },
-   "24-48": {
+   "48-72": {
     "model": {
      "n": 960,
      "n_days": 10,
@@ -600,7 +638,7 @@
      "n_target_days": 12
     }
    },
-   "48-72": {
+   "72-96": {
     "model": {
      "n": 864,
      "n_days": 9,
@@ -637,7 +675,7 @@
      "n_target_days": 11
     }
    },
-   "72-96": {
+   "96-120": {
     "model": {
      "n": 768,
      "n_days": 8,
@@ -672,43 +710,6 @@
      "n": 768,
      "n_days": 8,
      "n_target_days": 10
-    }
-   },
-   "96-120": {
-    "model": {
-     "n": 672,
-     "n_days": 7,
-     "n_target_days": 9,
-     "published": false,
-     "mae": null,
-     "bias": null,
-     "rmse": null,
-     "correlation": null,
-     "scatter_index": null,
-     "ci95": null,
-     "ci95_sensitivity": null
-    },
-    "persistence": {
-     "n": 672,
-     "n_days": 7,
-     "n_target_days": 9,
-     "published": false,
-     "mae": null,
-     "bias": null,
-     "rmse": null,
-     "correlation": null,
-     "scatter_index": null,
-     "ci95": null,
-     "ci95_sensitivity": null
-    },
-    "skill_vs_persistence": {
-     "value": null,
-     "ci95": null,
-     "ci95_sensitivity": null,
-     "published": false,
-     "n": 672,
-     "n_days": 7,
-     "n_target_days": 9
     }
    }
   },
@@ -1303,9 +1304,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 561,
-      "n_days": 6,
-      "n_target_days": 7,
+      "n": 657,
+      "n_days": 7,
+      "n_target_days": 9,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1331,9 +1332,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 134,
-      "n_days": 2,
-      "n_target_days": 4,
+      "n": 202,
+      "n_days": 3,
+      "n_target_days": 6,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1359,9 +1360,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 465,
-      "n_days": 5,
-      "n_target_days": 6,
+      "n": 561,
+      "n_days": 6,
+      "n_target_days": 8,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1387,9 +1388,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 465,
-      "n_days": 5,
-      "n_target_days": 7,
+      "n": 561,
+      "n_days": 6,
+      "n_target_days": 9,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1415,9 +1416,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 370,
-      "n_days": 4,
-      "n_target_days": 6,
+      "n": 466,
+      "n_days": 5,
+      "n_target_days": 8,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1443,9 +1444,9 @@
       "ci95_sensitivity": null
      },
      "over 12 s": {
-      "n": 274,
-      "n_days": 3,
-      "n_target_days": 5,
+      "n": 370,
+      "n_days": 4,
+      "n_target_days": 7,
       "published": false,
       "mae": null,
       "bias": null,
@@ -1472,9 +1473,9 @@
  "rule2_cdip_model_truth_m": {
   "0-24": {
    "model": {
-    "n": 440,
-    "n_days": 11,
-    "n_target_days": 12,
+    "n": 480,
+    "n_days": 12,
+    "n_target_days": 13,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1485,9 +1486,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 440,
-    "n_days": 11,
-    "n_target_days": 12,
+    "n": 480,
+    "n_days": 12,
+    "n_target_days": 13,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1502,14 +1503,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 440,
-    "n_days": 11,
-    "n_target_days": 12
+    "n": 480,
+    "n_days": 12,
+    "n_target_days": 13
    },
    "climatology": {
-    "n": 440,
-    "n_days": 11,
-    "n_target_days": 12,
+    "n": 480,
+    "n_days": 12,
+    "n_target_days": 13,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1524,16 +1525,16 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 440,
-    "n_days": 11,
-    "n_target_days": 12
+    "n": 480,
+    "n_days": 12,
+    "n_target_days": 13
    }
   },
   "120-144": {
    "model": {
-    "n": 240,
-    "n_days": 6,
-    "n_target_days": 7,
+    "n": 280,
+    "n_days": 7,
+    "n_target_days": 8,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1544,9 +1545,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 240,
-    "n_days": 6,
-    "n_target_days": 7,
+    "n": 280,
+    "n_days": 7,
+    "n_target_days": 8,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1561,14 +1562,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 240,
-    "n_days": 6,
-    "n_target_days": 7
+    "n": 280,
+    "n_days": 7,
+    "n_target_days": 8
    },
    "climatology": {
-    "n": 240,
-    "n_days": 6,
-    "n_target_days": 7,
+    "n": 280,
+    "n_days": 7,
+    "n_target_days": 8,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1583,16 +1584,16 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 240,
-    "n_days": 6,
-    "n_target_days": 7
+    "n": 280,
+    "n_days": 7,
+    "n_target_days": 8
    }
   },
   "24-48": {
    "model": {
-    "n": 400,
-    "n_days": 10,
-    "n_target_days": 11,
+    "n": 440,
+    "n_days": 11,
+    "n_target_days": 12,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1603,9 +1604,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 400,
-    "n_days": 10,
-    "n_target_days": 11,
+    "n": 440,
+    "n_days": 11,
+    "n_target_days": 12,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1620,14 +1621,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 400,
-    "n_days": 10,
-    "n_target_days": 11
+    "n": 440,
+    "n_days": 11,
+    "n_target_days": 12
    },
    "climatology": {
-    "n": 400,
-    "n_days": 10,
-    "n_target_days": 11,
+    "n": 440,
+    "n_days": 11,
+    "n_target_days": 12,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1642,16 +1643,16 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 400,
-    "n_days": 10,
-    "n_target_days": 11
+    "n": 440,
+    "n_days": 11,
+    "n_target_days": 12
    }
   },
   "48-72": {
    "model": {
-    "n": 360,
-    "n_days": 9,
-    "n_target_days": 10,
+    "n": 400,
+    "n_days": 10,
+    "n_target_days": 11,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1662,9 +1663,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 360,
-    "n_days": 9,
-    "n_target_days": 10,
+    "n": 400,
+    "n_days": 10,
+    "n_target_days": 11,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1679,14 +1680,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 360,
-    "n_days": 9,
-    "n_target_days": 10
+    "n": 400,
+    "n_days": 10,
+    "n_target_days": 11
    },
    "climatology": {
-    "n": 360,
-    "n_days": 9,
-    "n_target_days": 10,
+    "n": 400,
+    "n_days": 10,
+    "n_target_days": 11,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1701,16 +1702,16 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 360,
-    "n_days": 9,
-    "n_target_days": 10
+    "n": 400,
+    "n_days": 10,
+    "n_target_days": 11
    }
   },
   "72-96": {
    "model": {
-    "n": 320,
-    "n_days": 8,
-    "n_target_days": 9,
+    "n": 360,
+    "n_days": 9,
+    "n_target_days": 10,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1721,9 +1722,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 320,
-    "n_days": 8,
-    "n_target_days": 9,
+    "n": 360,
+    "n_days": 9,
+    "n_target_days": 10,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1738,14 +1739,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 320,
-    "n_days": 8,
-    "n_target_days": 9
+    "n": 360,
+    "n_days": 9,
+    "n_target_days": 10
    },
    "climatology": {
-    "n": 320,
-    "n_days": 8,
-    "n_target_days": 9,
+    "n": 360,
+    "n_days": 9,
+    "n_target_days": 10,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1760,16 +1761,16 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 320,
-    "n_days": 8,
-    "n_target_days": 9
+    "n": 360,
+    "n_days": 9,
+    "n_target_days": 10
    }
   },
   "96-120": {
    "model": {
-    "n": 280,
-    "n_days": 7,
-    "n_target_days": 8,
+    "n": 320,
+    "n_days": 8,
+    "n_target_days": 9,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1780,9 +1781,9 @@
     "ci95_sensitivity": null
    },
    "persistence": {
-    "n": 280,
-    "n_days": 7,
-    "n_target_days": 8,
+    "n": 320,
+    "n_days": 8,
+    "n_target_days": 9,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1797,14 +1798,14 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 280,
-    "n_days": 7,
-    "n_target_days": 8
+    "n": 320,
+    "n_days": 8,
+    "n_target_days": 9
    },
    "climatology": {
-    "n": 280,
-    "n_days": 7,
-    "n_target_days": 8,
+    "n": 320,
+    "n_days": 8,
+    "n_target_days": 9,
     "published": false,
     "mae": null,
     "bias": null,
@@ -1819,9 +1820,9 @@
     "ci95": null,
     "ci95_sensitivity": null,
     "published": false,
-    "n": 280,
-    "n_days": 7,
-    "n_target_days": 8
+    "n": 320,
+    "n_days": 8,
+    "n_target_days": 9
    }
   }
  },
@@ -1829,9 +1830,9 @@
   "WW3_forecast.INPUT": {
    "0-24": {
     "model": {
-     "n": 360,
-     "n_days": 9,
-     "n_target_days": 10,
+     "n": 400,
+     "n_days": 10,
+     "n_target_days": 11,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1842,9 +1843,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 360,
-     "n_days": 9,
-     "n_target_days": 10,
+     "n": 400,
+     "n_days": 10,
+     "n_target_days": 11,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1859,14 +1860,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 360,
-     "n_days": 9,
-     "n_target_days": 10
+     "n": 400,
+     "n_days": 10,
+     "n_target_days": 11
     },
     "climatology": {
-     "n": 360,
-     "n_days": 9,
-     "n_target_days": 10,
+     "n": 400,
+     "n_days": 10,
+     "n_target_days": 11,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1881,16 +1882,16 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 360,
-     "n_days": 9,
-     "n_target_days": 10
+     "n": 400,
+     "n_days": 10,
+     "n_target_days": 11
     }
    },
    "120-144": {
     "model": {
-     "n": 160,
-     "n_days": 4,
-     "n_target_days": 5,
+     "n": 200,
+     "n_days": 5,
+     "n_target_days": 6,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1901,9 +1902,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 160,
-     "n_days": 4,
-     "n_target_days": 5,
+     "n": 200,
+     "n_days": 5,
+     "n_target_days": 6,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1918,14 +1919,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 160,
-     "n_days": 4,
-     "n_target_days": 5
+     "n": 200,
+     "n_days": 5,
+     "n_target_days": 6
     },
     "climatology": {
-     "n": 160,
-     "n_days": 4,
-     "n_target_days": 5,
+     "n": 200,
+     "n_days": 5,
+     "n_target_days": 6,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1940,16 +1941,16 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 160,
-     "n_days": 4,
-     "n_target_days": 5
+     "n": 200,
+     "n_days": 5,
+     "n_target_days": 6
     }
    },
    "24-48": {
     "model": {
-     "n": 320,
-     "n_days": 8,
-     "n_target_days": 9,
+     "n": 360,
+     "n_days": 9,
+     "n_target_days": 10,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1960,9 +1961,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 320,
-     "n_days": 8,
-     "n_target_days": 9,
+     "n": 360,
+     "n_days": 9,
+     "n_target_days": 10,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1977,14 +1978,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 320,
-     "n_days": 8,
-     "n_target_days": 9
+     "n": 360,
+     "n_days": 9,
+     "n_target_days": 10
     },
     "climatology": {
-     "n": 320,
-     "n_days": 8,
-     "n_target_days": 9,
+     "n": 360,
+     "n_days": 9,
+     "n_target_days": 10,
      "published": false,
      "mae": null,
      "bias": null,
@@ -1999,16 +2000,16 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 320,
-     "n_days": 8,
-     "n_target_days": 9
+     "n": 360,
+     "n_days": 9,
+     "n_target_days": 10
     }
    },
    "48-72": {
     "model": {
-     "n": 280,
-     "n_days": 7,
-     "n_target_days": 8,
+     "n": 320,
+     "n_days": 8,
+     "n_target_days": 9,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2019,9 +2020,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 280,
-     "n_days": 7,
-     "n_target_days": 8,
+     "n": 320,
+     "n_days": 8,
+     "n_target_days": 9,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2036,14 +2037,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 280,
-     "n_days": 7,
-     "n_target_days": 8
+     "n": 320,
+     "n_days": 8,
+     "n_target_days": 9
     },
     "climatology": {
-     "n": 280,
-     "n_days": 7,
-     "n_target_days": 8,
+     "n": 320,
+     "n_days": 8,
+     "n_target_days": 9,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2058,16 +2059,16 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 280,
-     "n_days": 7,
-     "n_target_days": 8
+     "n": 320,
+     "n_days": 8,
+     "n_target_days": 9
     }
    },
    "72-96": {
     "model": {
-     "n": 240,
-     "n_days": 6,
-     "n_target_days": 7,
+     "n": 280,
+     "n_days": 7,
+     "n_target_days": 8,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2078,9 +2079,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 240,
-     "n_days": 6,
-     "n_target_days": 7,
+     "n": 280,
+     "n_days": 7,
+     "n_target_days": 8,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2095,14 +2096,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 240,
-     "n_days": 6,
-     "n_target_days": 7
+     "n": 280,
+     "n_days": 7,
+     "n_target_days": 8
     },
     "climatology": {
-     "n": 240,
-     "n_days": 6,
-     "n_target_days": 7,
+     "n": 280,
+     "n_days": 7,
+     "n_target_days": 8,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2117,16 +2118,16 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 240,
-     "n_days": 6,
-     "n_target_days": 7
+     "n": 280,
+     "n_days": 7,
+     "n_target_days": 8
     }
    },
    "96-120": {
     "model": {
-     "n": 200,
-     "n_days": 5,
-     "n_target_days": 6,
+     "n": 240,
+     "n_days": 6,
+     "n_target_days": 7,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2137,9 +2138,9 @@
      "ci95_sensitivity": null
     },
     "persistence": {
-     "n": 200,
-     "n_days": 5,
-     "n_target_days": 6,
+     "n": 240,
+     "n_days": 6,
+     "n_target_days": 7,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2154,14 +2155,14 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 200,
-     "n_days": 5,
-     "n_target_days": 6
+     "n": 240,
+     "n_days": 6,
+     "n_target_days": 7
     },
     "climatology": {
-     "n": 200,
-     "n_days": 5,
-     "n_target_days": 6,
+     "n": 240,
+     "n_days": 6,
+     "n_target_days": 7,
      "published": false,
      "mae": null,
      "bias": null,
@@ -2176,9 +2177,9 @@
      "ci95": null,
      "ci95_sensitivity": null,
      "published": false,
-     "n": 200,
-     "n_days": 5,
-     "n_target_days": 6
+     "n": 240,
+     "n_days": 6,
+     "n_target_days": 7
     }
    }
   }
@@ -2198,7 +2199,8 @@
    "2026-12-14": "WW3_forecast.INPUT",
    "2026-12-15": "WW3_forecast.INPUT",
    "2026-12-16": "WW3_forecast.INPUT",
-   "2026-12-17": "WW3_forecast.INPUT"
+   "2026-12-17": "WW3_forecast.INPUT",
+   "2026-12-18": "WW3_forecast.INPUT"
   },
   "pre_driver_days_excluded_from_driver_cells": [
    "2026-12-04",
@@ -2212,10 +2214,10 @@
   "caveat": "County postings are a lagging, partial label. Agreement is a sanity check, not an accuracy score. The real water test is Rule 5.",
   "matcher": "frozen key table, scoring-rules.md v3 clause 8",
   "counts": {
-   "flagged_posted": 11,
+   "flagged_posted": 12,
    "flagged_not": 34,
    "not_posted": 5,
-   "neither": 320,
+   "neither": 349,
    "unknown_posted": 0,
    "unknown_not_posted": 5
   },
@@ -2224,15 +2226,15 @@
     "flagged_posted": 0,
     "flagged_not": 19,
     "not_posted": 0,
-    "neither": 51,
+    "neither": 56,
     "unknown_posted": 0,
     "unknown_not_posted": 5
    },
    "library": {
-    "flagged_posted": 11,
+    "flagged_posted": 12,
     "flagged_not": 24,
     "not_posted": 5,
-    "neither": 320,
+    "neither": 349,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    }
@@ -2240,8 +2242,8 @@
   "next_day_posting_sensitivity": {
    "flagged_posted": 10,
    "flagged_not": 35,
-   "not_posted": 5,
-   "neither": 290,
+   "not_posted": 6,
+   "neither": 319,
    "unknown_posted": 0,
    "unknown_not_posted": 5
   },
@@ -2250,7 +2252,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2258,7 +2260,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2266,7 +2268,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2274,7 +2276,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2282,7 +2284,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2290,7 +2292,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2298,7 +2300,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2306,7 +2308,7 @@
     "flagged_posted": 5,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 7,
+    "neither": 8,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2314,7 +2316,7 @@
     "flagged_posted": 0,
     "flagged_not": 2,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 1
    },
@@ -2322,7 +2324,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2330,7 +2332,7 @@
     "flagged_posted": 0,
     "flagged_not": 4,
     "not_posted": 0,
-    "neither": 8,
+    "neither": 9,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2338,7 +2340,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2346,7 +2348,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2354,12 +2356,12 @@
     "flagged_posted": 0,
     "flagged_not": 2,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 1
    },
    "Doheny State Beach": {
-    "flagged_posted": 5,
+    "flagged_posted": 6,
     "flagged_not": 3,
     "not_posted": 0,
     "neither": 4,
@@ -2370,7 +2372,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2378,7 +2380,7 @@
     "flagged_posted": 0,
     "flagged_not": 2,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 1
    },
@@ -2386,7 +2388,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2394,7 +2396,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2402,7 +2404,7 @@
     "flagged_posted": 0,
     "flagged_not": 2,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 1
    },
@@ -2410,7 +2412,7 @@
     "flagged_posted": 0,
     "flagged_not": 3,
     "not_posted": 0,
-    "neither": 9,
+    "neither": 10,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2418,7 +2420,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2426,7 +2428,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2434,7 +2436,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2442,7 +2444,7 @@
     "flagged_posted": 0,
     "flagged_not": 2,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 1
    },
@@ -2450,7 +2452,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2458,7 +2460,7 @@
     "flagged_posted": 1,
     "flagged_not": 5,
     "not_posted": 5,
-    "neither": 1,
+    "neither": 2,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2466,7 +2468,7 @@
     "flagged_posted": 0,
     "flagged_not": 0,
     "not_posted": 0,
-    "neither": 12,
+    "neither": 13,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2474,7 +2476,7 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    },
@@ -2482,12 +2484,12 @@
     "flagged_posted": 0,
     "flagged_not": 1,
     "not_posted": 0,
-    "neither": 11,
+    "neither": 12,
     "unknown_posted": 0,
     "unknown_not_posted": 0
    }
   },
-  "library_outlook_days": 12,
+  "library_outlook_days": 13,
   "unmatched_postings": [
    {
     "date": "2026-12-10",
@@ -2536,11 +2538,19 @@
     "posted_on": "2026-12-15",
     "disposition": "no-break",
     "reason": "Broadway Creek at Laguna Main Beach is not a scored break"
+   },
+   {
+    "date": "2026-12-18",
+    "text": "Huntington Harbour \u2013 Mother\u2019s Beach",
+    "section": "warnings",
+    "posted_on": "2026-12-17",
+    "disposition": "no-break",
+    "reason": "Huntington Harbour is not a scored break"
    }
   ],
   "time_to_flag": {
-   "matched_postings": 4,
-   "median_days_first_flag_minus_posted_on": -4.0,
+   "matched_postings": 5,
+   "median_days_first_flag_minus_posted_on": -4,
    "postings_never_flagged_in_archive": 0
   }
  },
@@ -2555,18 +2565,18 @@
   "uncapped": {
    "Good to go": {
     "days": 24,
-    "mean_daily_mean_ft": 2.61,
-    "mean_daily_max_ft": 3.17
+    "mean_daily_mean_ft": 2.7,
+    "mean_daily_max_ft": 3.53
    },
    "Pick your window": {
-    "days": 28,
-    "mean_daily_mean_ft": 3.92,
-    "mean_daily_max_ft": 5.01
+    "days": 29,
+    "mean_daily_mean_ft": 3.9,
+    "mean_daily_max_ft": 4.97
    },
    "Skip it": {
-    "days": 4,
-    "mean_daily_mean_ft": 3.62,
-    "mean_daily_max_ft": 4.92
+    "days": 8,
+    "mean_daily_mean_ft": 4.51,
+    "mean_daily_max_ft": 6.07
    }
   },
   "cap_definition": "dirty or raining anywhere; outlook high anywhere; outlook elevated at outlet breaks only (v3 D14)"
@@ -2575,6 +2585,80 @@
   "CDIP MOP forecast (model output)": {
    "T1": {
     "0-24": {
+     "model": {
+      "n": 560,
+      "n_days": 14,
+      "n_target_days": 15,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 560,
+      "n_days": 14,
+      "n_target_days": 15,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 560,
+      "n_days": 14,
+      "n_target_days": 15
+     }
+    },
+    "120-144": {
+     "model": {
+      "n": 360,
+      "n_days": 9,
+      "n_target_days": 10,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 360,
+      "n_days": 9,
+      "n_target_days": 10,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 360,
+      "n_days": 9,
+      "n_target_days": 10
+     }
+    },
+    "24-48": {
      "model": {
       "n": 520,
       "n_days": 13,
@@ -2611,44 +2695,7 @@
       "n_target_days": 14
      }
     },
-    "120-144": {
-     "model": {
-      "n": 320,
-      "n_days": 8,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 320,
-      "n_days": 8,
-      "n_target_days": 9,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 320,
-      "n_days": 8,
-      "n_target_days": 9
-     }
-    },
-    "24-48": {
+    "48-72": {
      "model": {
       "n": 480,
       "n_days": 12,
@@ -2685,7 +2732,7 @@
       "n_target_days": 13
      }
     },
-    "48-72": {
+    "72-96": {
      "model": {
       "n": 440,
       "n_days": 11,
@@ -2722,7 +2769,7 @@
       "n_target_days": 12
      }
     },
-    "72-96": {
+    "96-120": {
      "model": {
       "n": 400,
       "n_days": 10,
@@ -2757,52 +2804,15 @@
       "n": 400,
       "n_days": 10,
       "n_target_days": 11
-     }
-    },
-    "96-120": {
-     "model": {
-      "n": 360,
-      "n_days": 9,
-      "n_target_days": 10,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 360,
-      "n_days": 9,
-      "n_target_days": 10,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 360,
-      "n_days": 9,
-      "n_target_days": 10
      }
     }
    },
    "T2": {
     "0-24": {
      "model": {
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13,
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2813,9 +2823,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13,
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2830,14 +2840,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14
      },
      "climatology": {
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13,
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2852,16 +2862,16 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14
      }
     },
     "120-144": {
      "model": {
-      "n": 64,
-      "n_days": 8,
-      "n_target_days": 9,
+      "n": 72,
+      "n_days": 9,
+      "n_target_days": 10,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2872,9 +2882,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 56,
-      "n_days": 7,
-      "n_target_days": 8,
+      "n": 64,
+      "n_days": 8,
+      "n_target_days": 9,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2889,14 +2899,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 56,
-      "n_days": 7,
-      "n_target_days": 9
-     },
-     "climatology": {
       "n": 64,
       "n_days": 8,
-      "n_target_days": 9,
+      "n_target_days": 10
+     },
+     "climatology": {
+      "n": 72,
+      "n_days": 9,
+      "n_target_days": 10,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2911,16 +2921,16 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 64,
-      "n_days": 8,
-      "n_target_days": 9
+      "n": 72,
+      "n_days": 9,
+      "n_target_days": 10
      }
     },
     "24-48": {
      "model": {
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13,
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2931,9 +2941,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 88,
-      "n_days": 11,
-      "n_target_days": 12,
+      "n": 96,
+      "n_days": 12,
+      "n_target_days": 13,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2948,14 +2958,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 88,
-      "n_days": 11,
-      "n_target_days": 13
-     },
-     "climatology": {
       "n": 96,
       "n_days": 12,
-      "n_target_days": 13,
+      "n_target_days": 14
+     },
+     "climatology": {
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2970,16 +2980,16 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 96,
-      "n_days": 12,
-      "n_target_days": 13
+      "n": 104,
+      "n_days": 13,
+      "n_target_days": 14
      }
     },
     "48-72": {
      "model": {
-      "n": 88,
-      "n_days": 11,
-      "n_target_days": 12,
+      "n": 96,
+      "n_days": 12,
+      "n_target_days": 13,
       "published": false,
       "mae": null,
       "bias": null,
@@ -2990,9 +3000,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 80,
-      "n_days": 10,
-      "n_target_days": 11,
+      "n": 88,
+      "n_days": 11,
+      "n_target_days": 12,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3007,14 +3017,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 80,
-      "n_days": 10,
-      "n_target_days": 12
-     },
-     "climatology": {
       "n": 88,
       "n_days": 11,
-      "n_target_days": 12,
+      "n_target_days": 13
+     },
+     "climatology": {
+      "n": 96,
+      "n_days": 12,
+      "n_target_days": 13,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3029,16 +3039,16 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 88,
-      "n_days": 11,
-      "n_target_days": 12
+      "n": 96,
+      "n_days": 12,
+      "n_target_days": 13
      }
     },
     "72-96": {
      "model": {
-      "n": 80,
-      "n_days": 10,
-      "n_target_days": 11,
+      "n": 88,
+      "n_days": 11,
+      "n_target_days": 12,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3049,9 +3059,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 72,
-      "n_days": 9,
-      "n_target_days": 10,
+      "n": 80,
+      "n_days": 10,
+      "n_target_days": 11,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3066,14 +3076,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 72,
-      "n_days": 9,
-      "n_target_days": 11
-     },
-     "climatology": {
       "n": 80,
       "n_days": 10,
-      "n_target_days": 11,
+      "n_target_days": 12
+     },
+     "climatology": {
+      "n": 88,
+      "n_days": 11,
+      "n_target_days": 12,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3088,16 +3098,16 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 80,
-      "n_days": 10,
-      "n_target_days": 11
+      "n": 88,
+      "n_days": 11,
+      "n_target_days": 12
      }
     },
     "96-120": {
      "model": {
-      "n": 72,
-      "n_days": 9,
-      "n_target_days": 10,
+      "n": 80,
+      "n_days": 10,
+      "n_target_days": 11,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3108,9 +3118,9 @@
       "ci95_sensitivity": null
      },
      "persistence": {
-      "n": 64,
-      "n_days": 8,
-      "n_target_days": 9,
+      "n": 72,
+      "n_days": 9,
+      "n_target_days": 10,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3125,14 +3135,14 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 64,
-      "n_days": 8,
-      "n_target_days": 10
-     },
-     "climatology": {
       "n": 72,
       "n_days": 9,
-      "n_target_days": 10,
+      "n_target_days": 11
+     },
+     "climatology": {
+      "n": 80,
+      "n_days": 10,
+      "n_target_days": 11,
       "published": false,
       "mae": null,
       "bias": null,
@@ -3147,9 +3157,9 @@
       "ci95": null,
       "ci95_sensitivity": null,
       "published": false,
-      "n": 72,
-      "n_days": 9,
-      "n_target_days": 10
+      "n": 80,
+      "n_days": 10,
+      "n_target_days": 11
      }
     }
    }
@@ -3158,6 +3168,80 @@
    "T1": {
     "0-24": {
      "model": {
+      "n": 1056,
+      "n_days": 11,
+      "n_target_days": 12,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 1056,
+      "n_days": 11,
+      "n_target_days": 12,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 1056,
+      "n_days": 11,
+      "n_target_days": 12
+     }
+    },
+    "120-144": {
+     "model": {
+      "n": 408,
+      "n_days": 6,
+      "n_target_days": 7,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "persistence": {
+      "n": 408,
+      "n_days": 6,
+      "n_target_days": 7,
+      "published": false,
+      "mae": null,
+      "bias": null,
+      "rmse": null,
+      "correlation": null,
+      "scatter_index": null,
+      "ci95": null,
+      "ci95_sensitivity": null
+     },
+     "skill_vs_persistence": {
+      "value": null,
+      "ci95": null,
+      "ci95_sensitivity": null,
+      "published": false,
+      "n": 408,
+      "n_days": 6,
+      "n_target_days": 7
+     }
+    },
+    "24-48": {
+     "model": {
       "n": 960,
       "n_days": 10,
       "n_target_days": 11,
@@ -3193,44 +3277,7 @@
       "n_target_days": 11
      }
     },
-    "120-144": {
-     "model": {
-      "n": 340,
-      "n_days": 5,
-      "n_target_days": 6,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 340,
-      "n_days": 5,
-      "n_target_days": 6,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 340,
-      "n_days": 5,
-      "n_target_days": 6
-     }
-    },
-    "24-48": {
+    "48-72": {
      "model": {
       "n": 864,
       "n_days": 9,
@@ -3267,7 +3314,7 @@
       "n_target_days": 10
      }
     },
-    "48-72": {
+    "72-96": {
      "model": {
       "n": 768,
       "n_days": 8,
@@ -3304,7 +3351,7 @@
       "n_target_days": 9
      }
     },
-    "72-96": {
+    "96-120": {
      "model": {
       "n": 672,
       "n_days": 7,
@@ -3340,43 +3387,6 @@
       "n_days": 7,
       "n_target_days": 8
      }
-    },
-    "96-120": {
-     "model": {
-      "n": 576,
-      "n_days": 6,
-      "n_target_days": 7,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "persistence": {
-      "n": 576,
-      "n_days": 6,
-      "n_target_days": 7,
-      "published": false,
-      "mae": null,
-      "bias": null,
-      "rmse": null,
-      "correlation": null,
-      "scatter_index": null,
-      "ci95": null,
-      "ci95_sensitivity": null
-     },
-     "skill_vs_persistence": {
-      "value": null,
-      "ci95": null,
-      "ci95_sensitivity": null,
-      "published": false,
-      "n": 576,
-      "n_days": 6,
-      "n_target_days": 7
-     }
     }
    }
   }
@@ -3402,8 +3412,8 @@
     {
      "source_a": "CDIP MOP forecast (model output)",
      "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
-     "n": 36,
-     "n_days": 6,
+     "n": 42,
+     "n_days": 7,
      "published": false,
      "mae_difference_a_minus_b": null,
      "ci95": null,
@@ -3414,6 +3424,21 @@
     }
    ],
    "24-48": [
+    {
+     "source_a": "CDIP MOP forecast (model output)",
+     "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
+     "n": 88,
+     "n_days": 11,
+     "published": false,
+     "mae_difference_a_minus_b": null,
+     "ci95": null,
+     "p_value": null,
+     "p_value_holm": null,
+     "delta_min": 0.02,
+     "statement": "counts only, below the 30-issue-day minimum"
+    }
+   ],
+   "48-72": [
     {
      "source_a": "CDIP MOP forecast (model output)",
      "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
@@ -3428,7 +3453,7 @@
      "statement": "counts only, below the 30-issue-day minimum"
     }
    ],
-   "48-72": [
+   "72-96": [
     {
      "source_a": "CDIP MOP forecast (model output)",
      "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
@@ -3443,27 +3468,12 @@
      "statement": "counts only, below the 30-issue-day minimum"
     }
    ],
-   "72-96": [
+   "96-120": [
     {
      "source_a": "CDIP MOP forecast (model output)",
      "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
      "n": 64,
      "n_days": 8,
-     "published": false,
-     "mae_difference_a_minus_b": null,
-     "ci95": null,
-     "p_value": null,
-     "p_value_holm": null,
-     "delta_min": 0.02,
-     "statement": "counts only, below the 30-issue-day minimum"
-    }
-   ],
-   "96-120": [
-    {
-     "source_a": "CDIP MOP forecast (model output)",
-     "source_b": "Open-Meteo best match (resolved to MFWAM (Meteo-France); model output)",
-     "n": 56,
-     "n_days": 7,
      "published": false,
      "mae_difference_a_minus_b": null,
      "ci95": null,
@@ -3480,17 +3490,17 @@
    "source_id": "best_match",
    "label": "best_match",
    "status": "eligible",
-   "archive_days_present": 12
+   "archive_days_present": 13
   },
   {
    "source_id": "ecmwf_wam01",
    "label": "ECMWF WAM 9 km",
    "status": "all_null",
-   "archive_days_present": 11
+   "archive_days_present": 12
   },
   {
-   "source_id": "gfs_wave",
-   "label": "gfs_wave",
+   "source_id": "ecmwf_wam025",
+   "label": "ECMWF WAM 0.25 deg (height only)",
    "status": "not_archived",
    "archive_days_present": 0
   },
@@ -3498,11 +3508,17 @@
    "source_id": "meteofrance_wave",
    "label": "MFWAM (Meteo-France)",
    "status": "eligible",
-   "archive_days_present": 11
+   "archive_days_present": 12
+  },
+  {
+   "source_id": "ncep_gfswave025",
+   "label": "GFS Wave 0.25 deg",
+   "status": "not_archived",
+   "archive_days_present": 0
   },
   {
    "source_id": "nwps_46224",
-   "label": "nwps_46224",
+   "label": "NWPS point spectra 46224",
    "status": "not_archived",
    "archive_days_present": 0
   },
@@ -3510,16 +3526,16 @@
    "source_id": "meteofrance_wave_alias",
    "label": "MFWAM (Meteo-France)",
    "status": "identical_series_merged_into_best_match",
-   "archive_days_present": 11
+   "archive_days_present": 12
   }
  ],
  "rule6_srf_zone": {
   "cells": {
    "period_1": {
-    "n_claims": 13,
-    "n_issue_days": 13,
-    "n_target_days": 13,
-    "n_days_with_truth": 13,
+    "n_claims": 14,
+    "n_issue_days": 14,
+    "n_target_days": 14,
+    "n_days_with_truth": 14,
     "published": false,
     "labels": [
      "human forecast (NWS)",
@@ -3534,10 +3550,10 @@
     "note": "Counts only until 30 issue days with truth are archived (Rule 6 minimum)."
    },
    "period_2": {
-    "n_claims": 12,
-    "n_issue_days": 12,
-    "n_target_days": 12,
-    "n_days_with_truth": 12,
+    "n_claims": 13,
+    "n_issue_days": 13,
+    "n_target_days": 13,
+    "n_days_with_truth": 13,
     "published": false,
     "labels": [
      "human forecast (NWS)",
@@ -3612,16 +3628,12 @@
   "complete_bin_exclusions": {
    "rule1:46222:0-24": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46222:120-144": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3639,39 +3651,39 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46222:24-48": [
     {
-     "date": "2026-12-15",
+     "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46222:48-72": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46222:72-96": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3681,15 +3693,15 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46222:96-120": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3703,21 +3715,21 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:0-24": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:120-144": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3735,39 +3747,39 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:24-48": [
     {
-     "date": "2026-12-15",
+     "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:48-72": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:72-96": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3777,15 +3789,15 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:46224:96-120": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3799,21 +3811,21 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:0-24": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:120-144": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3831,39 +3843,39 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:24-48": [
     {
-     "date": "2026-12-15",
+     "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:48-72": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:72-96": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3873,15 +3885,15 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule1:pooled:96-120": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3895,29 +3907,29 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:0-24": [
     {
-     "date": "2026-12-15",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:120-144": [
     {
-     "date": "2026-12-10",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-11",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3943,15 +3955,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:24-48": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3961,15 +3973,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:48-72": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -3983,15 +3995,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:72-96": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4009,15 +4021,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:96-120": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4039,29 +4051,29 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:0-24": [
     {
-     "date": "2026-12-15",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:120-144": [
     {
-     "date": "2026-12-10",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-11",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4087,15 +4099,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:24-48": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4105,15 +4117,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:48-72": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4127,15 +4139,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:72-96": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4153,15 +4165,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule2:driver:WW3_forecast.INPUT:96-120": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4183,21 +4195,21 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:0-24": [
     {
-     "date": "2026-12-17",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:120-144": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4215,39 +4227,39 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:24-48": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-17",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-17",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:48-72": [
     {
-     "date": "2026-12-15",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:72-96": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4257,15 +4269,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T1:96-120": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4279,6 +4291,10 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
@@ -4288,16 +4304,12 @@
      "reason": "scored fraction below one half for at least one series"
     },
     {
-     "date": "2026-12-17",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T2:120-144": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4315,39 +4327,39 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T2:24-48": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-17",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-17",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T2:48-72": [
     {
-     "date": "2026-12-15",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T2:72-96": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4357,15 +4369,15 @@
     },
     {
      "date": "2026-12-17",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:CDIP MOP forecast (model output):T2:96-120": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4380,20 +4392,20 @@
     {
      "date": "2026-12-17",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:0-24": [
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:120-144": [
     {
-     "date": "2026-12-11",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-12",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4411,39 +4423,39 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:24-48": [
     {
-     "date": "2026-12-15",
+     "date": "2026-12-16",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
-     "date": "2026-12-16",
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:48-72": [
     {
-     "date": "2026-12-14",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-15",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:72-96": [
     {
-     "date": "2026-12-13",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-14",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4453,15 +4465,15 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ],
    "rule6:Open-Meteo best match (resolved to MFWAM (Meteo-France); model output):T1:96-120": [
     {
-     "date": "2026-12-12",
-     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
-    },
-    {
      "date": "2026-12-13",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     },
@@ -4475,6 +4487,10 @@
     },
     {
      "date": "2026-12-16",
+     "reason": "bin window not elapsed or truth coverage does not extend past bin end"
+    },
+    {
+     "date": "2026-12-18",
      "reason": "bin window not elapsed or truth coverage does not extend past bin end"
     }
    ]
