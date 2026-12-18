@@ -406,6 +406,10 @@ html[data-theme="light"] .edge-strip { background: rgba(242,243,240,.85); }
 /* Surface field: same z-index as wash, later in DOM so it paints above
    the wash and below the flow streaks. */
 #surfacefield { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+/* Flat/Tilt: one obvious action between pitched cold open and flat
+   planning. Functional layer, so glass is allowed. */
+#tiltbtn { position: fixed; right: 10px; top: calc(168px + env(safe-area-inset-top)); z-index: 24; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.13); background: var(--glass-bg), var(--glass-bg-solid); color: var(--text); font: 650 0.8125rem -apple-system, system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-regular) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-regular) * 1px)) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 8px 24px rgba(0,0,0,.3); }
+body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 #flow { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .sr-tag { font-size: 0.625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
 #flowbtn { position: fixed; left: 12px; top: 76px; z-index: 30; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--matte); color: var(--text); font-size: 0.75rem; font-weight: 650; cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
