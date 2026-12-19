@@ -457,9 +457,29 @@
   function fetchPartitions() {
     if (!SOCAL_API) return Promise.resolve(null);
     if (!partPromise) {
-      partPromise = getJSON(SOCAL_API + "/api/partitions")
-        .then(d => { partEntries = (d && d.breaks) || []; return partEntries; })
+      // Stale-while-revalidate: cached partitions render the
+      // surface immediately on repeat loads while the live
+      // fetch refreshes in the background (cold API measured
+      // about 2.7 s, 2026-12-18).
+      let cached = null;
+      try {
+        const raw = localStorage.getItem("socal-partitions-cache");
+        if (raw) { const c = JSON.parse(raw); if (c && c.breaks && c.breaks.length) cached = c.breaks; }
+      } catch (e) { }
+      const live = getJSON(SOCAL_API + "/api/partitions")
+        .then(d => {
+          const breaks = (d && d.breaks) || [];
+          if (breaks.length) {
+            partEntries = breaks;
+            try { localStorage.setItem("socal-partitions-cache",
+              JSON.stringify({ t: Date.now(), breaks })); } catch (e) { }
+            if (crestOn && crestState === "ready") buildCrestField(breaks);
+          }
+          return breaks;
+        })
         .catch(() => null);
+      if (cached) { partEntries = cached; partPromise = Promise.resolve(cached); live.catch(() => {}); }
+      else partPromise = live;
     }
     return partPromise;
   }
@@ -1194,6 +1214,30 @@
   }
   // ---------------- spot pins on the map ----------------
   let pinMarkers = [];
+  // Pin display position snapped to the nearest point on the
+  // SURF_COAST beach line (Natural Earth + detailed OC trace).
+  // Spot lat/lon stay the data coordinates; only the marker
+  // moves, so pins sit on the beach instead of floating in the
+  // ocean or inland (Kevin screenshots 2026-12-18). Anchor was
+  // already center; coordinates were the cause.
+  const pinSnapCache = new Map();
+  function pinDisplayLngLat(lon, lat) {
+    const key = lon.toFixed(4) + "|" + lat.toFixed(4);
+    if (pinSnapCache.has(key)) return pinSnapCache.get(key);
+    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
+    let best = 1e18, out = [lon, lat];
+    for (let i = 0; i + 1 < SURF_COAST.length; i++) {
+      const ax = SURF_COAST[i][0], ay = SURF_COAST[i][1];
+      const dx = (SURF_COAST[i + 1][0] - ax) * cosLat, dy = SURF_COAST[i + 1][1] - ay;
+      const px = (lon - ax) * cosLat, py = lat - ay;
+      const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+      const qx = ax + (SURF_COAST[i + 1][0] - ax) * t, qy = ay + (SURF_COAST[i + 1][1] - ay) * t;
+      const d2 = ((lon - qx) * cosLat) ** 2 + (lat - qy) ** 2;
+      if (d2 < best) { best = d2; out = [qx, qy]; }
+    }
+    pinSnapCache.set(key, out);
+    return out;
+  }
   let recNames = new Set(); // recommended right now, filled by paintSpots
   let scoreByName = {}; // name -> {score, cls}, filled by paintSpots
   function paintPins() {
@@ -1215,7 +1259,7 @@
       el.title = s.name; el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
       el.textContent = fav ? "★" : "";
       el.onclick = () => openSpotSheet(s.name);
-      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([s.lon, s.lat]).addTo(m));
+      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(s.lon, s.lat)).addTo(m));
     }
     // The library: every named break on the coast gets a small pale dot
     // on load, so the map reads as a coastline of spots. Tapping one
@@ -1229,7 +1273,7 @@
       el.className = "lpin" + (favs.includes(sp.name) ? " fav" : "");
       el.title = sp.name; el.setAttribute("aria-label", `${sp.name}, surf spot`);
       el.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
-      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([sp.lon, sp.lat]).addTo(m));
+      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(sp.lon, sp.lat)).addTo(m));
     }
   }
   // ---------------- custom spots ----------------
@@ -1400,6 +1444,7 @@
     pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
     crestOn = localStorage.getItem("socal-lyr-fronts") === "on";
   } catch (e) { }
+  if (crestOn) fetchPartitions(); // parallel with map/tile load
   // Surface state: idle -> loading -> ready | failed (surface section
   // below; internal crest* names kept from the crest-field build it
   // replaced). Declared here because syncLegend reads it. The toggle
@@ -1414,8 +1459,8 @@
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
     if (em) em.textContent = crestState === "failed" ? "model surface unavailable"
-      : crestState === "ready" ? `schematic ${surfPresetTier} mesh LA–SD · Sm/Med/Lrg presets · height ×60 · swell ×2.4 · motion 6×`
-      : "loading model surface…";
+      : crestState === "ready" ? ""
+      : "loading…";
     lg.hidden = !any;
   }
   function crestActive() { return crestOn && crestState === "ready"; }
@@ -1886,14 +1931,13 @@
   // time slices on first enable so the toggle never janks the map;
   // the field appears when the grid lands.
   function buildCrestGrid() {
-    // LA-SD extent signed-distance grid, 150 m cells. Segment
-    // bucket index (4 km buckets, expanding ring search) keeps
-    // the ~1.5M-cell build in short time slices. Only signed
-    // distance is stored now: wave phase is one global plane
-    // wave, parameters are regional (nearest served break
-    // extrapolation is unnecessary because direction/period/
-    // height are the regional energy-weighted values).
-    const GS = 150;
+    // LA-SD signed-distance grid, 100 m cells, built with a
+    // two-pass chamfer distance transform + scanline sign fill:
+    // O(cells), milliseconds, replacing the per-cell segment
+    // search that took tens of seconds in slices and delayed
+    // the surface on cold load (measured 2026-12-18).
+    const tBuild0 = performance.now();
+    const GS = 100;
     const coastM = SURF_COAST.map(p => crestToM(p[0], p[1]));
     const islandsM = SURF_ISLANDS.map(loop => loop.map(p => crestToM(p[0], p[1])));
     let gx0 = 1e18, gx1 = -1e18, gy0 = 1e18, gy1 = -1e18;
@@ -1903,77 +1947,72 @@
     }
     gx0 -= 14000; gy0 -= 14000; gx1 += 14000; gy1 += 14000;
     const gw = Math.round((gx1 - gx0) / GS) + 1, gh = Math.round((gy1 - gy0) / GS) + 1;
-    const sd = new Float32Array(gw * gh);
-    const top = new Uint8Array(4), w = new Float32Array(4); // legacy shape, unused
-    // segment buckets
-    const BS = 4000, buckets = new Map();
-    const segs = [];
-    const addSegs = (pts, island) => {
-      for (let i = 0; i + 1 < pts.length; i++)
-        segs.push({ ax: pts[i][0], ay: pts[i][1], bx: pts[i + 1][0], by: pts[i + 1][1], island });
+    const dist = new Float32Array(gw * gh).fill(1e9);
+    const mark = (x, y) => {
+      const i = Math.round((x - gx0) / GS), j = Math.round((y - gy0) / GS);
+      if (i >= 0 && i < gw && j >= 0 && j < gh) dist[j * gw + i] = 0;
     };
-    addSegs(coastM, -1);
-    islandsM.forEach((loop, li) => addSegs(loop, li));
-    segs.forEach((sg, si) => {
-      const x0 = Math.floor(Math.min(sg.ax, sg.bx) / BS), x1 = Math.floor(Math.max(sg.ax, sg.bx) / BS);
-      const y0 = Math.floor(Math.min(sg.ay, sg.by) / BS), y1 = Math.floor(Math.max(sg.ay, sg.by) / BS);
-      for (let by = y0; by <= y1; by++) for (let bx = x0; bx <= x1; bx++) {
-        const key = bx + "," + by;
-        if (!buckets.has(key)) buckets.set(key, []);
-        buckets.get(key).push(si);
+    const rasterSegs = pts => {
+      for (let sIdx = 0; sIdx + 1 < pts.length; sIdx++) {
+        const [ax, ay] = pts[sIdx], [bx, by] = pts[sIdx + 1];
+        const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (GS / 2)));
+        for (let t = 0; t <= steps; t++) mark(ax + (bx - ax) * t / steps, ay + (by - ay) * t / steps);
       }
-    });
-    const inIsland = (x, y, loop) => {
-      let inside = false;
-      for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-        const xi = loop[i][0], yi = loop[i][1], xj = loop[j][0], yj = loop[j][1];
-        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-      }
-      return inside;
     };
-    let j = 0;
-    const slice = () => {
-      const t0 = performance.now();
-      while (j < gh && performance.now() - t0 < 12) {
-        const y = gy0 + j * GS;
-        for (let i = 0; i < gw; i++) {
-          const x = gx0 + i * GS, k = j * gw + i;
-          const cbx = Math.floor(x / BS), cby = Math.floor(y / BS);
-          let best = 1e18, cross = 0, bestIsland = -1;
-          for (let ring = 0; ring <= 4; ring++) {
-            for (let by = cby - ring; by <= cby + ring; by++)
-              for (let bx = cbx - ring; bx <= cbx + ring; bx++) {
-                if (ring && Math.abs(bx - cbx) !== ring && Math.abs(by - cby) !== ring) continue;
-                const list = buckets.get(bx + "," + by);
-                if (!list) continue;
-                for (const si of list) {
-                  const sg = segs[si];
-                  const dx = sg.bx - sg.ax, dy = sg.by - sg.ay;
-                  const len2 = dx * dx + dy * dy;
-                  let t = len2 ? ((x - sg.ax) * dx + (y - sg.ay) * dy) / len2 : 0;
-                  t = Math.max(0, Math.min(1, t));
-                  const qx = sg.ax + dx * t, qy = sg.ay + dy * t;
-                  const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
-                  if (d2 < best) { best = d2; cross = dx * (y - sg.ay) - dy * (x - sg.ax); bestIsland = sg.island; }
-                }
-              }
-            if (best < (ring * BS) * (ring * BS) && ring > 0) break;
-            if (best < 1e17 && ring >= 1 && Math.sqrt(best) < ring * BS) break;
-          }
-          const d = Math.sqrt(best);
-          if (bestIsland >= 0) sd[k] = inIsland(x, y, islandsM[bestIsland]) ? -d : d;
-          else sd[k] = cross < 0 ? d : -d;
+    rasterSegs(coastM);
+    islandsM.forEach(loop => rasterSegs([...loop, loop[0]]));
+    // chamfer distance transform, forward + backward
+    const D1 = GS, D2 = GS * Math.SQRT2;
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const k = j * gw + i; let d = dist[k];
+      if (i > 0) d = Math.min(d, dist[k - 1] + D1);
+      if (j > 0) d = Math.min(d, dist[k - gw] + D1);
+      if (i > 0 && j > 0) d = Math.min(d, dist[k - gw - 1] + D2);
+      if (i + 1 < gw && j > 0) d = Math.min(d, dist[k - gw + 1] + D2);
+      dist[k] = d;
+    }
+    for (let j = gh - 1; j >= 0; j--) for (let i = gw - 1; i >= 0; i--) {
+      const k = j * gw + i; let d = dist[k];
+      if (i + 1 < gw) d = Math.min(d, dist[k + 1] + D1);
+      if (j + 1 < gh) d = Math.min(d, dist[k + gw] + D1);
+      if (i + 1 < gw && j + 1 < gh) d = Math.min(d, dist[k + gw + 1] + D2);
+      if (i > 0 && j + 1 < gh) d = Math.min(d, dist[k + gw - 1] + D2);
+      dist[k] = d;
+    }
+    // Sign: scanline even-odd fill of coast closed through the
+    // west/south grid edges (ocean side), islands as land.
+    const water = new Uint8Array(gw * gh);
+    const poly = [...coastM,
+      [coastM[coastM.length - 1][0], gy0 - GS],
+      [gx0 - GS, gy0 - GS],
+      [gx0 - GS, coastM[0][1]]];
+    const scanFill = (pts, val) => {
+      for (let j = 0; j < gh; j++) {
+        const y = gy0 + j * GS, xs = [];
+        for (let sIdx = 0; sIdx < pts.length; sIdx++) {
+          const [ax, ay] = pts[sIdx], [bx, by] = pts[(sIdx + 1) % pts.length];
+          if ((ay > y) !== (by > y)) xs.push(ax + (y - ay) / (by - ay) * (bx - ax));
         }
-        j++;
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) {
+          const i0 = Math.max(0, Math.ceil((xs[q] - gx0) / GS));
+          const i1 = Math.min(gw - 1, Math.floor((xs[q + 1] - gx0) / GS));
+          for (let i = i0; i <= i1; i++) water[j * gw + i] = val;
+        }
       }
-      if (j < gh) { setTimeout(slice, 0); return; }
-      crestGrid = { gx0, gy0, gs: GS, gw, gh, sd, top, w };
-      crestState = "ready";
-      syncLegend();
-      syncFlow();
-      drawStaticFlow(true);
     };
-    slice();
+    scanFill(poly, 1);
+    islandsM.forEach(loop => scanFill(loop, 0));
+    const sd = new Float32Array(gw * gh);
+    for (let k = 0; k < gw * gh; k++)
+      sd[k] = Math.min(20000, dist[k]) * (water[k] ? 1 : -1);
+    crestGrid = { gx0, gy0, gs: GS, gw, gh, sd,
+      top: new Uint8Array(4), w: new Float32Array(4) };
+    window.__surfaceGridMs = performance.now() - tBuild0;
+    crestState = "ready";
+    syncLegend();
+    syncFlow();
+    drawStaticFlow(true);
   }
   // Tactile 3D grid mesh (Kevin spec 2026-12-18, reference: the
   // superposition lab tray): a custom MapLibre layer so displaced
@@ -2009,11 +2048,11 @@
   // scrubbing never pops. Legend states presets + scales.
   const SURF_PRESETS = {
     small:  { heightScale: 0.25, waveScale: 0.80, steep: 0.06, spec: 0.40, fres: 0.18,
-              trough: [0.016, 0.149, 0.247], mid: [0.039, 0.373, 0.490], crest: [0.165, 0.655, 0.788] },
+              trough: [0.012, 0.078, 0.157], mid: [0.039, 0.373, 0.490], crest: [0.165, 0.655, 0.788] },
     medium: { heightScale: 0.65, waveScale: 1.00, steep: 0.18, spec: 0.85, fres: 0.30,
-              trough: [0.012, 0.075, 0.149], mid: [0.043, 0.408, 0.541], crest: [0.220, 0.741, 0.973] },
+              trough: [0.012, 0.078, 0.157], mid: [0.043, 0.408, 0.541], crest: [0.220, 0.741, 0.973] },
     large:  { heightScale: 1.25, waveScale: 1.25, steep: 0.30, spec: 1.15, fres: 0.38,
-              trough: [0.012, 0.075, 0.149], mid: [0.039, 0.333, 0.471], crest: [0.220, 0.741, 0.973] },
+              trough: [0.012, 0.078, 0.157], mid: [0.039, 0.333, 0.471], crest: [0.220, 0.741, 0.973] },
   };
   const clonePreset = p => ({ ...p, trough: [...p.trough], mid: [...p.mid], crest: [...p.crest] });
   let surfPresetCurrent = clonePreset(SURF_PRESETS.medium);
@@ -2115,14 +2154,15 @@ float dtroch(float ph, float steep){
 // radial math, no per-spot phase centers, no bullseyes.
 // Shore attenuation smoothstep(0,120,distFromShore) meters.
 // Exact analytical gradient for per-pixel normals.
+uniform vec2 uMeshCenter; uniform float uMeshHalf;
 void waveEval(vec2 r, out float h, out vec2 gradH, out float hn,
               out float alpha, out float contrast, out vec2 gerst,
-              out float phase){
+              out float phase, out float sdOut){
   h=0.0; gradH=vec2(0.0); hn=0.0; alpha=0.0; contrast=1.0;
-  gerst=vec2(0.0); phase=0.0;
+  gerst=vec2(0.0); phase=0.0; sdOut=-999.0;
   vec2 guv=(r-uGridMin)/uGridSize;
   if(guv.x<0.0||guv.x>1.0||guv.y<0.0||guv.y>1.0) return;
-  float sd=sampleSd(r);
+  float sd=sampleSd(r); sdOut=sd;
   if(sd<=-20.0) return;
   float shoreAtten=smoothstep(0.0,120.0,max(sd,0.0));
   float amp=uWave.z*shoreAtten*uPreset.x;
@@ -2150,7 +2190,11 @@ void waveEval(vec2 r, out float h, out vec2 gradH, out float hn,
   float offshore=sd>uOffshore?max(0.0,1.0-(sd-uOffshore)/6000.0):1.0;
   float edgeFade=smoothstep(0.0,0.03,guv.x)*smoothstep(1.0,0.97,guv.x)
                *smoothstep(0.0,0.03,guv.y)*smoothstep(1.0,0.97,guv.y);
-  alpha=shore*offshore*uZoomFade*edgeFade;
+  // Geometry-edge dissolve: alpha reaches zero well inside the
+  // mesh extent so no straight rectangular boundary can appear
+  // in frame at any pitch (Kevin screenshot 2026-12-18).
+  float meshEdge=1.0-smoothstep(0.68,0.98,length(r-uMeshCenter)/max(uMeshHalf,1.0));
+  alpha=shore*offshore*uZoomFade*edgeFade*meshEdge;
 }
 `;
   const SURF_VS = `#version 300 es
@@ -2162,8 +2206,8 @@ ${SURF_COMMON}
 void main(){
   vec2 r=aGround;
   vGround=r;
-  float h, hn, alpha, contrast, phase; vec2 gradH, gerst;
-  waveEval(r,h,gradH,hn,alpha,contrast,gerst,phase);
+  float h, hn, alpha, contrast, phase, sdOut; vec2 gradH, gerst;
+  waveEval(r,h,gradH,hn,alpha,contrast,gerst,phase,sdOut);
   if(alpha<=0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
   vec2 rDisp=r+gerst*float(HEIGHT_X_PLACEHOLDER)*0.35;
   float lng=LON0_PLACEHOLDER+rDisp.x/KX_PLACEHOLDER;
@@ -2193,8 +2237,8 @@ float gridLine(vec2 p){
   return line*fade;
 }
 void main(){
-  float h, hn, alpha, contrast, phase; vec2 gradH, gerst;
-  waveEval(vGround,h,gradH,hn,alpha,contrast,gerst,phase);
+  float h, hn, alpha, contrast, phase, sdOut; vec2 gradH, gerst;
+  waveEval(vGround,h,gradH,hn,alpha,contrast,gerst,phase,sdOut);
   if(alpha<0.004) discard;
   // Per-pixel analytical normal of the exaggerated surface.
   vec3 N=normalize(vec3(-gradH*float(HEIGHT_X_PLACEHOLDER),1.0));
@@ -2203,13 +2247,13 @@ void main(){
   float dif=clamp((dot(N,L)+0.35)/1.35,0.0,1.0);
   // Blinn-Phong specular glint plus Fresnel rim, liquid glass.
   vec3 Hv=normalize(L+V);
-  float spec=pow(clamp(dot(N,Hv),0.0,1.0),90.0);
+  float spec=pow(clamp(dot(N,Hv),0.0,1.0),150.0);
   float fres=pow(1.0-clamp(dot(N,V),0.0,1.0),3.0);
   vec3 glint=vec3(0.878,0.969,1.0);      // #e0f7ff
   vec3 base=mix(uTrough,uMid,smoothstep(-1.0,0.2,hn));
   base=mix(base,uCrestC,smoothstep(0.2,1.0,hn));
   vec3 col=base*(0.45+0.75*dif)*(0.55+0.45*contrast);
-  col+=spec*glint*uPreset.w*smoothstep(-0.2,0.8,hn);
+  col+=spec*glint*uPreset.w*1.35*smoothstep(0.1,0.95,hn);
   col+=fres*uCrestC*uFres;
   // Direction obvious: shoreward front face (slope descending
   // along +waveDir) brighter than back slope, plus subtle
@@ -2222,7 +2266,7 @@ void main(){
   float shimmer=0.5+0.5*sin(dot(vGround,perp)*0.045-uTime*1.7);
   col+=shimmer*0.10*glint*smoothstep(0.45,0.95,hn)*uPreset.w;
   // Deep translucent navy grid, about 50% opacity, under glint.
-  col=mix(col,vec3(0.008,0.063,0.145),gridLine(vGround)*0.5);
+  col=mix(col,vec3(0.008,0.063,0.145),gridLine(vGround)*0.5*smoothstep(0.0,35.0,sdOut));
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
   col+=(ign-0.5)*(1.5/255.0);
   fragColor=vec4(col,alpha);
@@ -2257,7 +2301,7 @@ void main(){
     // internal format, and linear filtering needs the extension
     // (nearest fallback keeps it working where absent).
     const isGL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-    const internalFormat = isGL2 ? gl.RGBA32F : gl.RGBA;
+    const internalFormat = isGL2 ? gl.R32F : gl.RGBA;
     const tex = (w, h, data, filter) => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -2266,25 +2310,18 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, gl.RGBA, gl.FLOAT, data);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, isGL2 ? gl.RED : gl.RGBA, gl.FLOAT, data);
       return t;
     };
-    const texA = new Float32Array(g.gw * g.gh * 4), texB = new Float32Array(g.gw * g.gh * 4);
-    for (let k = 0; k < g.gw * g.gh; k++) {
-      texA[k * 4] = g.sd[k];
-      texA[k * 4 + 1] = g.w[k * 4]; texA[k * 4 + 2] = g.w[k * 4 + 1]; texA[k * 4 + 3] = g.w[k * 4 + 2];
-      for (let r = 0; r < 4; r++) texB[k * 4 + r] = g.top[k * 4 + r];
-    }
-    const comp = new Float32Array(NB * NC * 4), fade = new Float32Array(NB * NC * 4);
-    const col4 = new Float32Array(NB * 4);
+    // Single-channel signed-distance texture only. The prior
+    // build uploaded four extra full-grid/component textures
+    // that no shader sampled (tens of MB and cold-load time).
+    const texA = new Float32Array(g.gw * g.gh);
+    texA.set(g.sd);
+    const fade = new Float32Array(NB * NC * 4);
     crestBreaks.forEach((br, bi) => {
-      col4.set(swellRGB(br.tot * M2FT), bi * 4);
-      col4[bi * 4 + 3] = Math.max(0.3, Math.min(1, br.tot / 1.3));
       br.synth.forEach((c, ci) => {
         const o = (bi * NC + ci) * 4;
-        comp[o] = c.kx; comp[o + 1] = c.ky;
-        comp[o + 2] = c.omega;
-        comp[o + 3] = c.amp;
         fade[o + 1] = c.hs; fade[o + 2] = c.L;
       });
     });
@@ -2292,9 +2329,7 @@ void main(){
     return {
       prog, U, fade, NB, NC, gridKey: "", internalFormat,
       aGround: gl.getAttribLocation(prog, "aGround"),
-      gridA: tex(g.gw, g.gh, texA, gl.LINEAR), gridB: tex(g.gw, g.gh, texB, gl.NEAREST),
-      compTex: tex(NB * NC, 1, comp, gl.NEAREST), fadeTex: tex(NB * NC, 1, fade, gl.NEAREST),
-      colorTex: tex(NB, 1, col4, gl.NEAREST),
+      gridA: tex(g.gw, g.gh, texA, gl.LINEAR),
       posBuf: gl.createBuffer(), lineBuf: gl.createBuffer(), triBuf: gl.createBuffer(),
       lineCount: 0, triCount: 0, cx: 0, cy: 0, half: 0, spacing: 0,
     };
@@ -2309,7 +2344,8 @@ void main(){
     const pA = m.project([ctr.lng, ctr.lat]), pB = m.project([ctr.lng + 0.01, ctr.lat]);
     const mpp = (0.01 * CREST_KX) / Math.max(1, Math.hypot(pB.x - pA.x, pB.y - pA.y));
     const spacing = Math.max(16, mpp * 8);
-    const half = Math.max(1800, Math.min(300000, Math.max(W, H) * mpp * 0.85));
+    const pitchRad = (m.getPitch ? m.getPitch() : 0) * Math.PI / 180;
+    const half = Math.max(2600, Math.min(300000, Math.max(W, H) * mpp * (0.85 + 1.9 * Math.tan(Math.min(pitchRad, 1.15)))));
     const sm = surfMesh;
     const moved = Math.hypot(cx - sm.cx, cy - sm.cy) > sm.half * 0.35;
     const ratio = sm.spacing ? spacing / sm.spacing : 0;
@@ -2541,6 +2577,7 @@ void main(){
     // clamped so it stays a buoy, not a balloon, at close zoom.
     const radiusM = Math.max(22, Math.min(90, mpp * 7));
     gl.useProgram(bg.prog);
+    gl.depthFunc(gl.ALWAYS); // markers: no mesh-depth pockmarks on spheres
     gl.uniformMatrix4fv(bg.U("uMatrix"), false, mat);
     gl.uniform3f(bg.U("uViewDir"), viewDir[0], viewDir[1], viewDir[2]);
     gl.bindBuffer(gl.ARRAY_BUFFER, bg.posBuf);
@@ -2561,18 +2598,30 @@ void main(){
       const mx = (dlng + 180) / 360;
       const latR = Math.max(-85, Math.min(85, dlat)) * Math.PI / 180;
       const my = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2;
-      const centerZM = ev.elevationM + radiusM * 0.45;
+      const centerZM = ev.elevationM + radiusM * 0.65;
       gl.uniform3f(bg.U("uCenter"), mx, my, centerZM * meterMerc);
       gl.uniform1f(bg.U("uRadius"), radiusM * meterMerc);
       gl.uniformMatrix3fv(bg.U("uTilt"), false, tiltMatrix(ev.normal));
       gl.uniform1f(bg.U("uAlpha"), Math.min(1, ev.alpha * 1.4));
       gl.uniform4f(bg.U("uFlat"), 0, 0, 0, 0);
       gl.drawElements(gl.TRIANGLES, bg.count, gl.UNSIGNED_SHORT, 0);
-      // Swell-direction arrow aligned with waveDir, floating
-      // just above the buoy, tilted with the surface normal.
+      // Swell-direction arrow in FRONT of the buoy along waveDir
+      // (1.8x radius), floating on its own sampled wave height,
+      // zero overlap with the sphere (no z-fighting).
+      let arrowState = null;
       if (surfWave && bg.arrowPosBuf) {
+        const ax = gx + surfWave.dir[0] * radiusM * 1.8;
+        const ay = gy + surfWave.dir[1] * radiusM * 1.8;
+        const [alng, alat] = crestToLL(ax, ay);
+        const aev = getWaveElevation(alng, alat, surfTime);
+        const [adlng, adlat] = crestToLL(ax + aev.gerst[0] * SURFACE_HEIGHT_X * 0.35,
+                                         ay + aev.gerst[1] * SURFACE_HEIGHT_X * 0.35);
+        const amx = (adlng + 180) / 360;
+        const alatR = Math.max(-85, Math.min(85, adlat)) * Math.PI / 180;
+        const amy = (1 - Math.log(Math.tan(alatR) + 1 / Math.cos(alatR)) / Math.PI) / 2;
+        const arrowZM = aev.elevationM + radiusM * 0.55;
         const fwd = [surfWave.dir[0], surfWave.dir[1], 0];
-        const up = ev.normal;
+        const up = aev.normal;
         let side = [fwd[1] * up[2] - fwd[2] * up[1],
                     fwd[2] * up[0] - fwd[0] * up[2],
                     fwd[0] * up[1] - fwd[1] * up[0]];
@@ -2581,12 +2630,10 @@ void main(){
         const f2 = [up[1] * side[2] - up[2] * side[1],
                     up[2] * side[0] - up[0] * side[2],
                     up[0] * side[1] - up[1] * side[0]];
-        // column-major basis: x=side, y=forward, z=up
         gl.uniformMatrix3fv(bg.U("uTilt"), false, [
           side[0], side[1], side[2], f2[0], f2[1], f2[2], up[0], up[1], up[2]]);
-        gl.uniform3f(bg.U("uCenter"), mx, my,
-          (centerZM + radiusM * 1.15) * meterMerc);
-        gl.uniform1f(bg.U("uRadius"), radiusM * 2.6 * meterMerc);
+        gl.uniform3f(bg.U("uCenter"), amx, amy, arrowZM * meterMerc);
+        gl.uniform1f(bg.U("uRadius"), radiusM * 2.2 * meterMerc);
         gl.uniform4f(bg.U("uFlat"), 0.878, 0.969, 1.0, Math.min(1, ev.alpha * 1.4) * 0.92);
         gl.bindBuffer(gl.ARRAY_BUFFER, bg.arrowPosBuf);
         gl.vertexAttribPointer(bg.aPos, 3, gl.FLOAT, false, 0, 0);
@@ -2598,15 +2645,18 @@ void main(){
         gl.bindBuffer(gl.ARRAY_BUFFER, bg.norBuf);
         gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bg.idxBuf);
+        arrowState = { lng: alng, lat: alat, elevationM: aev.elevationM,
+          centerZM: arrowZM, offsetM: radiusM * 1.8, radiusM };
       }
       surfBuoyState.push({ name: buoy.name, lng: buoy.lng, lat: buoy.lat,
         elevationM: ev.elevationM, centerZM, radiusM,
         normal: ev.normal, alpha: ev.alpha, time: surfTime,
-        waveDir: surfWave ? [...surfWave.dir] : null,
+        waveDir: surfWave ? [...surfWave.dir] : null, arrow: arrowState,
         travelDeg: surfWave ? surfWave.travelDeg : null });
     }
     gl.disableVertexAttribArray(bg.aPos);
     gl.disableVertexAttribArray(bg.aNormal);
+    gl.depthFunc(gl.LEQUAL);
   }
   // Verification/debug surface (synthetic preset override is only
   // ever set from tests; the UI never touches it).
@@ -2618,7 +2668,7 @@ void main(){
     state: () => ({
       tier: surfPresetTier, heightFt: surfPresetHeightFt,
       current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
-      time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState,
+      time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState, gridMs: window.__surfaceGridMs || null,
       wave: surfWave ? { ...surfWave } : null,
     }),
   };
@@ -2631,8 +2681,7 @@ void main(){
     onRemove(map, gl) {
       if (!surfMesh) return;
       [surfMesh.posBuf, surfMesh.lineBuf, surfMesh.triBuf].forEach(b => gl.deleteBuffer(b));
-      [surfMesh.gridA, surfMesh.gridB, surfMesh.compTex, surfMesh.fadeTex, surfMesh.colorTex]
-        .forEach(t => gl.deleteTexture(t));
+      gl.deleteTexture(surfMesh.gridA);
       gl.deleteProgram(surfMesh.prog);
       if (surfMesh.buoyGL) {
         const bg = surfMesh.buoyGL;
@@ -2680,6 +2729,8 @@ void main(){
         -Math.sin(brg) * Math.sin(pit), -Math.cos(brg) * Math.sin(pit), Math.cos(pit));
       gl.uniform1f(U("uZoomFade"), surfZoomFade);
       gl.uniform1f(U("uOffshore"), surfOffshore);
+      gl.uniform2f(U("uMeshCenter"), sm.cx, sm.cy);
+      gl.uniform1f(U("uMeshHalf"), sm.half);
       if (surfWave) {
         gl.uniform2f(U("uWaveDir"), surfWave.dir[0], surfWave.dir[1]);
         gl.uniform4f(U("uWave"), surfWave.k, surfWave.omega, surfWave.amp, 0.64);
@@ -2713,7 +2764,9 @@ void main(){
       const sym = layers.find(l => l.type === "symbol" && (l.layout || {})["text-field"]);
       before = sym && sym.id;
     } catch (e) { }
-    try { m.addLayer(surfLayer, before); } catch (e) { crestState = "failed"; syncLegend(); }
+    // Style may not be loaded yet on fast cached-partitions
+    // cold loads: retry next frame instead of failing forever.
+    try { m.addLayer(surfLayer, before); } catch (e) { /* retry in drawCrestField */ }
   }
   function drawCrestField(m, W, H, dpr, force) {
     if (!crestGrid || !crestBreaks) return;
@@ -3497,7 +3550,7 @@ void main(){
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading model surface…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
@@ -3947,7 +4000,7 @@ void main(){
     el.className = "surf-layers";
     el.innerHTML = `<h3>Surf</h3>
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
-      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>schematic mesh, Sm/Med/Lrg presets, height ×60</small></label>
+      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>3D wave mesh</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>
       <h3>Wave size</h3>
