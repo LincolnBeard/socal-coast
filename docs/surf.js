@@ -2476,8 +2476,15 @@ uniform mat4 uMatrix; uniform vec3 uCenter; uniform float uRadius; uniform mat3 
 out vec3 vNormal; out vec3 vLocal;
 void main(){
   vLocal=aPos;
+  // uTilt basis is ground coords (x east, y NORTH, z up) but
+  // uCenter is mercator (x east, y SOUTH, z up). Flip the
+  // offset y with diag(1,-1,1) or north-pointing geometry
+  // (the swell arrow) renders mirrored to the south.
+  // vNormal stays in ground coords for lighting.
   vNormal=uTilt*aNormal;
-  gl_Position=uMatrix*vec4(uCenter+uTilt*(aPos*uRadius),1.0);
+  vec3 off=uTilt*(aPos*uRadius);
+  off.y=-off.y;
+  gl_Position=uMatrix*vec4(uCenter+off,1.0);
 }`;
   const BUOY_FS = `#version 300 es
 precision highp float;
@@ -2645,8 +2652,14 @@ void main(){
         gl.bindBuffer(gl.ARRAY_BUFFER, bg.norBuf);
         gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bg.idxBuf);
+        // Arrow tip in ground coords: local +y (0.72) along f2,
+        // scaled by the arrow draw radius (2.2x buoy radius).
+        const tipM = 0.72 * radiusM * 2.2;
+        const [tipLng, tipLat] = crestToLL(ax + f2[0] * tipM, ay + f2[1] * tipM);
         arrowState = { lng: alng, lat: alat, elevationM: aev.elevationM,
-          centerZM: arrowZM, offsetM: radiusM * 1.8, radiusM };
+          centerZM: arrowZM, offsetM: radiusM * 1.8, radiusM,
+          tipLng, tipLat, tipOffsetM: [f2[0] * tipM, f2[1] * tipM],
+          tipDotWaveDir: f2[0] * tipM * surfWave.dir[0] + f2[1] * tipM * surfWave.dir[1] };
       }
       surfBuoyState.push({ name: buoy.name, lng: buoy.lng, lat: buoy.lat,
         elevationM: ev.elevationM, centerZM, radiusM,
