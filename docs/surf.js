@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v114 · shell v96";
+  const SURF_BUILD = "surf.js v115 · shell v97";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -2087,15 +2087,43 @@
   };
   const clonePreset = p => ({ ...p, trough: [...p.trough], mid: [...p.mid], crest: [...p.crest] });
   // Mesh color tied to the size guide (Kevin choice 2026-12-18):
-  // mid is exactly the SW_STOPS guide color at the displayed
-  // height (swellRGB, same RGB swellRGBA paints on the lever
-  // scale), trough is that color scaled to 0.18 luminance, crest
-  // is that color mixed 0.28 toward the white-cyan glint
-  // #e0f7ff. Within-wave elevation shading then varies luminance
-  // around the guide hue, so color and size say the same thing:
-  // small day deep guide blue, medium mid cyan-blue, large pale.
+  // mid is the SW_STOPS guide color at the displayed height
+  // (swellRGB, same RGB swellRGBA paints on the lever scale),
+  // trough is that color scaled to 0.18, crest is that color
+  // mixed 0.28 toward the white-cyan glint #e0f7ff. Within-wave
+  // elevation shading then varies luminance around the guide
+  // hue, so color and size say the same thing: small day deep
+  // guide blue, medium mid cyan-blue, large pale cyan.
+  // Batch D item 16 (Kevin 2026-12-18): the guide stops are the
+  // user-facing truth and do not change, but at large heights
+  // they wash the mesh pale (7 ft guide rgb 151,224,246, relative
+  // luminance Y 0.665, before specular/fresnel add more). So the
+  // MESH base only is capped at Y <= 0.40: the guide RGB is
+  // scaled uniformly (hue ratios preserved, guide-true hue)
+  // until its linearized relative luminance hits the cap.
+  // Below the cap the mesh base is exactly the guide color
+  // (2 ft Y 0.205, 3.5 ft Y 0.307, both untouched); at 7 ft the
+  // scale is 0.797 and the mesh base is rgb 120,178,196. The
+  // light-theme guide ramp is deep blue (Y well under the cap),
+  // so the cap never engages there. Preset lifts unchanged.
+  const MESH_BASE_Y_CAP = 0.40;
+  function relLuminance(rgb) {
+    const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  }
+  function meshBaseRGB(ft) {
+    const guide = swellRGB(ft);
+    if (relLuminance(guide) <= MESH_BASE_Y_CAP) return guide;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const s = (lo + hi) / 2;
+      if (relLuminance(guide.map(v => v * s)) > MESH_BASE_Y_CAP) hi = s; else lo = s;
+    }
+    const s = (lo + hi) / 2;
+    return guide.map(v => v * s);
+  }
   function guideMeshColors(ft) {
-    const base = swellRGB(ft);
+    const base = meshBaseRGB(ft);
     const glint = [0.878, 0.969, 1.0];
     return {
       trough: base.map(v => v * 0.18),
@@ -2809,6 +2837,10 @@ void main(){
         heightFt: surfPresetHeightFt,
         guideRGBA: swellRGBA(surfPresetHeightFt),
         base255: swellRGB(surfPresetHeightFt).map(v => Math.round(v * 255)),
+        guideY: relLuminance(swellRGB(surfPresetHeightFt)),
+        meshBase255: meshBaseRGB(surfPresetHeightFt).map(v => Math.round(v * 255)),
+        meshBaseY: relLuminance(meshBaseRGB(surfPresetHeightFt)),
+        meshBaseYCap: MESH_BASE_Y_CAP,
         currentMid255: surfPresetCurrent.mid.map(v => Math.round(v * 255)),
         currentTrough255: surfPresetCurrent.trough.map(v => Math.round(v * 255)),
         currentCrest255: surfPresetCurrent.crest.map(v => Math.round(v * 255)),
@@ -3151,7 +3183,7 @@ void main(){
       <div class="sv-v">${esc(d.verdict)}${capTxt}</div>
       <div class="sv-m">Nearshore model (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(mo.point)}): <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · swell from ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}° at 10 m depth${mo.proxy ? " · harbor-mouth proxy" : ""}${mo.t ? ` · model ${ageTxt(mo.t)}` : ""}</div>
       <div class="sv-m">Crest spacing is the model wavelength at ${esc(spot.name)} (${L} m); motion sped up ${SPOTVIEW_TIMESCALE}×.</div>
-      <button type="button" class="sv-exit">Exit spot view</button>`;
+      <button type="button" class="sv-exit" aria-label="Exit spot view">Exit</button>`;
     card.hidden = false;
     $(".sv-exit", card).onclick = () => exitSpotView();
     const H = m.getContainer().clientHeight;

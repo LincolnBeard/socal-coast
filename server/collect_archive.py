@@ -42,13 +42,44 @@ owns the only record; this script is the archive. It stores:
              is recorded as no_live_discharge, never an error.
   ochca      OC Beachinfo (OC Health) closures / warnings /
              advisories status: the labels the runoff model will be
-             judged against.
-  cdip_mop   CDIP MOP nearshore model output (THREDDS NCSS) for the
-             five core spots: the settled nowcast day (archive date
-             minus 2 days, so every hour is past the model's 8-hour
-             revision window) and the forecast as issued. The surf-
-             height reference the scoreboard scores against, labeled
+             judged against. From v7 the full section text is
+             archived (the old 1500-character cap was a silent-miss
+             risk on a many-posting storm day) with heading/length
+             diagnostics and the county posting-event ledger rows
+             for the day (server/county_ledger.py, versioned frozen
+             matcher; agreement reporting, never accuracy).
+  cdip_mop   CDIP MOP nearshore model output for the five core
+             spots: the settled nowcast day (archive date minus 2
+             days, so every hour is past the model's 8-hour revision
+             window), the WW3 forecast as issued, and from v7 the
+             ECMWF forecast (ecmwf_fc) beside it, derived spectral
+             partitions for all three products (band edges from
+             product metadata, raw spectra hashed not stored), and
+             driver attributes per product. This is the MOP
+             scale-gap discriminating archive (swarm item 5): the
+             outcome tree is archived in the section, and no
+             correction is fitted or published. Labeled
              model-as-truth. Spec: research/cdip-mop-access.md.
+  nwps       From v7: NWPS SWAN point spectra at the two truth
+             buoys (SGX 46224, LOX 46222), derived partitions plus
+             the raw file hash, never the raw spectra.
+             Verification-only until the 14-cycle and 30-day
+             paired gates pass (swarm item 11).
+
+From v7 (Batch A archive infra, swarm items 5 and 8-12): every
+section carries per-part capture times and an arm label. The
+primary window is the scheduled 06:12 PT slot plus 60 minutes; a
+section completing after it, or a run starting more than 30
+minutes after the slot, is a late capture and lands in the
+separate late_arm, never in the primary section slot and never in
+the completeness numerator. HTTP retries use jittered backoff and
+honor Retry-After, bounded by the primary deadline.
+`--late-salvage` captures only the primary file's failed sections
+into <date>.late.json and never touches the primary file.
+Provenance assertions run on the assembled day (empty outlooks are
+a labeled hole that fails, the Dec 13 shape) with an alarm on two
+consecutive failed days; the result is archived in `health` and
+printed for the cron report. Exit code stays 0 on source failure.
 
 Deliberately NOT archived: Surfline forecasts. Whether their terms
 allow archiving or publishing comparisons is unchecked; do not add
@@ -56,33 +87,163 @@ them until that is resolved.
 
 Every section is independent: a failed source is recorded as
 {"status": "error", ...} in the file, never silently skipped, and the
-script still exits 0. Run: python3 server/collect_archive.py [date].
-Output dir override: SOCAL_ARCHIVE_DIR.
+script still exits 0. Run: python3 server/collect_archive.py [date]
+[--late-salvage] [--force-primary]. Output dir: SOCAL_ARCHIVE_DIR.
 """
 
+import contextvars
 import csv
+import hashlib
 import io
 import json
 import os
+import random
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import archive_health  # noqa: E402
 import coast  # noqa: E402
+import county_ledger  # noqa: E402
+import spectral_partitions  # noqa: E402
 
 UA = {"User-Agent": "socal-coast-archive/1.0 (daily verification snapshot)"}
 PT = ZoneInfo("America/Los_Angeles")
+COLLECTOR_VERSION = "v7"
+EXPECTED_SECTIONS = list(archive_health.EXPECTED_SECTIONS_V7)
+SCHEDULED_HOUR, SCHEDULED_MINUTE = 6, 12
+PRIMARY_WINDOW_MIN = 60
+PRIMARY_START_TOLERANCE_MIN = 30
+
+# Per-section capture context: primary deadline + HTTP attempt log.
+_capture_ctx = contextvars.ContextVar("capture_ctx", default=None)
+
+
+def _now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _retry_after_seconds(headers):
+    raw = None
+    for k, v in (headers or {}).items():
+        if k.lower() == "retry-after":
+            raw = v
+            break
+    if raw is None:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        pass
+    try:
+        when = parsedate_to_datetime(raw)
+        if when is not None:
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            return max(0.0, (when - datetime.now(timezone.utc))
+                       .total_seconds())
+    except Exception:
+        pass
+    return None
+
+
+def _deadline():
+    ctx = _capture_ctx.get()
+    return ctx.get("deadline") if ctx else None
+
+
+def _record_attempt(url, status, started, retry_after=None):
+    ctx = _capture_ctx.get()
+    if ctx is None:
+        return
+    parts = urllib.parse.urlsplit(url)
+    ctx["http_attempts"].append({
+        "url": f"{parts.scheme}://{parts.netloc}{parts.path}",
+        "status": status,
+        "started_at": started,
+        "completed_at": _now_iso(),
+        "retry_after_s": retry_after,
+    })
+
+
+def _sleep_within_deadline(wait):
+    """Sleep wait seconds unless that crosses the primary deadline.
+    Returns False when the wait was refused (deadline would pass)."""
+    deadline = _deadline()
+    if deadline is not None:
+        remaining = (deadline - datetime.now(timezone.utc)).total_seconds()
+        if wait > remaining:
+            return False
+    if wait > 0:
+        time.sleep(wait)
+    return True
+
+
+class HttpCallError(Exception):
+    """A failed HTTP call carrying its status/headers metadata, so
+    the archive file alone can diagnose e.g. a 429 day (v6)."""
+
+    def __init__(self, message, http_meta):
+        super().__init__(message)
+        self.http_meta = http_meta
+
+
+def _header_subset(headers):
+    keep = {}
+    for k, v in (headers or {}).items():
+        lk = k.lower()
+        if ("ratelimit" in lk or "rate-limit" in lk
+                or lk in ("retry-after", "content-type",
+                          "last-modified")):
+            keep[lk] = v
+    return keep
+
+
+def get_bytes(url, timeout=30, attempts=4):
+    """GET with jittered backoff, Retry-After honored, bounded by
+    the primary deadline. Retries 429/5xx and network errors only;
+    other 4xx fail at once. Every attempt is logged to the section
+    capture record."""
+    last = None
+    for attempt in range(attempts):
+        started = _now_iso()
+        req = urllib.request.Request(url, headers=UA)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+                _record_attempt(url, r.status, started,
+                                _retry_after_seconds(r.headers))
+                return body
+        except urllib.error.HTTPError as e:
+            retry_after = _retry_after_seconds(e.headers)
+            _record_attempt(url, e.code, started, retry_after)
+            meta = {"status": e.code, "headers": _header_subset(e.headers)}
+            last = HttpCallError(f"HTTP {e.code}", meta)
+            if e.code != 429 and e.code < 500:
+                raise last
+            wait = max(retry_after or 0.0,
+                       (2, 6, 18)[min(attempt, 2)]
+                       * random.uniform(0.5, 1.5))
+        except Exception as e:
+            _record_attempt(url, None, started)
+            last = HttpCallError(
+                f"{type(e).__name__}: {e}",
+                {"status": None, "headers": {}})
+            wait = (2, 6, 18)[min(attempt, 2)] * random.uniform(0.5, 1.5)
+        if attempt == attempts - 1 or not _sleep_within_deadline(wait):
+            raise last
+    raise last
 
 
 def get(url, timeout=30):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+    return get_bytes(url, timeout=timeout).decode("utf-8", "replace")
 
 
 def get_json(url, timeout=30):
@@ -100,16 +261,59 @@ def section(fn):
         return out
 
 
+def run_section(name, fn, deadline, primary_eligible):
+    """Run one section with per-part capture timing. The arm is
+    primary only when the run started in the primary slot and the
+    section completed by the primary deadline."""
+    ctx = {"deadline": deadline, "http_attempts": []}
+    token = _capture_ctx.set(ctx)
+    started = datetime.now(timezone.utc)
+    try:
+        out = section(fn)
+    finally:
+        _capture_ctx.reset(token)
+    completed = datetime.now(timezone.utc)
+    arm = ("primary" if primary_eligible and completed <= deadline
+           else "late")
+    out["capture"] = {
+        "section": name,
+        "started_at": started.isoformat(),
+        "completed_at": completed.isoformat(),
+        "arm": arm,
+        "http_attempts": ctx["http_attempts"],
+    }
+    return out
+
+
 def our_doc():
+    started = _now_iso()
     doc = {"doc": coast.build()}
+    doc["capture_parts"] = {"build_completed_at": _now_iso(),
+                            "started_at": started}
     try:
         # The library breaks' outlooks ride along so the scorer can
         # grade the water call at all 32 breaks, not just the core
         # five (the outlook spec's live-scoring plan requires the
-        # outlook to be stored daily from launch).
-        doc["library_outlooks"] = coast.all_outlooks()
-    except Exception:
-        doc["library_outlooks"] = None
+        # outlook to be stored daily from launch). From v7 each
+        # break carries provenance (storm size/age, gauge id,
+        # ledger-vs-live source, county-posted flag, model version
+        # hash) and the day carries an explicit outlook_status, so
+        # an empty day is a labeled hole (the Dec 13 shape), never
+        # a quiet ok. The risk r is never archived here.
+        lib = coast.all_outlooks_with_provenance()
+        doc["library_outlooks"] = lib
+        doc["outlook_status"] = lib.get("outlook_status")
+        doc["provenance_diagnostics"] = lib.get(
+            "provenance_diagnostics")
+    except Exception as e:
+        doc["library_outlooks"] = {"updated": _now_iso(), "breaks": []}
+        doc["outlook_status"] = f"error:{type(e).__name__}: {e}"
+        doc["provenance_diagnostics"] = {"params_loaded": None,
+                                         "expected_breaks": None,
+                                         "computed_breaks": 0,
+                                         "gauge_feed_ok": False,
+                                         "county_feed_ok": False}
+    doc["capture_parts"]["outlooks_completed_at"] = _now_iso()
     return doc
 
 
@@ -138,36 +342,23 @@ def nws_srf():
     }
 
 
-class HttpCallError(Exception):
-    """A failed HTTP call carrying its status/headers metadata, so
-    the archive file alone can diagnose e.g. a 429 day (v6)."""
-
-    def __init__(self, message, http_meta):
-        super().__init__(message)
-        self.http_meta = http_meta
-
-
-def _header_subset(headers):
-    keep = {}
-    for k, v in (headers or {}).items():
-        lk = k.lower()
-        if ("ratelimit" in lk or "rate-limit" in lk
-                or lk in ("retry-after", "content-type")):
-            keep[lk] = v
-    return keep
-
-
 def get_json_meta(url, timeout=30):
     """One JSON GET. Returns (doc, {status, headers}); failures
     raise HttpCallError with the same metadata shape."""
+    started = _now_iso()
     req = urllib.request.Request(url, headers=UA)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             meta = {"status": r.status,
                     "headers": _header_subset(r.headers)}
-            return json.loads(r.read().decode("utf-8", "replace")), meta
+            body = r.read()
+            _record_attempt(url, r.status, started,
+                            _retry_after_seconds(r.headers))
+            return json.loads(body.decode("utf-8", "replace")), meta
     except urllib.error.HTTPError as e:
         meta = {"status": e.code, "headers": _header_subset(e.headers)}
+        _record_attempt(url, e.code, started,
+                        _retry_after_seconds(e.headers))
         detail = ""
         try:
             body = json.loads(e.read().decode("utf-8", "replace"))
@@ -177,6 +368,7 @@ def get_json_meta(url, timeout=30):
         raise HttpCallError(
             f"HTTP {e.code}" + (f": {detail}" if detail else ""), meta)
     except Exception as e:
+        _record_attempt(url, None, started)
         raise HttpCallError(f"{type(e).__name__}: {e}",
                             {"status": None, "headers": {}})
 
@@ -185,13 +377,23 @@ def get_json_slow_meta(url):
     # Open-Meteo's free tier rate-limits bursts (429s), and this
     # collector shares an egress IP with the live app. Pace and retry
     # with a longer ladder than v3: the 429s on 2026-12-03 and
-    # 2026-12-05 erased the section those days. Ladder unchanged in
-    # v6; every attempt's status/headers are recorded.
+    # 2026-12-05 erased the section those days. From v7 the ladder
+    # is jittered, honors Retry-After, and stops at the primary
+    # deadline instead of overrunning it; every attempt's
+    # status/headers are recorded. A section that cannot land in
+    # the primary window is a labeled hole for the late arm to
+    # salvage, never a late success wearing a primary label.
     attempts = []
     last = None
-    for wait in (0, 10, 30, 90, 240):
-        if wait:
-            time.sleep(wait)
+    for base_wait in (0, 10, 30, 90, 240):
+        if base_wait:
+            wait = base_wait * random.uniform(0.5, 1.5)
+            if last is not None:
+                retry_after = _retry_after_seconds(
+                    last.http_meta.get("headers"))
+                wait = max(wait, retry_after or 0.0)
+            if not _sleep_within_deadline(wait):
+                break
         try:
             doc, meta = get_json_meta(url, timeout=45)
             attempts.append(meta)
@@ -497,7 +699,7 @@ def usgs(day):
             "day_local": start.strftime("%Y-%m-%d"), "gauges": out}
 
 
-def ochca():
+def ochca(day=None):
     html_doc = get("https://ocbeachinfo.com/")
     t = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html_doc)
     t = re.sub(r"<[^>]+>", " ", t)
@@ -509,9 +711,26 @@ def ochca():
         seg = m.group(1).strip() if m else ""
         parts[name] = {
             "none_in_effect": ("currently in effect" in seg and seg.lower().startswith(("ocean", "no ocean"))) or "No ocean" in seg,
-            "text": seg[:1500],
+            # Full text from v7: the old 1500-character cap would
+            # silently truncate postings on a many-posting storm
+            # day. Length, heading, and truncation state are
+            # recorded so a parser miss is diagnosable, not silent.
+            "text": seg,
+            "text_len": len(seg),
+            "heading_found": m is not None,
+            "truncated": False,
         }
-    return {"source": "https://ocbeachinfo.com/", "sections": parts}
+    out = {"source": "https://ocbeachinfo.com/", "sections": parts,
+           "raw_text_sha256": hashlib.sha256(t.encode()).hexdigest(),
+           "raw_text_len": len(t),
+           "matcher_version": county_ledger.MATCHER_VERSION}
+    # Posting-event ledger rows for this day, disposition fixed as
+    # issued under the versioned frozen matcher. Unmatched text is
+    # logged in the row, never dropped.
+    out["ledger"] = county_ledger.ledger_rows_for_day(
+        {"meta": {"date": day}, "ochca": {"status": "ok",
+                                          "sections": parts}})
+    return out
 
 
 # CDIP MOP points matched to the core spots on backbeach coordinates
@@ -558,13 +777,38 @@ def _mop_csv(url):
     return out
 
 
+def _driver_block(attrs):
+    init_file = (attrs or {}).get("MOP_initialization_file")
+    return {
+        "initialization_file": init_file,
+        "driver": ("ecmwf" if init_file and "ecmwf" in init_file.lower()
+                   else "ww3" if init_file and "ww3" in init_file.lower()
+                   else "buoy_nowcast" if init_file
+                   and "nowcast" in init_file.lower()
+                   else None),
+        "global_attrs": attrs or {},
+        "note": "driver derived from MOP_initialization_file; null "
+                "when the file does not name a known driver",
+    }
+
+
 def cdip_mop(day):
     # The nowcast recomputes its trailing 8 hours each run, so archive
     # the local day that ended two days before the archive date: every
-    # hour in it is settled. The forecast is stored whole, as issued
+    # hour in it is settled. The forecasts are stored whole, as issued
     # (all 80 rows including the 3-day lookback); scorers filter by
     # forecast_issued. Values are stored exactly as returned, in
     # meters, per CDIP's terms.
+    #
+    # From v7 (swarm items 5 and 12): ecmwf_fc bulk rows beside the
+    # WW3 forecast, derived spectral partitions for forecast,
+    # ecmwf_fc, and the settled nowcast day (band edges from product
+    # metadata; raw spectra hashed, not stored), and driver
+    # attributes per product. Together these are the scale-gap
+    # discriminating archive; the predeclared outcome tree rides in
+    # the section and no correction is fitted or published. A
+    # spectral failure is recorded per point/product and never
+    # takes the bulk rows down with it.
     target = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=2)).strftime("%Y-%m-%d")
     start_local = datetime.strptime(target, "%Y-%m-%d").replace(tzinfo=PT)
     t0 = start_local.astimezone(timezone.utc)
@@ -582,78 +826,327 @@ def cdip_mop(day):
         if re.search(r"model|source|driv|input", name + " " + val, re.I):
             fc_attrs.append(f"{name}={val}")
     fc_attrs = fc_attrs[:20]
-    # v6: the same forcing attributes machine-readable, so the
-    # forecast driver identity per day (WW3 vs ECMWF ecmwf_fc
-    # input) is explicit without parsing "name=value" strings.
-    # forecast_attrs above stays for scorer compatibility.
     global_attrs = {}
     gm = re.search(r"NC_GLOBAL\s*\{([\s\S]*?)\n\s*\}", das)
     if gm:
         for name, val in re.findall(r'(\w+)\s+"([^"]{1,500})";',
                                     gm.group(1)):
             global_attrs[name] = val
-    init_file = global_attrs.get("MOP_initialization_file")
-    forecast_driver = {
-        "initialization_file": init_file,
-        "driver": ("ecmwf" if init_file and "ecmwf" in init_file.lower()
-                   else "ww3" if init_file and "ww3" in init_file.lower()
-                   else None),
-        "global_attrs": global_attrs,
-        "note": "driver derived from MOP_initialization_file; null "
-                "when the file does not name a known driver",
-    }
+    forecast_driver = _driver_block(global_attrs)
+    forecast_driver["note"] = (
+        "driver derived from MOP_initialization_file; null when "
+        "the file does not name a known driver")
+
+    def _get_bytes(url, timeout=60):
+        return get_bytes(url, timeout=timeout)
+
+    product_drivers = {"forecast": forecast_driver}
+    product_issued = {"forecast": m.group(1) if m else None}
+    for product in ("ecmwf_fc", "nowcast"):
+        try:
+            attrs = spectral_partitions.fetch_cdip_das_attrs(
+                "OC337", product, get=_get_bytes)
+            product_drivers[product] = _driver_block(attrs)
+            product_issued[product] = attrs.get("date_created")
+        except Exception as e:
+            product_drivers[product] = {
+                "driver": None,
+                "error": f"{type(e).__name__}: {e}"}
+            product_issued[product] = None
+
+    nowcast_lo = spectral_partitions.cdip_time_index("nowcast", t0)
+    band_metadata = {}
     points = {}
     for label, meta in MOP_POINTS.items():
+        point = {**meta, "depth_m": 10.0}
+        capture_parts = {}
         try:
             nc = _mop_csv(MOP_BASE + f"{label}_nowcast.nc?var=waveHs&var=waveTp&var=waveDp&var=waveDm"
                           f"&var=waveFlagPrimary&var=waveFlagSecondary&var=waveModelInputSource"
                           f"&time_start={t0.strftime(fmt)}&time_end={t1.strftime(fmt)}&accept=csv")
+            capture_parts["nowcast_bulk_at"] = _now_iso()
             time.sleep(0.25)
             fc = _mop_csv(MOP_BASE + f"{label}_forecast.nc?var=waveHs&var=waveTp&var=waveDp&var=waveDm"
                           f"&var=waveFlagPrimary&temporal=all&accept=csv")
+            capture_parts["forecast_bulk_at"] = _now_iso()
             time.sleep(0.25)
-            points[label] = {**meta, "depth_m": 10.0, "nowcast": nc, "forecast": fc}
+            point["nowcast"] = nc
+            point["forecast"] = fc
         except Exception as e:
-            points[label] = {**meta, "error": f"{type(e).__name__}: {e}"}
+            point["error"] = f"{type(e).__name__}: {e}"
+            point["capture_parts"] = capture_parts
+            points[label] = point
+            continue
+        spectral_errors = {}
+        for product, key, lo, hi in (
+                ("forecast", "forecast_partitions", None, None),
+                ("ecmwf_fc", "ecmwf_fc_partitions", None, None),
+                ("nowcast", "nowcast_partitions",
+                 nowcast_lo, nowcast_lo + 23)):
+            try:
+                doc = spectral_partitions.fetch_cdip_spectral(
+                    label, product, lo, hi, get=_get_bytes)
+                if product == "nowcast":
+                    want = (t0.strftime("%Y-%m-%dT%H:%MZ"),
+                            t1.strftime("%Y-%m-%dT%H:%MZ"))
+                    got = (doc["rows"][0][0], doc["rows"][-1][0]) \
+                        if doc["rows"] else (None, None)
+                    if got != want:
+                        raise ValueError(
+                            f"nowcast spectral slice {got} != "
+                            f"settled day {want}")
+                # Band tables are product metadata, identical at
+                # every point: archive once per product at section
+                # level. A point whose table differs keeps its own
+                # copy, labeled, rather than being silently merged.
+                bm = doc.pop("band_metadata", None)
+                if product not in band_metadata:
+                    band_metadata[product] = bm
+                elif band_metadata[product] != bm:
+                    doc["band_metadata_point_override"] = bm
+                point[key] = doc
+                capture_parts[f"{product}_partitions_at"] = _now_iso()
+                if product == "ecmwf_fc":
+                    # Bulk rows in the same shape as forecast, from
+                    # the same file the partitions came from.
+                    # row columns: spectral_partitions.CDIP_ROW_LEGEND
+                    point["ecmwf_fc"] = [
+                        [r[0],
+                         None if r[1] is None else round(r[1], 3),
+                         None if r[2] is None else round(r[2], 1),
+                         None if r[3] is None else round(r[3], 1),
+                         None if r[4] is None else round(r[4], 1),
+                         r[5]]
+                        for r in doc["rows"]]
+            except Exception as e:
+                spectral_errors[product] = f"{type(e).__name__}: {e}"
+            time.sleep(0.25)
+        if spectral_errors:
+            point["spectral_errors"] = spectral_errors
+        point["capture_parts"] = capture_parts
+        points[label] = point
     return {
-        "source": "CDIP MOP v1.1 alongshore, THREDDS NCSS",
+        "source": "CDIP MOP v1.1 alongshore, THREDDS NCSS + OPeNDAP",
         "attribution": "Data courtesy of CDIP, Scripps Institution of Oceanography (https://cdip.ucsd.edu/)",
         "label": "model-as-truth: modeled Hs at 10 m depth, not surf face height",
-        "forecast_issued": m.group(1) if m else None,
+        "forecast_issued": product_issued["forecast"],
+        "ecmwf_fc_issued": product_issued["ecmwf_fc"],
         "forecast_attrs": fc_attrs,
         "forecast_driver": forecast_driver,
+        "product_drivers": product_drivers,
+        "scale_gap_diagnostic": archive_health.SCALE_GAP_TREE,
+        "band_metadata_by_product": band_metadata,
         "nowcast_day": target,
         "points": points,
     }
 
 
-def main():
-    day = sys.argv[1] if len(sys.argv) > 1 else datetime.now(PT).strftime("%Y-%m-%d")
-    doc = {
-        "meta": {
-            "date": day,
-            "captured_at": datetime.now(timezone.utc).isoformat(),
-            "collector": "server/collect_archive.py v6",
-            "note": "Daily verification snapshot. v6 source repair (swarm review 1 item 2): ecmwf_wam025 height-only replaces all-null ecmwf_wam01, GFS Wave (ncep_gfswave025) added, secondary swell period/direction archived, per-call HTTP metadata, best-match identity label, structured MOP forecast driver. See data/archive/README.md.",
-        },
-        "ours": section(our_doc),
-        "nws_srf": section(nws_srf),
-        "openmeteo": section(openmeteo),
-        "ndbc": section(ndbc),
-        "coops": section(coops),
-        "usgs": section(lambda: usgs(day)),
-        "ochca": section(ochca),
-        "cdip_mop": section(lambda: cdip_mop(day)),
+def nwps():
+    # NWPS SWAN point spectra at both truth buoys (swarm item 11):
+    # SGX at 46224, LOX at 46222, verified served on NOMADS
+    # 2026-12-18. Derived partitions plus the raw file hash; raw
+    # spectra are never archived. Verification-only until the
+    # 14-cycle and 30-day paired gates pass.
+    stations, errors = {}, {}
+    for stn in ("46224", "46222"):
+        try:
+            stations[stn] = spectral_partitions.fetch_nwps_station(
+                stn, get=lambda url, timeout=60: get_bytes(
+                    url, timeout=timeout))
+        except Exception as e:
+            errors[stn] = f"{type(e).__name__}: {e}"
+    if not stations:
+        raise RuntimeError(f"NWPS failed at both buoys: {errors}")
+    return {
+        "source": "NOAA NWPS (SWAN) point spectra via NOMADS, "
+                  "derived partitions only",
+        "label": "verification-only until 14 cycles and a 30-day "
+                 "paired comparison pass; not a scored source yet",
+        "stations": stations,
+        "station_errors": errors,
+        "complete": len(stations) == 2 and not errors,
     }
+
+
+def _section_fns(day):
+    return {
+        "ours": our_doc,
+        "nws_srf": nws_srf,
+        "openmeteo": openmeteo,
+        "ndbc": ndbc,
+        "coops": coops,
+        "usgs": lambda: usgs(day),
+        "ochca": lambda: ochca(day),
+        "cdip_mop": lambda: cdip_mop(day),
+        "nwps": nwps,
+    }
+
+
+def _primary_window(day, started, force_primary=False):
+    """Primary slot for an archive date: scheduled 06:12 PT, start
+    tolerance 30 min, completion deadline start + 60 min. A forced
+    run (manual verification into a temp dir) is labeled forced in
+    the file; it is never silent."""
+    scheduled = datetime.strptime(day, "%Y-%m-%d").replace(
+        hour=SCHEDULED_HOUR, minute=SCHEDULED_MINUTE, tzinfo=PT)
+    eligible = started <= scheduled.astimezone(timezone.utc) + timedelta(
+        minutes=PRIMARY_START_TOLERANCE_MIN)
+    return {
+        "scheduled_at": scheduled.isoformat(),
+        "started_at": started.isoformat(),
+        "deadline": (started + timedelta(
+            minutes=PRIMARY_WINDOW_MIN)).isoformat(),
+        "primary_eligible": bool(eligible or force_primary),
+        "forced_primary": bool(force_primary and not eligible),
+        "window_min": PRIMARY_WINDOW_MIN,
+        "start_tolerance_min": PRIMARY_START_TOLERANCE_MIN,
+    }
+
+
+def _assemble(day, started, window, only_sections=None):
+    deadline = datetime.fromisoformat(window["deadline"])
+    eligible = window["primary_eligible"]
+    fns = _section_fns(day)
+    names = only_sections or EXPECTED_SECTIONS
+    doc = {"meta": {
+        "date": day,
+        "captured_at": started.isoformat(),
+        "collector": f"server/collect_archive.py {COLLECTOR_VERSION}",
+        "arm": "primary" if eligible else "late",
+        "expected_sections": EXPECTED_SECTIONS,
+        "primary_window": window,
+        "note": "Daily verification snapshot. v7 Batch A archive "
+                "infra (swarm items 5, 8-12): ecmwf_fc + MOP "
+                "derived partitions + driver attrs, county ledger, "
+                "outlook provenance + explicit outlook_status, "
+                "per-part capture times with primary/late arms, "
+                "NWPS derived partitions. See "
+                "research/ARCHIVE_INFRA_BATCH_A.md.",
+    }}
+    late_arm = {}
+    for name in names:
+        out = run_section(name, fns[name], deadline, eligible)
+        if out["capture"]["arm"] == "late" \
+                and out.get("status") == "ok":
+            # Late success is salvage, not primary: payload moves
+            # to the labeled late arm so no scorer can read it as
+            # the as-issued primary capture.
+            late_arm[name] = out
+            doc[name] = {
+                "status": "error",
+                "error": "captured_after_primary_window: payload in "
+                         "late_arm, not counted as primary",
+                "capture": out["capture"],
+            }
+        else:
+            doc[name] = out
+    if late_arm:
+        doc["late_arm"] = late_arm
+    return doc
+
+
+def _health_for(doc, outdir, day):
+    """Provenance assertions for this day plus the
+    two-consecutive-failure alarm against yesterday's file in the
+    same output dir, when present."""
+    health = archive_health.provenance_assertions(doc)
+    prev_day = (datetime.strptime(day, "%Y-%m-%d")
+                - timedelta(days=1)).strftime("%Y-%m-%d")
+    prev_path = os.path.join(outdir, f"{prev_day}.json")
+    prev_passed = None
+    if os.path.exists(prev_path):
+        try:
+            with open(prev_path, encoding="utf-8") as f:
+                prev = json.load(f)
+            prev_passed = archive_health.provenance_assertions(
+                prev)["passed"]
+        except Exception:
+            prev_passed = False
+    health["previous_day"] = prev_day
+    health["previous_day_passed"] = prev_passed
+    health["alarm_two_consecutive_failures"] = bool(
+        not health["passed"] and prev_passed is False)
+    health["completeness"] = archive_health.day_completeness(doc)
+    return health
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    late_salvage = "--late-salvage" in argv
+    force_primary = "--force-primary" in argv
+    positional = [a for a in argv if not a.startswith("--")]
+    unknown = [a for a in argv if a.startswith("--")
+               and a not in ("--late-salvage", "--force-primary")]
+    if unknown or len(positional) > 1:
+        print("usage: collect_archive.py [YYYY-MM-DD] "
+              "[--late-salvage] [--force-primary]", file=sys.stderr)
+        return 2
+    day = positional[0] if positional else datetime.now(PT).strftime(
+        "%Y-%m-%d")
+    started = datetime.now(timezone.utc)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    outdir = os.environ.get("SOCAL_ARCHIVE_DIR") or os.path.join(root, "data", "archive")
+    outdir = os.environ.get("SOCAL_ARCHIVE_DIR") or os.path.join(
+        root, "data", "archive")
     os.makedirs(outdir, exist_ok=True)
-    path = os.path.join(outdir, f"{day}.json")
-    with open(path, "w", encoding="utf-8") as f:
+    primary_path = os.path.join(outdir, f"{day}.json")
+
+    if late_salvage:
+        # Salvage arm: capture only the primary file's failed or
+        # missing sections, into a separate labeled file. The
+        # primary file is never touched and the salvage never
+        # counts toward primary completeness.
+        only = list(EXPECTED_SECTIONS)
+        if os.path.exists(primary_path):
+            with open(primary_path, encoding="utf-8") as f:
+                primary = json.load(f)
+            comp = archive_health.day_completeness(primary)
+            only = comp["missing_or_failed"]
+        window = _primary_window(day, started, force_primary=False)
+        window["primary_eligible"] = False
+        window["forced_primary"] = False
+        doc = _assemble(day, started, window, only_sections=only)
+        doc["meta"]["arm"] = "late"
+        doc["meta"]["salvage_of"] = f"{day}.json"
+        doc["meta"]["salvage_sections"] = only
+        # In salvage mode the payload is the point: keep it in the
+        # section slots of the .late.json file itself, labeled
+        # late in meta and in every capture record.
+        for name, payload in (doc.pop("late_arm", {}) or {}).items():
+            doc[name] = payload
+        path = os.path.join(outdir, f"{day}.late.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=1)
+        summary = {k: v.get("status") for k, v in doc.items()
+                   if isinstance(v, dict) and "status" in v}
+        print(f"{path} ({os.path.getsize(path)} bytes) late-arm "
+              f"salvage {summary}")
+        return 0
+
+    window = _primary_window(day, started, force_primary)
+    if not window["primary_eligible"] and os.path.exists(primary_path):
+        # A late rerun must not overwrite the as-issued primary
+        # file. It becomes a salvage capture instead.
+        print(f"primary file exists and run is outside the primary "
+              f"slot; writing late salvage instead of overwriting "
+              f"{primary_path}")
+        return main([day, "--late-salvage"])
+    doc = _assemble(day, started, window)
+    doc["health"] = _health_for(doc, outdir, day)
+    with open(primary_path, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
-    summary = {k: v.get("status") for k, v in doc.items() if isinstance(v, dict)}
-    print(f"{path} ({os.path.getsize(path)} bytes) {summary}")
+    summary = {k: v.get("status") for k, v in doc.items()
+               if isinstance(v, dict) and "status" in v}
+    comp = doc["health"]["completeness"]
+    print(f"{primary_path} ({os.path.getsize(primary_path)} bytes) "
+          f"{summary} primary "
+          f"{len(comp['primary_ok'])}/{len(comp['expected_sections'])} "
+          f"health={'pass' if doc['health']['passed'] else 'FAIL ' + ','.join(doc['health']['failures'])}")
+    if doc["health"]["alarm_two_consecutive_failures"]:
+        print(f"ALARM: archive health failed two consecutive days "
+              f"({doc['health']['previous_day']} and {day}): "
+              f"{doc['health']['failures']}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

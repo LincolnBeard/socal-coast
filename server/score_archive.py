@@ -35,6 +35,8 @@ from datetime import date, datetime, time as dtime, timedelta, timezone
 from statistics import NormalDist
 from zoneinfo import ZoneInfo
 
+import county_ledger  # noqa: E402
+
 PT = ZoneInfo("America/Los_Angeles")
 M2FT = 3.28084
 RULES_VERSION = "v3 (2026-12-17)"
@@ -82,62 +84,15 @@ COMPASS = {"N": 0, "NNE": 22.5, "NE": 45, "ENE": 67.5, "E": 90,
 BANDS_FT = [(0.0, 1.0), (1.0, 3.0), (3.0, 4.0), (4.0, 6.0),
             (6.0, float("inf"))]
 
-# Frozen county matcher (v3 clause 8). Keys are normalized substrings
-# matched against a parsed posting entry, never the whole section
-# text (boilerplate must not match). This table is printed in
-# research/scoring-rules.md; the two must agree exactly. The scorer
-# deliberately does not import the live production matcher.
-COUNTY_MATCHER = {
-    "15th Street": ["15th street"],
-    "204s": ["204s"],
-    "36th Street": ["36th street"],
-    "40th Street": ["40th street"],
-    "54th Street": ["54th street"],
-    "56th Street": ["56th street"],
-    "Agate Street": ["agate street"],
-    "Aliso Beach": ["aliso"],
-    "Blackies / Newport Pier": ["blackies", "newport pier"],
-    "Bolsa Chica": ["bolsa chica"],
-    "Brooks Street": ["brooks street"],
-    "Church": ["church", "san mateo creek"],
-    "Corona del Mar": ["corona del mar"],
-    "Cottons": ["cottons", "san mateo creek"],
-    "Crescent Bay": ["crescent bay"],
-    "Crystal Cove": ["crystal cove"],
-    "Doheny State Beach": ["doheny", "san juan creek"],
-    "Huntington Cliffs": ["huntington cliffs"],
-    "Huntington Pier": ["huntington pier", "huntington beach pier"],
-    "Lower Trestles": ["lower trestles", "san mateo creek"],
-    "Magnolia Street": ["magnolia street"],
-    "Middles": ["middles", "san mateo creek"],
-    "Newport Pier": ["newport pier"],
-    "Newport, low 30s": ["newport low 30s", "32nd street", "30th street"],
-    "Poche Beach": ["poche"],
-    "River Jetties": ["river jetties", "santa ana river"],
-    "Rockpile": ["rockpile"],
-    "Salt Creek": ["salt creek"],
-    "San Clemente Pier": ["san clemente pier"],
-    "San Clemente State Beach": ["san clemente state beach"],
-    "San Onofre": ["san onofre"],
-    "Seal Beach Pier": ["seal beach"],
-    "T-Street": ["t street", "t-street"],
-    "Thalia Street": ["thalia street"],
-    "The Wedge": ["the wedge"],
-    "Upper Trestles": ["upper trestles", "san mateo creek"],
-}
-# Posting places that are explicitly not a scored break. An entry
-# matching one of these is listed as no-break with this reason,
-# never silently dropped (v3 clause 8).
-COUNTY_NO_BREAK = {
-    "broadway creek": "Broadway Creek at Laguna Main Beach is not a scored break",
-    "laguna main beach": "Laguna Main Beach is not a scored break",
-    "huntington harbour": "Huntington Harbour is not a scored break",
-    "coral cay": "Coral Cay Beach is not a scored break",
-    "newport bay": "Newport Bay is not a scored break",
-    "tower harbor": "Tower Harbor Marina is not a scored break",
-}
-CANONICAL_BREAK = {"Blackies": "Blackies / Newport Pier",
-                   "Huntington Beach Pier": "Huntington Pier"}
+# Frozen county matcher (v3 clause 8), single-sourced in
+# server/county_ledger.py with its version, parser, and ledger.
+# The table is printed in research/scoring-rules.md; the two must
+# agree exactly (fixture-tested). The scorer deliberately does not
+# import the live production matcher.
+COUNTY_MATCHER = county_ledger.COUNTY_MATCHER
+COUNTY_NO_BREAK = county_ledger.COUNTY_NO_BREAK
+CANONICAL_BREAK = county_ledger.CANONICAL_BREAK
+COUNTY_MATCHER_VERSION = county_ledger.MATCHER_VERSION
 
 
 def parse_z(s):
@@ -919,81 +874,13 @@ def rule2_cdip(days, clim):
 
 
 # ---------------- Rule 3 ----------------
-
-_BOILERPLATE = (
-    "ocean and bay waters are closed when",
-    "ocean and bay waters are posted with warning signs",
-    "ocean or bay water advisories are issued",
-    "no ocean, harbor, or bay water",
-    "click a closure", "click a posting", "click an advisory",
-)
-
-
-def parse_postings(day_doc):
-    """Parsed county posting entries: [{text, posted_on, section}].
-    Boilerplate sentences are stripped; entries are split on the
-    (posted on ...) / (updated on ...) terminators the county uses."""
-    oc = day_doc.get("ochca") or {}
-    entries = []
-    if oc.get("status") != "ok":
-        return entries
-    for section, sdoc in (oc.get("sections") or {}).items():
-        text = sdoc.get("text") or ""
-        # drop boilerplate: everything up to the last boilerplate
-        # sentence terminator that precedes real entries
-        parts = re.split(r"(?<=[.)])\s+", text)
-        kept = [p for p in parts
-                if not any(p.lower().startswith(b) for b in _BOILERPLATE)
-                and "currently in effect" not in p.lower()]
-        blob = " ".join(kept).strip()
-        if not blob:
-            continue
-        for m in re.finditer(
-                r"(.+?)\((?:posted|updated) on (\d{1,2})/(\d{1,2})/(\d{4})\)",
-                blob):
-            entry_text = m.group(1).strip(" .")
-            if entry_text:
-                entries.append({
-                    "text": entry_text, "section": section,
-                    "posted_on": date(int(m.group(4)), int(m.group(2)),
-                                      int(m.group(3))).isoformat()})
-        # any residue without a date terminator is still an entry
-        residue = re.sub(r".+?\((?:posted|updated) on [^)]+\)", "", blob).strip(" .")
-        if residue:
-            entries.append({"text": residue, "section": section,
-                            "posted_on": None})
-    return entries
-
-
-def match_posting(entry_text):
-    """Frozen matcher: returns (break_name or None, no_break_reason)."""
-    hay = _norm(entry_text)
-    for key, reason in COUNTY_NO_BREAK.items():
-        if key in hay:
-            return None, reason
-    hits = [name for name, keys in COUNTY_MATCHER.items()
-            if any(_norm(k) in hay for k in keys)]
-    if not hits:
-        return None, "no frozen key matched"
-    # longest key wins; ties broken by name for determinism
-    def best_key_len(name):
-        return max(len(_norm(k)) for k in COUNTY_MATCHER[name]
-                   if _norm(k) in hay)
-    hits.sort(key=lambda nm: (-best_key_len(nm), nm))
-    return hits[0], None
-
-
-def _flag_state(runoff_state, outlook_level):
-    if runoff_state in ("dirty", "raining"):
-        return "flagged"
-    if outlook_level in ("high", "elevated"):
-        return "flagged"
-    if outlook_level is not None:
-        return "not_flagged"
-    if runoff_state in (None, "unknown"):
-        return "unknown"
-    return "not_flagged"
-
+# Parser, matcher, and flag definition live in county_ledger.py
+# (single source with the posting-event ledger); re-exported here
+# under their v3 names.
+parse_postings = county_ledger.parse_postings
+match_posting = county_ledger.match_posting
+match_posting_all = county_ledger.match_posting_all
+_flag_state = county_ledger.flag_state
 
 def rule3_water(days):
     # per archive date: canonical break -> {flag, stratum}
@@ -1004,9 +891,16 @@ def rule3_water(days):
         entries = parse_postings(d)
         matched_breaks = {}
         for e in entries:
-            name, reason = match_posting(e["text"])
-            if name:
-                matched_breaks.setdefault(name, []).append(e)
+            # Every break whose frozen key appears counts as posted
+            # (a San Mateo Creek entry matches all five breaks the
+            # table lists it under). Recording only the longest-key
+            # winner would silently miss the rest; no archived day
+            # through 2026-12-18 has a multi-break entry, so the
+            # restated v3 counts are unchanged by this.
+            names, _keys, reason = match_posting_all(e["text"])
+            if names:
+                for name in names:
+                    matched_breaks.setdefault(name, []).append(e)
             else:
                 unmatched.append({"date": date_s, "text": e["text"],
                                   "section": e["section"],
@@ -1087,23 +981,31 @@ def rule3_water(days):
             unflagged += 1
         else:
             lags.append(lag)
+    ledger_ttf = county_ledger.time_to_flag(days)
     return {
         "label": "agreement, not accuracy",
         "caveat": "County postings are a lagging, partial label. "
                   "Agreement is a sanity check, not an accuracy score. "
                   "The real water test is Rule 5.",
         "matcher": "frozen key table, scoring-rules.md v3 clause 8",
+        "matcher_version": COUNTY_MATCHER_VERSION,
         "counts": pooled_counts,
         "strata": {"core": core_counts, "library": lib_counts},
         "next_day_posting_sensitivity": next_day_counts,
         "per_break": per_break,
         "library_outlook_days": sum(1 for v in library_rows.values() if v),
         "unmatched_postings": unmatched,
+        "county_ledger_audit": county_ledger.silent_miss_audit(days),
         "time_to_flag": {
             "matched_postings": len(seen_postings),
             "median_days_first_flag_minus_posted_on":
                 statistics.median(lags) if lags else None,
-            "postings_never_flagged_in_archive": unflagged},
+            "median_days_to_flag_on_or_after_posted":
+                ledger_ttf["median_days_to_flag_on_or_after_posted"],
+            "postings_never_flagged_in_archive": unflagged,
+            "events": ledger_ttf["events"],
+            "label": "time-to-flag; agreement reporting, "
+                     "never accuracy"},
     }
 
 
@@ -1427,10 +1329,34 @@ def rule6_hs(days, idx, clim):
         "ecmwf_wam01": "ECMWF WAM 9 km (pre-v6 id, all-null)",
         "ecmwf_wam025": "ECMWF WAM 0.25 deg (height only)",
         "ncep_gfswave025": "GFS Wave 0.25 deg",
-        "nwps_46224": "NWPS point spectra 46224",
+        "nwps_46224": "NWPS point spectra 46224 (SGX)",
+        "nwps_46222": "NWPS point spectra 46222 (LOX)",
     }
+    # NWPS derived partitions are archived from collector v7 but
+    # verification-only until 14 cycles and a 30-day paired
+    # comparison pass (swarm item 11): named in coverage, absent
+    # from every ranked cell, never silently eligible.
+    nwps_days = {}
+    for d in days:
+        nw = d.get("nwps") or {}
+        if nw.get("status") != "ok":
+            continue
+        for stn, sdoc in (nw.get("stations") or {}).items():
+            if sdoc.get("rows"):
+                nwps_days.setdefault(f"nwps_{stn}", set()).add(
+                    d["meta"]["date"])
     source_status = []
     for sid in sorted(set(daily_status) | set(default_labels)):
+        if sid.startswith("nwps_"):
+            present = len(nwps_days.get(sid, ()))
+            status = ("archived_verification_only" if present
+                      else "not_archived")
+            source_status.append({
+                "source_id": sid,
+                "label": default_labels[sid],
+                "status": status,
+                "archive_days_present": present})
+            continue
         source_status.append({
             "source_id": sid,
             "label": labels.get(sid, default_labels.get(sid, sid)),

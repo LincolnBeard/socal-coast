@@ -26,7 +26,10 @@ Each day file holds:
   wind-wave height, swell direction), so swell period can be scored
   later.
 - `ochca`: OC Beachinfo (OC Health) closures, warnings, and
-  advisories status, with the section text as evidence.
+  advisories status, with the section text as evidence. From
+  collector v7 the full text, heading/length diagnostics, and the
+  county posting-event ledger rows for the day ride along
+  (versioned frozen matcher; agreement reporting, never accuracy).
 - `cdip_mop`: CDIP MOP nearshore model output for the five core
   spots (points OC427, OC447, OC515, OC337, OC043), integrated
   2026-12-03 per research/cdip-mop-access.md. Per point: the settled
@@ -37,7 +40,22 @@ Each day file holds:
   `forecast_issued` from the file's date_created) as rows of [time,
   Hs m, Tp s, Dp deg, Dm deg or null, flag1]. Values are stored
   exactly as returned, in meters. Data courtesy of CDIP, Scripps
-  Institution of Oceanography.
+  Institution of Oceanography. From collector v7: the ECMWF
+  forecast (`ecmwf_fc`) beside the WW3 forecast, derived spectral
+  partitions for forecast, ecmwf_fc, and the settled nowcast day
+  (band edges from product metadata, raw spectra hashed not
+  stored), and driver attributes per product. This is a diagnostic
+  archive for the forecast/nowcast scale gap; no correction is
+  fitted or published from it.
+- `nwps` (from collector v7): NWPS SWAN point spectra at buoys
+  46224 (SGX) and 46222 (LOX) as derived partitions plus the raw
+  file hash. Verification-only until its cycle and paired gates
+  pass; not a scored source yet.
+- `health` (from collector v7): provenance assertions and primary
+  completeness for the day. Empty outlooks are a labeled hole that
+  fails, never a quiet ok. Late captures live in a separate
+  `late_arm` (or a `<date>.late.json` salvage file) and never
+  count as primary. See research/ARCHIVE_INFRA_BATCH_A.md.
 
 Surfline forecasts are deliberately not archived: whether their terms
 allow archiving or publishing comparisons is unchecked.

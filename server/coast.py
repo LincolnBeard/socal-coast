@@ -30,6 +30,7 @@ Entry points: coast_server.py (any host) and api/*.py (Vercel).
 """
 
 import csv
+import hashlib
 import io
 import json
 import math
@@ -274,10 +275,11 @@ OUTLOOK_HORIZON_DAYS = 21
 
 _outlook_breaks = None
 _outlook_tried = False
+_outlook_params_sha256 = None
 
 
 def _load_outlook_breaks():
-    global _outlook_breaks, _outlook_tried
+    global _outlook_breaks, _outlook_tried, _outlook_params_sha256
     if _outlook_tried:
         return _outlook_breaks
     _outlook_tried = True
@@ -299,9 +301,22 @@ def _load_outlook_breaks():
             doc = json.loads(raw)
             if isinstance(doc, dict) and isinstance(doc.get("breaks"), dict):
                 _outlook_breaks = doc["breaks"]
+                # Model version identity for archive provenance: a
+                # hash of the exact parameter-table bytes loaded.
+                # The hash proves which table issued a call without
+                # carrying any fitted value.
+                _outlook_params_sha256 = hashlib.sha256(
+                    raw.encode("utf-8")).hexdigest()
         except Exception:
             _outlook_breaks = None
     return _outlook_breaks
+
+
+def outlook_model_version_hash():
+    """SHA-256 of the loaded outlook parameter table, or None when
+    no parameters are loaded. Provenance only; never a value."""
+    _load_outlook_breaks()
+    return _outlook_params_sha256
 
 
 # ---------------- storm ledger ----------------
@@ -671,6 +686,13 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
         _ledger_observe(gid, storm_in, runoff, now)
     live = (runoff.get("state") in ("raining", "dirty")
             and storm_in is not None and storm_in >= RAIN_THRESHOLD_IN)
+    # Provenance: where the storm size/age came from. "live_gauge"
+    # is the gauge feed's trailing windows; "storm_ledger" is the
+    # remembered storm after the windows forgot it; "none" is no
+    # storm at/over threshold from either. Recorded for the
+    # archive; it does not change the level computation.
+    storm_source = ("live_gauge" if storm_in is not None
+                    and storm_in >= RAIN_THRESHOLD_IN else "none")
     if runoff.get("state") == "raining":
         t_now = 0
     elif runoff.get("state") == "dirty":
@@ -686,6 +708,7 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
         remembered = _ledger_storm(gid, now)
         if remembered:
             storm_in, t_now = remembered
+            storm_source = "storm_ledger"
         elif runoff.get("state") == "unknown":
             _ledger_save(now)
             return None
@@ -712,7 +735,8 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
                             and storm_in >= RAIN_THRESHOLD_IN)},
             "r": r_now, "level_pre_county": levels[0],
             "county_posted": bool(posted), "storm_in": storm_in,
-            "storm_day_t": t_now,
+            "storm_day_t": t_now, "storm_source": storm_source,
+            "model_version_hash": outlook_model_version_hash(),
             "runoff_state": (runoff or {}).get("state"),
             "gauge_id": gid, "status": status, "partial": partial}
 
@@ -754,19 +778,39 @@ def all_outlook_risks(now=None):
     return {"updated": now.isoformat(), "breaks": out}
 
 
-def all_outlooks(now=None):
-    """Outlooks for every fitted or partial break, for /api/outlooks.
-    The client joins its spots to these by name or pin."""
+def all_outlooks_with_provenance(now=None):
+    """Outlooks plus per-break provenance, for the archive collector.
+
+    Same computation and same wire outlook as all_outlooks(); the
+    provenance block (storm size/age, gauge id, ledger-vs-live
+    source, county-posted flag, model version hash) and the
+    explicit outlook_status are archive material, never served.
+    The risk r is not included. An empty result is labeled with
+    why (no parameters, no breaks computed, partial coverage) so
+    an empty day is a diagnosable hole, not a quiet ok."""
     now = now or datetime.now().astimezone()
     breaks = _load_outlook_breaks()
+    diag = {"params_loaded": bool(breaks),
+            "model_version_hash": outlook_model_version_hash(),
+            "expected_breaks": 0, "computed_breaks": 0,
+            "gauge_feed_ok": False, "county_feed_ok": False}
     if not breaks:
-        return {"updated": now.isoformat(), "breaks": []}
+        return {"updated": now.isoformat(), "breaks": [],
+                "outlook_status": "empty_no_params",
+                "provenance_diagnostics": diag}
+    expected = [name for name, entry in breaks.items()
+                if entry.get("pin")
+                and not (entry.get("status") or "").startswith(
+                    "insufficient")]
+    diag["expected_breaks"] = len(expected)
     try:
         gauges = fetch_json(GAUGES_API).get("gauges") or []
+        diag["gauge_feed_ok"] = bool(gauges)
     except Exception:
         gauges = []
     try:
         county = county_status()
+        diag["county_feed_ok"] = bool(county)
     except Exception:
         county = None
     out = []
@@ -774,11 +818,42 @@ def all_outlooks(now=None):
         pin = entry.get("pin")
         if not pin:
             continue
-        o = outlook_for(name, pin[0], pin[1], gauges, county, now)
-        if o:
-            out.append({"name": name, "pin": pin, "outlook": o})
+        got = _outlook_compute(name, pin[0], pin[1], gauges, county, now)
+        if got:
+            out.append({
+                "name": name, "pin": pin, "outlook": got["outlook"],
+                "provenance": {
+                    "storm_size_in": got["storm_in"],
+                    "storm_age_days": got["storm_day_t"],
+                    "gauge_id": got["gauge_id"],
+                    "storm_source": got["storm_source"],
+                    "county_posted": got["county_posted"],
+                    "model_version_hash": got["model_version_hash"],
+                    "partial": got["partial"],
+                    "runoff_state": got["runoff_state"],
+                }})
     _ledger_save(now, force=True)
-    return {"updated": now.isoformat(), "breaks": out}
+    diag["computed_breaks"] = len(out)
+    if not out:
+        status = "empty_no_breaks_computed"
+    elif len(out) < len(expected):
+        status = "partial_coverage"
+    else:
+        status = "ok"
+    return {"updated": now.isoformat(), "breaks": out,
+            "outlook_status": status,
+            "provenance_diagnostics": diag}
+
+
+def all_outlooks(now=None):
+    """Outlooks for every fitted or partial break, for /api/outlooks.
+    The client joins its spots to these by name or pin. Wire shape
+    unchanged: name, pin, outlook only."""
+    doc = all_outlooks_with_provenance(now)
+    return {"updated": doc["updated"],
+            "breaks": [{"name": b["name"], "pin": b["pin"],
+                        "outlook": b["outlook"]}
+                       for b in doc["breaks"]]}
 
 
 # ---------------- NWS surf zone forecast ----------------
