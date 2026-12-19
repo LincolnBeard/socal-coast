@@ -12,6 +12,10 @@
   const API = (window.LARAIN_API || "https://api.larain.info").replace(/\/$/, "");
   const SOCAL_API = (window.SOCAL_API || "").replace(/\/$/, "");
   const M2FT = 3.28084;
+  // Build stamp shown in Sources for on-device diagnosis
+  // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
+  // index.html and CACHE in sw.js on every version bump.
+  const SURF_BUILD = "surf.js v111 · shell v93";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1845,7 +1849,10 @@
   const crestToM = (lon, lat) => [(lon - CREST_LON0) * CREST_KX, (lat - CREST_LAT0) * CREST_KY];
   const crestToLL = (x, y) => [CREST_LON0 + x / CREST_KX, CREST_LAT0 + y / CREST_KY];
   let crestBreaks = null;
-  let surfWave = null; // global directional plane-wave params // [{name, lat, lon, x, y, comps, bbox}]
+  let surfWave = null; // live directional plane-wave params, lerped per frame
+  let surfWaveBase = null; // model-now /api/partitions anchor (dp/travel/tp/dir)
+  let surfWaveTarget = null; // lever-hour target + source, for debug/verification
+  let surfWaveLastMs = 0;
   let crestGrid = null;   // {gx0, gy0, gs, gw, gh, sd, top, w}
   function ensureCrestField() {
     if (crestState === "ready" || crestState === "loading") return;
@@ -1915,11 +1922,19 @@
       const tots = breaks.map(b => b.tot).sort((a, b) => a - b);
       const totM = tots[Math.floor(tots.length / 2)];
       const L = 1.56 * tp * tp * SURFACE_WAVELENGTH_X;
+      surfWaveBase = { dpDeg, travelDeg, tp, dir: [Math.sin(tt), Math.cos(tt)] };
+      // Preserve the live lerped direction/period across a
+      // partitions reload so the surface never snaps; only the
+      // anchor and amplitude refresh.
+      const prev = surfWave;
       surfWave = {
-        dpDeg, travelDeg, tp, totM, L,
-        dir: [Math.sin(tt), Math.cos(tt)],
-        k: 2 * Math.PI / L,
-        omega: 2 * Math.PI / tp / Math.sqrt(SURFACE_WAVELENGTH_X),
+        dpDeg: prev ? prev.dpDeg : dpDeg,
+        travelDeg: prev ? prev.travelDeg : travelDeg,
+        tp: prev ? prev.tp : tp, totM,
+        L: prev ? prev.L : L,
+        dir: prev ? [...prev.dir] : [Math.sin(tt), Math.cos(tt)],
+        k: prev ? prev.k : 2 * Math.PI / L,
+        omega: prev ? prev.omega : 2 * Math.PI / tp / Math.sqrt(SURFACE_WAVELENGTH_X),
         amp: totM / 2,
       };
     }
@@ -2041,11 +2056,10 @@
   // Curated Sm/Med/Lrg visual presets (Kevin spec 2026-12-18).
   // Tier buckets the displayed map-center total height at the
   // lever hour (flowAt totH, the same number the lever scale
-  // shows); direction/period still come from model-now
-  // /api/partitions, so scrubbing restyles the mesh schematic
-  // rather than forecasting partitions. Parameters lerp smoothly
+  // shows). Direction/period follow the lever too
+  // (updateSurfaceWave below). Parameters lerp smoothly
   // between anchors and toward the target each frame, so
-  // scrubbing never pops. Legend states presets + scales.
+  // scrubbing never pops.
   const SURF_PRESETS = {
     small:  { heightScale: 0.25, waveScale: 0.80, steep: 0.06, spec: 0.40, fres: 0.18,
               trough: [0.012, 0.078, 0.157], mid: [0.039, 0.373, 0.490], crest: [0.165, 0.655, 0.788] },
@@ -2103,6 +2117,72 @@
       surfPresetCurrent[k] += (surfPresetTarget[k] - surfPresetCurrent[k]) * a;
     for (const k of ["trough", "mid", "crest"])
       for (let i = 0; i < 3; i++) surfPresetCurrent[k][i] += (surfPresetTarget[k][i] - surfPresetCurrent[k][i]) * a;
+  }
+  // Direction + period follow the timeline lever (Kevin
+  // 2026-12-18: if the swell direction changes, the waves
+  // should too). Source precedence: map-center flowAt swell
+  // direction/period at the lever hour, anchored to the
+  // model-now /api/partitions direction/period; partitions
+  // anchor alone when flow direction is missing.
+  // Why anchored delta, not raw flow direction: flowAt is the
+  // offshore Open-Meteo swell (coming-from about 277 deg on
+  // 2026-12-18, a W swell before refraction), while the MOP
+  // partitions dp is the nearshore refracted direction
+  // (about 233 deg, marching into the beach). Raw flow
+  // direction at Now would rotate the surface about 44 deg
+  // alongshore, contradicting the nearshore model the rest
+  // of the sheet shows. So the forecast direction CHANGE
+  // from its own Now value rotates the partitions anchor,
+  // and the forecast period RATIO scales the anchor period
+  // (clamped 4-22 s). At Now the surface is exactly the
+  // partitions direction; scrubbing rotates/stretches it by
+  // however much the forecast swell veers/slows.
+  function updateSurfaceWave(nowMs) {
+    if (!surfWave || !surfWaveBase) return;
+    const base = surfWaveBase;
+    let targetTravel = base.travelDeg, targetTp = base.tp;
+    let source = "partitions", deltaDeg = 0, flowDpDeg = null, flowTp = null;
+    const idx = selIdx == null ? nowIdx() : selIdx;
+    const m = window.__socalMap;
+    if (m && flowGrid && selIdx != null) {
+      const c = m.getCenter(), nIdx = nowIdx();
+      for (const [dx, dy] of [[0, 0], [-0.15, -0.15], [-0.35, -0.15], [-0.15, -0.35], [-0.35, -0.35], [-0.55, -0.2]]) {
+        const fIdx = flowAt(c.lng + dx, c.lat + dy, idx);
+        const fNow = flowAt(c.lng + dx, c.lat + dy, nIdx);
+        if (!fIdx || !fIdx.swV || !fNow || !fNow.swV) continue;
+        const travelIdx = Math.atan2(fIdx.swV.x, fIdx.swV.y) * 180 / Math.PI;
+        const travelNow = Math.atan2(fNow.swV.x, fNow.swV.y) * 180 / Math.PI;
+        deltaDeg = ((travelIdx - travelNow + 540) % 360) - 180; // shortest arc
+        targetTravel = base.travelDeg + deltaDeg;
+        flowDpDeg = (travelIdx + 180 + 360) % 360;
+        flowTp = fIdx.swP;
+        if (fIdx.swP > 0 && fNow.swP > 0)
+          targetTp = Math.max(4, Math.min(22, base.tp * fIdx.swP / fNow.swP));
+        source = "flow-delta";
+        break;
+      }
+      if (source === "partitions") source = "partitions-fallback";
+    } else if (selIdx != null) source = "partitions-fallback";
+    surfWaveTarget = { idx, source, travelDeg: (targetTravel + 360) % 360,
+      dpDeg: (targetTravel + 180 + 360) % 360, tp: targetTp,
+      deltaDeg, flowDpDeg, flowTp,
+      baseDpDeg: base.dpDeg, baseTp: base.tp };
+    // Circular lerp: vector blend + renormalize follows the
+    // shortest arc; same 280 ms time constant as presets.
+    const dt = surfWaveLastMs ? Math.min(250, nowMs - surfWaveLastMs) : 16;
+    surfWaveLastMs = nowMs;
+    const a = REDUCED ? 1 : 1 - Math.exp(-dt / 280);
+    const tt = targetTravel * Math.PI / 180;
+    let dx = surfWave.dir[0] + (Math.sin(tt) - surfWave.dir[0]) * a;
+    let dy = surfWave.dir[1] + (Math.cos(tt) - surfWave.dir[1]) * a;
+    const dl = Math.hypot(dx, dy) || 1;
+    surfWave.dir = [dx / dl, dy / dl];
+    surfWave.tp += (targetTp - surfWave.tp) * a;
+    surfWave.travelDeg = (Math.atan2(surfWave.dir[0], surfWave.dir[1]) * 180 / Math.PI + 360) % 360;
+    surfWave.dpDeg = (surfWave.travelDeg + 180) % 360;
+    surfWave.L = 1.56 * surfWave.tp * surfWave.tp * SURFACE_WAVELENGTH_X;
+    surfWave.k = 2 * Math.PI / surfWave.L;
+    surfWave.omega = 2 * Math.PI / surfWave.tp / Math.sqrt(SURFACE_WAVELENGTH_X);
   }
   let surfMesh = null; // {prog,U,tex...,fade,NB,NC,gridKey,posBuf,lineBuf,triBuf,count,lineCount,triCount}
   let surfZoomFade = 0;
@@ -2683,6 +2763,8 @@ void main(){
       current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
       time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState, gridMs: window.__surfaceGridMs || null,
       wave: surfWave ? { ...surfWave } : null,
+      waveTarget: surfWaveTarget ? { ...surfWaveTarget } : null,
+      waveBase: surfWaveBase ? { ...surfWaveBase } : null,
     }),
   };
   const surfLayer = {
@@ -2727,6 +2809,7 @@ void main(){
       gl.uniform2f(U("uGridSize"), (crestGrid.gw - 1) * crestGrid.gs, (crestGrid.gh - 1) * crestGrid.gs);
       gl.uniform1f(U("uGridCell"), crestGrid.gs);
       updateSurfacePreset(performance.now(), false);
+      updateSurfaceWave(performance.now());
       surfFadeValues = sm.fade;
       surfTime = (REDUCED ? 2.5 : performance.now() / 1000) * CREST_TIMESCALE;
       gl.uniform1f(U("uTime"), surfTime);
@@ -3518,8 +3601,41 @@ void main(){
         if (sheetName) renderSheet(sheetName);
       });
     }
-    // Offline shell: register the service worker (progressive enhancement).
-    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => { }); } catch (e) { } }
+    // Offline shell: register the service worker (progressive
+    // enhancement) with update hardening so an installed PWA
+    // picks up a new shell promptly instead of running the
+    // stale one after swipe-close/reopen (Kevin 2026-12-18:
+    // old buoy arrows persisted after the fix deployed).
+    // updateViaCache "none" bypasses the HTTP cache for sw.js;
+    // registration.update() on load and on return to visible;
+    // controllerchange reloads once (timestamp guard in
+    // sessionStorage prevents a reload loop, and first install
+    // with no prior controller never reloads).
+    if ("serviceWorker" in navigator) {
+      try {
+        const hadController = !!navigator.serviceWorker.controller;
+        let swReloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (!hadController || swReloading) return;
+          try {
+            const last = +(sessionStorage.getItem("socal-sw-reload") || 0);
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem("socal-sw-reload", String(Date.now()));
+          } catch (e) { }
+          swReloading = true;
+          location.reload();
+        });
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+          .then(reg => {
+            const check = () => { try { reg.update(); } catch (e) { } };
+            check();
+            document.addEventListener("visibilitychange", () => {
+              if (!document.hidden) check();
+            });
+          })
+          .catch(() => { });
+      } catch (e) { }
+    }
     addSpotUI(); scrubUI();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
@@ -4085,7 +4201,8 @@ void main(){
         <li><b>OpenStreetMap and Nominatim</b> address search for adding your own spot. Basemap © OpenStreetMap contributors, via OpenFreeMap.</li>
       </ul>
       <h3>About</h3>
-      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device. <a href="terms.html">Data and API terms</a>.</p>`;
+      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device. <a href="terms.html">Data and API terms</a>.</p>
+      <p class="src-note" style="opacity:.55;font-size:11px">Build ${SURF_BUILD}</p>`;
     tab.appendChild(el);
   }
   // Surf-first: the app opens on surf. Old rain links (?view=rain, flood,
