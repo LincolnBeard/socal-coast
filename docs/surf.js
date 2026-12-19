@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v113 · shell v95";
+  const SURF_BUILD = "surf.js v114 · shell v96";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1461,6 +1461,11 @@
   // keeps the old fronts localStorage key and default, so an existing
   // preference carries over to the surface.
   let crestState = "idle";
+  // Wind streaks fade over the surface mesh so the mesh reads
+  // first (Kevin 2026-12-18): 30% alpha while surface active,
+  // full alpha with surface off, lerped in the existing loop.
+  const WIND_ALPHA_SURFACE = 0.30;
+  let windAlpha = 1, windAlphaTarget = 1, windAlphaLastMs = 0;
   let surfPresetTier = "Med", surfPresetHeightFt = null;
   function syncLegend() {
     const lg = $("#maplegend"); if (!lg) return;
@@ -1701,6 +1706,11 @@
     // (full strength at street level, a whisper at the min zoom).
     const zNow = m.getZoom ? m.getZoom() : 9.4;
     const zFade = zNow >= 9 ? 1 : zNow <= 7.4 ? 0.10 : 0.10 + 0.90 * ((zNow - 7.4) / 1.6);
+    windAlphaTarget = crestActive() ? WIND_ALPHA_SURFACE : 1;
+    const nowMs = performance.now();
+    if (REDUCED || forceCrest || !windAlphaLastMs) windAlpha = windAlphaTarget;
+    else windAlpha += (windAlphaTarget - windAlpha) * (1 - Math.exp(-Math.min(1000, nowMs - windAlphaLastMs) / 280));
+    windAlphaLastMs = nowMs;
     // Wave size on the ocean, four renderers (Layers > Wave size):
     // smooth is the original continuous field (reads as fog, kept for
     // comparison), bands quantizes it into stepped chart bands,
@@ -1826,6 +1836,7 @@
       let dx = ahead.x - cur.x, dy = ahead.y - cur.y;
       const dm = Math.hypot(dx, dy) || 1; dx /= dm; dy /= dm;
       const x1 = cur.x - dx * len, y1 = cur.y - dy * len;
+      ctx.globalAlpha = zFade * (p.kind === "wind" ? windAlpha : 1);
       if (under) { ctx.strokeStyle = under; ctx.lineWidth = uwd; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke(); }
       ctx.strokeStyle = col; ctx.lineWidth = wd;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cur.x, cur.y); ctx.stroke();
@@ -2790,7 +2801,7 @@ void main(){
     state: () => ({
       tier: surfPresetTier, heightFt: surfPresetHeightFt,
       current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
-      time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState, gridMs: window.__surfaceGridMs || null,
+      time: surfTime, zoomFade: surfZoomFade, windAlpha, windAlphaTarget, crestOn, flowWind, buoyState: surfBuoyState, gridMs: window.__surfaceGridMs || null,
       wave: surfWave ? { ...surfWave } : null,
       waveTarget: surfWaveTarget ? { ...surfWaveTarget } : null,
       waveBase: surfWaveBase ? { ...surfWaveBase } : null,
