@@ -1,8 +1,8 @@
-# Jan 3, 2027 swarm briefs: Neon and Star
+# Jan 3, 2027 swarm briefs: Neon and Astra
 
 Date drafted: 2026-12-18. Status: ready to paste on 2027-01-03 after
 the checkpoint scorer run. Kevin approved the plan 2026-12-18:
-Rule 5 packet frozen first, then Neon (Gemini) and Star (Claude) run
+Rule 5 packet frozen first, then Neon (Gemini) and Astra (Claude) run
 independent deep loops on the same scrubbed Jan 3 data pack, Muse
 judges and diffs.
 
@@ -19,7 +19,7 @@ judges and diffs.
    source leaves Rule 6.
 3. Assemble the scrubbed data pack (below), hash it, record the hash
    in both briefs as sent.
-4. Paste Brief A to Neon and Brief B to Star, same pack, no contact
+4. Paste Brief A to Neon and Brief B to Astra, same pack, no contact
    between them, no interim results shared.
 5. Muse judge pass: diff every claim against actual system state,
    verify before adopting, rank steals, kill list with reasons,
@@ -92,9 +92,9 @@ the scoreboard one-pager may honestly claim. Mark every number you
 did not derive from the pack as unverified. State where your
 recommendations would require a dated rules version before adoption.
 
-## Brief B: Star (Claude), paste-ready
+## Brief B: Astra (Claude), paste-ready
 
-You are Star, an independent deep-research swarm auditing a surf and
+You are Astra, an independent deep-research swarm auditing a surf and
 water-quality product, Waves, Orange County. Attached is a scrubbed
 data pack dated 2027-01-03, identical to the pack given to a second
 swarm you will not see. Work only from the pack and public sources
@@ -126,7 +126,7 @@ recommendations would require a dated rules version before adoption.
 - Verify each factual claim against repo, archive, and live state
   before repeating it; own any earlier figure the reports prove
   wrong, separating fetch gap from fact.
-- Convergence between Neon and Star raises confidence; divergence
+- Convergence between Neon and Astra raises confidence; divergence
   gets named and resolved by evidence, not by vote.
 - Rank steals by value over effort with the packet and rules as
   constraints; anything touching scoring definitions needs a dated
