@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v115 · shell v97";
+  const SURF_BUILD = "surf.js v116 · shell v98";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1205,6 +1205,12 @@
       if (drawerOpen()) { closeDrawer(); return; }
       const t = e.originalEvent && e.originalEvent.target;
       if (t && t.closest && t.closest(".pin, .lpin")) return;
+      // Gold buoys are tappable (Kevin 2026-12-18): 44 px hit
+      // zone around the rendered sphere. Drawer guard above runs
+      // first, so a drawer-open tap never fires a buoy. With a
+      // buoy tooltip open, a tap elsewhere dismisses it only.
+      if (buoyTapAt(e.point)) return;
+      if (buoyTipOpen()) { closeBuoyTip(); return; }
       const { lat, lng } = e.lngLat;
       if (tapPopup) tapPopup.remove();
       const wrap = document.createElement("div");
@@ -2617,6 +2623,119 @@ void main(){
     { name: "Harbor channel", lng: -117.8980, lat: 33.5860 },
   ];
   let surfBuoyState = [];
+  // Clickable buoys (Kevin 2026-12-18): tap a gold buoy for a
+  // bob/tilt impulse, a splash ring at the waterline, and a
+  // matte tooltip with the nearest break's model read. The
+  // buoys sit at lineup spots, not station positions, so the
+  // tooltip labels the CDIP MOP model, never buoy station data.
+  const BUOY_HIT_R = 22; // px; 44 px hit zone around a ~14 px sphere
+  const buoyImpulse = SURF_BUOYS.map(() => 0); // performance.now() start, 0 = idle
+  let buoyTip = null; // {idx, el}
+  let buoySplash = null; // {idx, el, until}
+  let buoyOverlayRAF = 0;
+  const buoyTipOpen = () => !!buoyTip;
+  function buoyNearestBreak(buoy) {
+    if (!crestBreaks || !crestBreaks.length) return null;
+    let best = null, bestD = 1e18;
+    for (const b of crestBreaks) {
+      const d = Math.hypot((b.lat - buoy.lat) * 111, (b.lon - buoy.lng) * 92);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  }
+  function buoyScreenPoint(idx) {
+    const m = window.__socalMap;
+    if (!m) return null;
+    const b = SURF_BUOYS[idx];
+    const p = m.project([b.lng, b.lat]);
+    return { x: p.x, y: p.y };
+  }
+  function buoyTapAt(point) {
+    if (!point || !crestActive() || spotCam || surfZoomFade <= 0) return false;
+    for (let i = 0; i < SURF_BUOYS.length; i++) {
+      const p = buoyScreenPoint(i);
+      if (!p) continue;
+      if (Math.hypot(point.x - p.x, point.y - p.y) <= BUOY_HIT_R) {
+        if (buoyTip && buoyTip.idx === i) { closeBuoyTip(); return true; }
+        openBuoyTip(i);
+        return true;
+      }
+    }
+    return false;
+  }
+  function openBuoyTip(idx) {
+    closeBuoyTip();
+    const buoy = SURF_BUOYS[idx];
+    const br = buoyNearestBreak(buoy);
+    const prim = br ? br.comps.reduce((a, c) => c.hs_m > a.hs_m ? c : a, br.comps[0]) : null;
+    const entry = br && partEntries ? partEntries.find(e => normName(e.name) === normName(br.name)) : null;
+    const age = entry && entry.t ? ageTxt(entry.t) : "";
+    const el = document.createElement("div");
+    el.className = "buoy-tip";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<div class="bt-name">${esc(buoy.name)}</div>` +
+      (br && prim
+        ? `<div class="bt-read"><b>${(br.tot * 3.28084).toFixed(1)} ft</b> · ${Math.round(prim.tp_s)} s · from ${compass16(prim.dp_deg)} ${Math.round(prim.dp_deg)}°</div>` +
+          `<div class="bt-src">${esc(br.name)} · CDIP MOP model${age ? ` · ${esc(age)}` : ""}</div>`
+        : `<div class="bt-src">Model read unavailable</div>`);
+    document.body.appendChild(el);
+    buoyTip = { idx, el };
+    if (!REDUCED) {
+      buoyImpulse[idx] = performance.now();
+      spawnBuoySplash(idx);
+    }
+    buoyOverlayLoop();
+  }
+  function closeBuoyTip() {
+    if (buoyTip) { buoyTip.el.remove(); buoyTip = null; }
+  }
+  function spawnBuoySplash(idx) {
+    if (buoySplash) buoySplash.el.remove();
+    const el = document.createElement("div");
+    el.className = "buoy-splash";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `<span class="bs-ring"></span>` +
+      Array.from({ length: 7 }, (_, i) => `<span class="bs-drop" style="--a:${(i / 7 * 360 + 18).toFixed(0)}deg"></span>`).join("");
+    document.body.appendChild(el);
+    buoySplash = { idx, el, until: performance.now() + 800 };
+    requestAnimationFrame(() => el.classList.add("go"));
+  }
+  function buoyOverlayLoop() {
+    if (buoyOverlayRAF) return;
+    const step = () => {
+      buoyOverlayRAF = 0;
+      const m = window.__socalMap;
+      const alive = buoySplash && performance.now() < buoySplash.until;
+      if (!crestActive() || spotCam || surfZoomFade <= 0) {
+        closeBuoyTip();
+        if (buoySplash) { buoySplash.el.remove(); buoySplash = null; }
+        return;
+      }
+      if (buoySplash && !alive) { buoySplash.el.remove(); buoySplash = null; }
+      if (m && buoyTip) {
+        const p = buoyScreenPoint(buoyTip.idx);
+        const cont = m.getContainer();
+        const W = cont.clientWidth, H = cont.clientHeight;
+        const r = cont.getBoundingClientRect();
+        const tw = buoyTip.el.offsetWidth, th = buoyTip.el.offsetHeight;
+        // Above the buoy, clamped on screen; flips below near the
+        // top edge, and never reaches the attribution corner.
+        let x = r.left + p.x - tw / 2;
+        x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+        let y = r.top + p.y - th - 26;
+        if (y < r.top + 8) y = r.top + p.y + 24;
+        y = Math.min(y, r.top + H - th - 44);
+        buoyTip.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      }
+      if (m && buoySplash) {
+        const p = buoyScreenPoint(buoySplash.idx);
+        const r = m.getContainer().getBoundingClientRect();
+        buoySplash.el.style.transform = `translate(${(r.left + p.x).toFixed(1)}px, ${(r.top + p.y + 6).toFixed(1)}px)`;
+      }
+      if (buoyTip || buoySplash) buoyOverlayRAF = requestAnimationFrame(step);
+    };
+    buoyOverlayRAF = requestAnimationFrame(step);
+  }
   const BUOY_VS = `#version 300 es
 precision highp float;
 in vec3 aPos; in vec3 aNormal;
@@ -2742,7 +2861,8 @@ void main(){
     gl.enableVertexAttribArray(bg.aNormal);
     gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bg.idxBuf);
-    for (const buoy of SURF_BUOYS) {
+    for (let bi = 0; bi < SURF_BUOYS.length; bi++) {
+      const buoy = SURF_BUOYS[bi];
       const ev = getWaveElevation(buoy.lng, buoy.lat, surfTime);
       if (ev.alpha < 0.05) continue;
       // Sit on the displaced surface point: same Gerstner pull
@@ -2753,10 +2873,23 @@ void main(){
       const mx = (dlng + 180) / 360;
       const latR = Math.max(-85, Math.min(85, dlat)) * Math.PI / 180;
       const my = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2;
-      const centerZM = ev.elevationM + radiusM * 0.65;
+      // Tap impulse: 800 ms decaying bob + tilt shake on top of
+      // the wave motion (never under reduced motion; the tap
+      // handler does not start it then).
+      let impulseZ = 0, tiltN = ev.normal;
+      const impT = buoyImpulse[bi] ? (performance.now() - buoyImpulse[bi]) / 800 : 1;
+      if (impT < 1) {
+        const decay = 1 - impT;
+        impulseZ = radiusM * 0.85 * Math.sin(impT * Math.PI * 2) * decay;
+        const nx = ev.normal[0] + 0.38 * Math.sin(impT * Math.PI * 4) * decay;
+        const ny = ev.normal[1] + 0.28 * Math.cos(impT * Math.PI * 4) * decay;
+        const nl = Math.hypot(nx, ny, ev.normal[2]) || 1;
+        tiltN = [nx / nl, ny / nl, ev.normal[2] / nl];
+      } else if (buoyImpulse[bi]) buoyImpulse[bi] = 0;
+      const centerZM = ev.elevationM + radiusM * 0.65 + impulseZ;
       gl.uniform3f(bg.U("uCenter"), mx, my, centerZM * meterMerc);
       gl.uniform1f(bg.U("uRadius"), radiusM * meterMerc);
-      gl.uniformMatrix3fv(bg.U("uTilt"), false, tiltMatrix(ev.normal));
+      gl.uniformMatrix3fv(bg.U("uTilt"), false, tiltMatrix(tiltN));
       gl.uniform1f(bg.U("uAlpha"), Math.min(1, ev.alpha * 1.4));
       gl.uniform4f(bg.U("uFlat"), 0, 0, 0, 0);
       gl.drawElements(gl.TRIANGLES, bg.count, gl.UNSIGNED_SHORT, 0);
@@ -2830,6 +2963,9 @@ void main(){
       tier: surfPresetTier, heightFt: surfPresetHeightFt,
       current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
       time: surfTime, zoomFade: surfZoomFade, windAlpha, windAlphaTarget, crestOn, flowWind, buoyState: surfBuoyState, gridMs: window.__surfaceGridMs || null,
+      buoyTip: buoyTip ? { idx: buoyTip.idx, name: SURF_BUOYS[buoyTip.idx].name, text: buoyTip.el.textContent } : null,
+      buoyHitR: BUOY_HIT_R, buoySplash: !!buoySplash,
+      buoyImpulse: [...buoyImpulse],
       wave: surfWave ? { ...surfWave } : null,
       waveTarget: surfWaveTarget ? { ...surfWaveTarget } : null,
       waveBase: surfWaveBase ? { ...surfWaveBase } : null,

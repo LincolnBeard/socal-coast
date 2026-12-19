@@ -932,3 +932,43 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
 .mt-row span:first-child { color: var(--text-2); flex: none; }
 .mt-row strong { font-weight: 600; text-align: right; font-size: 0.78125rem; }
 .mt-note { color: var(--text-2); font-size: 0.75rem; margin-top: 6px; line-height: 1.45; }
+
+/* Clickable gold buoys (Kevin 2026-12-18): matte tooltip above
+   the buoy, splash ring + droplets at the waterline. Content
+   surface, no glass. Positioned by transform from surf.js. */
+.buoy-tip {
+  position: fixed; left: 0; top: 0; z-index: 26; pointer-events: none;
+  padding: 7px 10px; border-radius: 10px; color: var(--text);
+  font: 500 0.75rem/1.35 -apple-system, system-ui, sans-serif;
+  background: var(--matte, #10131a); border: 1px solid var(--line);
+  box-shadow: 0 4px 16px rgba(0,0,0,.28); white-space: nowrap;
+}
+.buoy-tip .bt-name { font-weight: 700; font-size: 0.8125rem; }
+.buoy-tip .bt-read b { color: #facc15; }
+.buoy-tip .bt-src { opacity: .72; font-size: 0.6875rem; }
+.buoy-splash {
+  position: fixed; left: 0; top: 0; z-index: 25; pointer-events: none;
+  width: 0; height: 0;
+}
+.buoy-splash .bs-ring {
+  position: absolute; left: -11px; top: -5px; width: 22px; height: 10px;
+  border: 2.5px solid rgba(224,247,255,.9); border-radius: 50%;
+  opacity: 0;
+}
+.buoy-splash.go .bs-ring { animation: bs-ring .8s ease-out forwards; }
+@keyframes bs-ring {
+  0% { transform: scale(.5); opacity: .95; }
+  100% { transform: scale(4.2); opacity: 0; }
+}
+.buoy-splash .bs-drop {
+  position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px;
+  border-radius: 50%; background: rgba(224,247,255,.95); opacity: 0;
+}
+.buoy-splash.go .bs-drop { animation: bs-drop .65s ease-out forwards; }
+@keyframes bs-drop {
+  0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-36px) scale(.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buoy-splash { display: none; }
+}
