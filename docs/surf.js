@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v112 · shell v94";
+  const SURF_BUILD = "surf.js v113 · shell v95";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -2075,6 +2075,23 @@
               trough: [0.012, 0.078, 0.157], mid: [0.039, 0.333, 0.471], crest: [0.220, 0.741, 0.973] },
   };
   const clonePreset = p => ({ ...p, trough: [...p.trough], mid: [...p.mid], crest: [...p.crest] });
+  // Mesh color tied to the size guide (Kevin choice 2026-12-18):
+  // mid is exactly the SW_STOPS guide color at the displayed
+  // height (swellRGB, same RGB swellRGBA paints on the lever
+  // scale), trough is that color scaled to 0.18 luminance, crest
+  // is that color mixed 0.28 toward the white-cyan glint
+  // #e0f7ff. Within-wave elevation shading then varies luminance
+  // around the guide hue, so color and size say the same thing:
+  // small day deep guide blue, medium mid cyan-blue, large pale.
+  function guideMeshColors(ft) {
+    const base = swellRGB(ft);
+    const glint = [0.878, 0.969, 1.0];
+    return {
+      trough: base.map(v => v * 0.18),
+      mid: [...base],
+      crest: base.map((v, i) => v + (glint[i] - v) * 0.28),
+    };
+  }
   let surfPresetCurrent = clonePreset(SURF_PRESETS.medium);
   let surfPresetTarget = clonePreset(SURF_PRESETS.medium);
   let surfPresetOverrideFt = null; // verification hook only, never set by UI
@@ -2086,10 +2103,15 @@
       for (const k of ["trough", "mid", "crest"]) o[k] = a[k].map((v, i) => v + (b[k][i] - v) * t);
       return o;
     };
-    if (ft <= 2) return clonePreset(SURF_PRESETS.small);
-    if (ft < 4.25) return mixP(SURF_PRESETS.small, SURF_PRESETS.medium, (ft - 2) / 2.25);
-    if (ft < 6.5) return mixP(SURF_PRESETS.medium, SURF_PRESETS.large, (ft - 4.25) / 2.25);
-    return clonePreset(SURF_PRESETS.large);
+    let o;
+    if (ft <= 2) o = clonePreset(SURF_PRESETS.small);
+    else if (ft < 4.25) o = mixP(SURF_PRESETS.small, SURF_PRESETS.medium, (ft - 2) / 2.25);
+    else if (ft < 6.5) o = mixP(SURF_PRESETS.medium, SURF_PRESETS.large, (ft - 4.25) / 2.25);
+    else o = clonePreset(SURF_PRESETS.large);
+    // Guide color overrides preset palette; existing per-frame
+    // lerp of trough/mid/crest smooths it while scrubbing.
+    Object.assign(o, guideMeshColors(ft));
+    return o;
   }
   function surfDisplayedHeightFt() {
     if (surfPresetOverrideFt != null) return surfPresetOverrideFt;
@@ -2200,8 +2222,9 @@
     let a = STOPS[0], b = STOPS[STOPS.length - 1];
     if (hFt < 8) for (let i = 0; i + 1 < STOPS.length; i++) if (hFt >= STOPS[i][0] && hFt <= STOPS[i + 1][0]) { a = STOPS[i]; b = STOPS[i + 1]; break; }
     if (hFt >= 8) a = b = STOPS[STOPS.length - 1];
-    let t = b[0] === a[0] ? 0 : (hFt - a[0]) / (b[0] - a[0]);
-    t = t * t * (3 - 2 * t);
+    // Linear interpolation, identical RGB to swellRGBA(hFt) so
+    // mesh mid color equals the lever guide color at that height.
+    const t = b[0] === a[0] ? 0 : (hFt - a[0]) / (b[0] - a[0]);
     return [0, 1, 2].map(i => (a[1][i] + (b[1][i] - a[1][i]) * t) / 255);
   }
   const SURF_COMMON = `
@@ -2771,6 +2794,14 @@ void main(){
       wave: surfWave ? { ...surfWave } : null,
       waveTarget: surfWaveTarget ? { ...surfWaveTarget } : null,
       waveBase: surfWaveBase ? { ...surfWaveBase } : null,
+      guide: surfPresetHeightFt == null ? null : {
+        heightFt: surfPresetHeightFt,
+        guideRGBA: swellRGBA(surfPresetHeightFt),
+        base255: swellRGB(surfPresetHeightFt).map(v => Math.round(v * 255)),
+        currentMid255: surfPresetCurrent.mid.map(v => Math.round(v * 255)),
+        currentTrough255: surfPresetCurrent.trough.map(v => Math.round(v * 255)),
+        currentCrest255: surfPresetCurrent.crest.map(v => Math.round(v * 255)),
+      },
     }),
   };
   const surfLayer = {
