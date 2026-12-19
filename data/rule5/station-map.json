@@ -1,0 +1,288 @@
+{
+ "version": "rule5-station-map-v1",
+ "frozen": "2026-12-18",
+ "source": "research/outlook-model-spec.md section 2.1 station sets (public); worst-of-day across set, replicates worst",
+ "breaks": {
+  "Seal Beach Pier": {
+   "stations": [
+    "OSB05",
+    "OSB04"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Bolsa Chica": {
+   "stations": [
+    "39N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Huntington Cliffs": {
+   "stations": [
+    "27N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Huntington Pier": {
+   "stations": [
+    "15N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Huntington Beach Pier": {
+   "stations": [
+    "15N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Magnolia Street": {
+   "stations": [
+    "3N",
+    "6N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "River Jetties": {
+   "stations": [
+    "0",
+    "SAR-N"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "56th Street": {
+   "stations": [
+    "6S",
+    "3S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "54th Street": {
+   "stations": [
+    "6S",
+    "3S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Newport, low 30s": {
+   "stations": [
+    "9S",
+    "6S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "40th Street": {
+   "stations": [
+    "9S",
+    "6S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "36th Street": {
+   "stations": [
+    "9S",
+    "6S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Blackies / Newport Pier": {
+   "stations": [
+    "15S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Blackies": {
+   "stations": [
+    "15S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Newport Pier": {
+   "stations": [
+    "15S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "15th Street": {
+   "stations": [
+    "15S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "The Wedge": {
+   "stations": [
+    "27S",
+    "29S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Corona del Mar": {
+   "stations": [
+    "27S",
+    "29S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Crystal Cove": {
+   "stations": [
+    "ONB39",
+    "39S"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Crescent Bay": {
+   "stations": [
+    "OLB05"
+   ],
+   "storm_gauge": "SNA",
+   "status": "partial"
+  },
+  "Rockpile": {
+   "stations": [
+    "OLB05",
+    "HEISLRZ"
+   ],
+   "storm_gauge": "SNA",
+   "status": "partial"
+  },
+  "Thalia Street": {
+   "stations": [
+    "S16",
+    "VICTRAZ"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Agate Street": {
+   "stations": [
+    "S15",
+    "PEARLZ"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Brooks Street": {
+   "stations": [
+    "S9",
+    "S7"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Aliso Beach": {
+   "stations": [
+    "S9",
+    "S10"
+   ],
+   "storm_gauge": "SNA",
+   "status": "fitted"
+  },
+  "Salt Creek": {
+   "stations": [
+    "S2",
+    "OSL25"
+   ],
+   "storm_gauge": "NFG",
+   "status": "fitted"
+  },
+  "Doheny State Beach": {
+   "stations": [
+    "S-0",
+    "S-3"
+   ],
+   "storm_gauge": "NFG",
+   "status": "fitted"
+  },
+  "Poche Beach": {
+   "stations": [
+    "S-15"
+   ],
+   "storm_gauge": "NFG",
+   "status": "fitted"
+  },
+  "San Clemente Pier": {
+   "stations": [
+    "S-19"
+   ],
+   "storm_gauge": "NFG",
+   "status": "partial"
+  },
+  "204s": {
+   "stations": [
+    "S-19"
+   ],
+   "storm_gauge": "NFG",
+   "status": "partial"
+  },
+  "T-Street": {
+   "stations": [
+    "S-19"
+   ],
+   "storm_gauge": "NFG",
+   "status": "partial"
+  },
+  "San Clemente State Beach": {
+   "stations": [
+    "S-21",
+    "S-23"
+   ],
+   "storm_gauge": "NFG",
+   "status": "fitted"
+  },
+  "Cottons": {
+   "stations": [
+    "S-23"
+   ],
+   "storm_gauge": "NFG",
+   "status": "insufficient-data-proxy"
+  },
+  "Upper Trestles": {
+   "stations": [
+    "S-23"
+   ],
+   "storm_gauge": "NFG",
+   "status": "insufficient-data-proxy"
+  },
+  "Middles": {
+   "stations": [
+    "S-23"
+   ],
+   "storm_gauge": "NFG",
+   "status": "insufficient-data-proxy"
+  },
+  "San Onofre": {
+   "stations": [],
+   "storm_gauge": null,
+   "status": "insufficient-data"
+  },
+  "Lower Trestles": {
+   "stations": [],
+   "storm_gauge": null,
+   "status": "insufficient-data"
+  },
+  "Church": {
+   "stations": [],
+   "storm_gauge": null,
+   "status": "insufficient-data"
+  }
+ },
+ "unmatched_station_rule": "BeachWatch stations in no break set are ignored for Rule 5 and logged by station id in join output; never reassigned after freeze without a dated packet version",
+ "no_station_break_rule": "breaks with empty stations or insufficient-data status are excluded from primary scoring and listed as excluded; proxy-station breaks excluded from primary, reported only in a labeled sensitivity stratum"
+}

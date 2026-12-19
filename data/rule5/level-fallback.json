@@ -1,0 +1,21 @@
+{
+ "version": "rule5-level-fallback-v1",
+ "frozen": "2026-12-18",
+ "derivation": "research/outlook-model-spec.md section 5.1 leave-one-water-year-out post-storm aggregates (n=7855, fails=784); two-state rates solved exactly from published miss/false-alarm rates; no live label used",
+ "level_probability": {
+  "low": 0.047093596059113306,
+  "elevated": 0.1960431654676259,
+  "high": 0.1960431654676259
+ },
+ "level_split_note": "elevated and high share the flagged rate: published aggregates do not identify the split, and inventing one would be tuning",
+ "calibrated_rule_probability": {
+  "dirty": 0.2202441505595117,
+  "clean": 0.059602649006622516
+ },
+ "persistence_probability": {
+  "prior_fail": 0.1960431654676259,
+  "prior_pass": 0.047093596059113306,
+  "no_prior": 0.09980903882877148
+ },
+ "pooled_fail_rate": 0.09980903882877148
+}

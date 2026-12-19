@@ -648,10 +648,11 @@ def _outlook_reason(entry, level, posted, storm=False):
     return "Typical for this break."
 
 
-def outlook_for(name, lat, lon, gauges, county, now):
-    """The fitted runoff outlook for one break, or None when the break
-    has no fit or the gauge feed cannot support a call. Wire shape
-    only (spec section 6): level, window dates, one-line reason."""
+def _outlook_compute(name, lat, lon, gauges, county, now):
+    """Internal outlook computation. Returns the wire outlook plus the
+    risk r exactly as issued and its inputs, for the Rule 5 private
+    probability mirror (research/RULE5_PACKET.md). Never served: the
+    wire shape stays level/window/reason only (spec section 6)."""
     entry = _outlook_entry(name, lat, lon)
     if not entry:
         return None
@@ -703,9 +704,54 @@ def outlook_for(name, lat, lon, gauges, county, now):
         frm = today + timedelta(days=start if start is not None else OUTLOOK_HORIZON_DAYS)
         window = {"from": max(frm, today).isoformat(),
                   "to": (today + timedelta(days=end)).isoformat() if end is not None else None}
-    return {"level": level, "window": window,
-            "reason": _outlook_reason(entry, level, posted,
-                                      storm=storm_in is not None and storm_in >= RAIN_THRESHOLD_IN)}
+    r_now = _outlook_risk(entry, storm_in, t_now, partial, runoff)
+    return {"outlook": {"level": level, "window": window,
+                        "reason": _outlook_reason(
+                            entry, level, posted,
+                            storm=storm_in is not None
+                            and storm_in >= RAIN_THRESHOLD_IN)},
+            "r": r_now, "level_pre_county": levels[0],
+            "county_posted": bool(posted), "storm_in": storm_in,
+            "storm_day_t": t_now,
+            "runoff_state": (runoff or {}).get("state"),
+            "gauge_id": gid, "status": status, "partial": partial}
+
+
+def outlook_for(name, lat, lon, gauges, county, now):
+    """The fitted runoff outlook for one break, or None when the break
+    has no fit or the gauge feed cannot support a call. Wire shape
+    only (spec section 6): level, window dates, one-line reason."""
+    got = _outlook_compute(name, lat, lon, gauges, county, now)
+    return got["outlook"] if got else None
+
+
+def all_outlook_risks(now=None):
+    """Per-break risk r as issued, for the Rule 5 private mirror only.
+    Not wired to any API route; r never leaves the server on the wire."""
+    now = now or datetime.now().astimezone()
+    breaks = _load_outlook_breaks()
+    if not breaks:
+        return {"updated": now.isoformat(), "breaks": []}
+    try:
+        gauges = fetch_json(GAUGES_API).get("gauges") or []
+    except Exception:
+        gauges = []
+    try:
+        county = county_status()
+    except Exception:
+        county = None
+    out = []
+    for name, entry in sorted(breaks.items()):
+        pin = entry.get("pin")
+        if not pin:
+            continue
+        got = _outlook_compute(name, pin[0], pin[1], gauges, county, now)
+        if got:
+            row = {"name": name, "pin": pin}
+            row.update(got)
+            out.append(row)
+    _ledger_save(now, force=True)
+    return {"updated": now.isoformat(), "breaks": out}
 
 
 def all_outlooks(now=None):
