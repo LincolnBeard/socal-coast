@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v116 · shell v98";
+  const SURF_BUILD = "surf.js v117 · shell v99";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -329,9 +329,9 @@
   function waterCap(rs, posted) {
     if (!rs) return null;
     const cands = [];
-    if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Water: dirty from rain." });
-    if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Water: rain is washing runoff in." });
-    if (posted) { const e = new Date(); e.setHours(23, 59, 59, 999); cands.push({ until: e, reason: "Water: county posting in effect for this beach." }); }
+    if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Dirty water from rain." });
+    if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Rain washing runoff in." });
+    if (posted) { const e = new Date(); e.setHours(23, 59, 59, 999); cands.push({ until: e, reason: "County posting in effect." }); }
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
@@ -419,7 +419,7 @@
     const n = MOP_NORMALS[m.point];
     if (n != null && m.dp_deg != null) {
       const d = Math.round(angOff(m.dp_deg, n)); // classified on the shown whole degree, so label and number agree
-      parts.push(`${d < 12 ? "Straight-on swell, closeout risk" : d <= 40 ? "Angled swell, peeling" : "Steep angle, fast sections"} (swell angle ${d}° off straight-on)`);
+      parts.push(d < 12 ? "Straight-on, closeout risk" : d <= 40 ? "Angled, peeling" : "Steep angle, fast sections");
       // Swell angle glyph: a fixed schematic (shore at the bottom,
       // straight-on vertical), never a compass bearing. S is the signed
       // offset dp - normal; the same number in coming-from or travel
@@ -433,14 +433,14 @@
     }
     if (m.hs_m != null && m.tp_s > 0) {
       const s0 = m.hs_m / (1.56 * m.tp_s * m.tp_s);
-      parts.push(s0 < 0.010 ? "Pitching tendency" : "Spilling tendency");
+      parts.push(s0 < 0.010 ? "Pitching" : "Spilling");
     }
-    return parts.length ? `<br><span class="mop-shape">${glyph}Model read: ${parts.join(" · ")}</span>` : "";
+    return parts.length ? `<br><span class="mop-shape">${glyph}${parts.join(" · ")}</span>` : "";
   }
   function mopLine(m, fc) {
     if (!m || m.hs_m == null) return "";
     const age = m.t ? ageTxt(m.t) : "";
-    return `<div class="src-line">Nearshore model${fc ? " now" : ""} (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(m.point)}): <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""} at 10 m depth${m.proxy ? " · harbor-mouth proxy" : ""}${age ? ` · model ${age}` : ""}${mopShape(m)}</div>`;
+    return `<div class="src-line">Model <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""}${m.proxy ? " · proxy" : ""}${age ? ` · ${age}` : ""}${mopShape(m)}</div>`;
   }
   // ---------------- wave mesh tile (brief: research/PARTITION_TILE_BRIEF.md)
   // Superposition surface in the spot sheet: the served /api/partitions
@@ -506,8 +506,8 @@
     const el = document.createElement("div");
     el.className = "meshtile";
     el.innerHTML = `<div class="mt-stage"><canvas class="mt-gl" width="780" height="430" aria-hidden="true"></canvas>` +
-      `<div class="mt-gauge">height gauge<br><strong>height ×${MESH_HEIGHT_X}</strong></div>` +
-      `<div class="mt-shore">— SHORE —</div></div><div class="mt-legend"></div>`;
+      `<div class="mt-gauge"><strong>×${MESH_HEIGHT_X}</strong></div>` +
+      `</div><div class="mt-legend"></div>`;
     const canvas = el.querySelector(".mt-gl");
     const gl = canvas.getContext("webgl", { antialias: true });
     if (!gl) return null;
@@ -608,13 +608,12 @@
     const kindName = { swell: "Swell", wind_sea: "Wind sea", bulk: "Combined model" };
     const rows = tile.comps.map(c => {
       const L = Math.round(1.56 * c.tp_s * c.tp_s);
-      return `<div class="mt-row"><span>${kindName[c.kind] || esc(c.kind)}</span><strong>${(c.hs_m * M2FT).toFixed(1)} ft · ${Math.round(c.tp_s)} s · from ${compass16(c.dp_deg)} ${Math.round(c.dp_deg)}° · wavelength ${L} m</strong></div>`;
+      return `<div class="mt-row"><span>${kindName[c.kind] || esc(c.kind)}</span><strong>${(c.hs_m * M2FT).toFixed(1)} ft · ${Math.round(c.tp_s)} s · ${compass16(c.dp_deg)} ${Math.round(c.dp_deg)}°</strong></div>`;
     }).join("");
     const t = entry && entry.t ? entry.t : (d.mop && d.mop.t);
     const age = t ? ageTxt(t) : "";
     tile.el.querySelector(".mt-legend").innerHTML =
-      `<div class="mt-k">Wave components · CDIP MOP model${age ? ` · model ${age}` : ""}</div>${rows}` +
-      `<div class="mt-note">Tray 900 × 650 m, shore at the front. Height ×${MESH_HEIGHT_X}, motion ${MESH_TIMESCALE}×, crest spacing is the model wavelength.${bulkFallback ? " Combined model only: no component split available for this break right now." : ""}</div>`;
+      `${rows}<div class="mt-note">CDIP MOP model${age ? ` · ${age}` : ""}</div>`;
   }
   // Mount into the sheet placeholder for break d, or stop if the
   // sheet closed / mode changed. Called at the end of renderSheet
@@ -654,11 +653,10 @@
     tile.raf = requestAnimationFrame(frame);
   }
   function outlookLine(o, cap) {
-    if (!o) return "";
+    if (!o || o.level === "low") return "";
     const names = { high: "Likely dirty", elevated: "Possibly dirty" };
     let head = "";
-    if (o.level === "low") head = esc(o.reason);
-    else {
+    {
       let w = "";
       const winEnd = o.window && o.window.to ? new Date(o.window.to + "T23:59:59") : null;
       if (o.window && cap && cap.until && winEnd && cap.until > winEnd) {
@@ -667,15 +665,15 @@
         // longer rule instead.
         const u = `${cap.until.toLocaleDateString([], { weekday: "short" })} ${cap.until.toLocaleTimeString([], { hour: "numeric" })}`;
         w = cap.reason && cap.reason.includes("county")
-          ? ` A county posting runs longer here, past ${u}.`
-          : ` The 72-hour rule runs longer here, to ${u}.`;
+          ? ` County posting runs longer, past ${u}.`
+          : ` 72 h rule runs longer, to ${u}.`;
       } else if (o.window) {
         const f = dstr(o.window.from);
-        w = o.window.to ? ` Clearing window ${f} to ${dstr(o.window.to)}.` : " No clearing inside the 21-day window; the county's samples decide.";
+        w = o.window.to ? ` Clears ${f} to ${dstr(o.window.to)}.` : " County samples decide.";
       }
-      head = `<b>${names[o.level] || o.level}</b>.${w} ${esc(o.reason)}`;
+      head = `<b>${names[o.level] || o.level}</b>.${w}`;
     }
-    return `<div class="w-line outlook">Water outlook: ${head}</div>`;
+    return `<div class="w-line outlook">Outlook: ${head}</div>`;
     function dstr(iso) {
       const p = (iso || "").split("-").map(Number);
       return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString([], { month: "short", day: "numeric" }) : iso;
@@ -690,7 +688,7 @@
     else if (outlook.window) until = new Date(Date.now() + 6 * 86400000);
     else if (flatCap) until = flatCap.until;
     else until = new Date(Date.now() + 72 * 3600000);
-    return { until, reason: outlook.level === "high" ? "Water: dirty, per this break's outlook." : "Water: possibly dirty, per this break's outlook." };
+    return { until, reason: outlook.level === "high" ? "Dirty water (outlook)." : "Possibly dirty water (outlook)." };
   }
   // ---------------- NWS surf zone forecast ----------------
   let nwsCache = null;
@@ -732,11 +730,10 @@
     const el = $("#nws"); if (!el) return;
     if (!n || (!n.rip && !n.surf)) { el.innerHTML = ""; return; }
     const bits = [];
-    if (n.rip) bits.push(`Rip current risk <b>${esc(n.rip)}</b>`);
+    if (n.rip) bits.push(`Rip risk <b>${esc(n.rip)}</b>`);
     if (n.surf) bits.push(`Surf <b>${esc(n.surf)}</b>`);
-    if (n.temp && nwsTempPlausible(n.temp)) bits.push(`Water <b>${esc(n.temp)}</b>`);
     const adv = n.adv ? `<div class="g-s">${esc(n.adv.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()))}</div>` : "";
-    el.innerHTML = `<div class="glance-card nws"><div class="g-k">NWS · Orange County coast</div><div class="g-v" style="font-size:13.5px">${bits.join(" · ")}</div>${adv}</div>`;
+    el.innerHTML = `<div class="glance-card nws"><div class="g-k">NWS</div><div class="g-v" style="font-size:13.5px">${bits.join(" · ")}</div>${adv}</div>`;
   }
   // ---------------- our data server (buoys), when configured ----------------
   let serverSpots = null, serverTried = false;
@@ -1069,9 +1066,9 @@
       }
     }
     const t = $("#sc-title");
-    if (t) t.textContent = selIdx == null ? "Surf right now" : "Surf forecast";
+    if (t) t.textContent = "";
     const s = $("#sc-sub");
-    if (s) s.textContent = selIdx == null ? "Live buoys + offshore model" : `${selLabel()} · offshore model`;
+    if (s) s.textContent = "";
     renderTide();
     renderSwell();
     drawStaticFlow(false);
@@ -1103,9 +1100,9 @@
     if (selIdx == null) {
       let nx = null;
       for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
-      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}${nx ? ` \u00b7 ${nx.kind} ${nx.ft.toFixed(1)} ft at ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
+      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.ft.toFixed(1)} ft ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
     } else {
-      txt.textContent = `${td.ft.toFixed(1)} ft, ${td.rising ? "rising" : "falling"}`;
+      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}`;
     }
   }
   // The swell scale gets a marker: the size at the center of the map
@@ -1171,7 +1168,7 @@
       const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
       return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title">Surf right now</div><div id="sc-sub">Live buoys + offshore model</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide · Newport</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves · map center</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
+    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title"></div><div id="sc-sub"></div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
@@ -1215,7 +1212,7 @@
       if (tapPopup) tapPopup.remove();
       const wrap = document.createElement("div");
       wrap.className = "tappop";
-      wrap.innerHTML = `<div class="tp-t">Surf spot here?</div><div class="tp-s">${lat.toFixed(3)}°, ${lng.toFixed(3)}°</div><input class="tp-name" type="text" value="My spot" aria-label="Name for this spot"><button class="tp-add" type="button">Add this spot</button>`;
+      wrap.innerHTML = `<div class="tp-t">Add spot here?</div><input class="tp-name" type="text" value="My spot" aria-label="Name for this spot"><button class="tp-add" type="button">Add</button>`;
       tapPopup = new maplibregl.Popup({ closeButton: true, maxWidth: "240px" }).setLngLat([lng, lat]).setDOMContent(wrap).addTo(m);
       $(".tp-add", wrap).onclick = () => {
         const name = ($(".tp-name", wrap).value || "").trim() || "My spot";
@@ -1311,11 +1308,11 @@
     const box = $("#spots"); if (!box || $("#addspot")) return;
     const wrap = document.createElement("div");
     wrap.id = "addspot";
-    wrap.innerHTML = `<button class="as-open" type="button">+ Add your own spot</button>
+    wrap.innerHTML = `<button class="as-open" type="button">+ Add spot</button>
       <div class="as-form" hidden>
-        <input class="as-addr" type="text" placeholder="Beach, street address, or place" autocomplete="off">
-        <input class="as-name" type="text" placeholder="Name for it (optional)" autocomplete="off">
-        <div class="as-row"><button class="as-find" type="button">Find it</button><button class="as-cancel" type="button">Cancel</button></div>
+        <input class="as-addr" type="text" placeholder="Beach or place" autocomplete="off">
+        <input class="as-name" type="text" placeholder="Name (optional)" autocomplete="off">
+        <div class="as-row"><button class="as-find" type="button">Find</button><button class="as-cancel" type="button">Cancel</button></div>
         <div class="as-msg"></div>
         <div class="as-results"></div>
       </div>`;
@@ -1326,14 +1323,14 @@
     $(".as-cancel", wrap).onclick = () => { form.hidden = true; $(".as-open", wrap).hidden = false; msg.textContent = ""; results.innerHTML = ""; };
     $(".as-find", wrap).onclick = async () => {
       const q = addr.value.trim();
-      if (!q) { msg.textContent = "Type an address or beach name first."; return; }
+      if (!q) { msg.textContent = "Type a beach or place."; return; }
       msg.textContent = "Looking…"; results.innerHTML = ""; syncSearchCard();
       const lib = libMatch(q);
-      const libHtml = lib.map((sp, i) => `<button type="button" data-rlib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
+      const libHtml = lib.map((sp, i) => `<button type="button" data-rlib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">spot</span></button>`).join("");
       try {
         const rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`);
-        if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try adding the city, like “Salt Creek Beach, Dana Point”."; return; }
-        msg.textContent = "Tap the right one:";
+        if (!lib.length && !rs.length) { msg.textContent = "Not found. Try adding the city."; return; }
+        msg.textContent = "";
         results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
         $$("[data-rlib]", results).forEach(b => b.onclick = () => {
           const sp = lib[+b.dataset.rlib];
@@ -1351,7 +1348,7 @@
           if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
           loadSurf();
         });
-      } catch (e) { msg.textContent = "The address lookup did not answer. Try again in a moment."; }
+      } catch (e) { msg.textContent = "Lookup failed. Try again."; }
     };
   }
   // favorites, stored on this device only
@@ -1479,7 +1476,7 @@
     let any = false;
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
-    if (em) em.textContent = crestState === "failed" ? "model surface unavailable"
+    if (em) em.textContent = crestState === "failed" ? "unavailable"
       : crestState === "ready" ? ""
       : "loading…";
     lg.hidden = !any;
@@ -2675,9 +2672,9 @@ void main(){
     el.setAttribute("role", "status");
     el.innerHTML = `<div class="bt-name">${esc(buoy.name)}</div>` +
       (br && prim
-        ? `<div class="bt-read"><b>${(br.tot * 3.28084).toFixed(1)} ft</b> · ${Math.round(prim.tp_s)} s · from ${compass16(prim.dp_deg)} ${Math.round(prim.dp_deg)}°</div>` +
-          `<div class="bt-src">${esc(br.name)} · CDIP MOP model${age ? ` · ${esc(age)}` : ""}</div>`
-        : `<div class="bt-src">Model read unavailable</div>`);
+        ? `<div class="bt-read"><b>${(br.tot * 3.28084).toFixed(1)} ft</b> · ${Math.round(prim.tp_s)} s · ${compass16(prim.dp_deg)} ${Math.round(prim.dp_deg)}°</div>` +
+          `<div class="bt-src">Model${age ? ` · ${esc(age)}` : ""}</div>`
+        : `<div class="bt-src">Model unavailable</div>`);
     document.body.appendChild(el);
     buoyTip = { idx, el };
     if (!REDUCED) {
@@ -3315,10 +3312,9 @@ void main(){
     if (!card) { card = document.createElement("div"); card.id = "spotview-card"; document.body.appendChild(card); }
     const L = Math.round(1.56 * mo.tp_s * mo.tp_s);
     const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : "";
-    card.innerHTML = `<div class="sv-k">Spot view · ${esc(spot.name)}</div>
+    card.innerHTML = `<div class="sv-k">${esc(spot.name)}</div>
       <div class="sv-v">${esc(d.verdict)}${capTxt}</div>
-      <div class="sv-m">Nearshore model (<a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a> MOP ${esc(mo.point)}): <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · swell from ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}° at 10 m depth${mo.proxy ? " · harbor-mouth proxy" : ""}${mo.t ? ` · model ${ageTxt(mo.t)}` : ""}</div>
-      <div class="sv-m">Crest spacing is the model wavelength at ${esc(spot.name)} (${L} m); motion sped up ${SPOTVIEW_TIMESCALE}×.</div>
+      <div class="sv-m">Model <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}°${mo.proxy ? " · proxy" : ""}${mo.t ? ` · ${ageTxt(mo.t)}` : ""}</div>
       <button type="button" class="sv-exit" aria-label="Exit spot view">Exit</button>`;
     card.hidden = false;
     $(".sv-exit", card).onclick = () => exitSpotView();
@@ -3469,7 +3465,7 @@ void main(){
       // part the ellipsis cut.
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
-        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${x.buoyWtmp == null ? "" : " · " + Math.round(x.buoyWtmp) + "° water"}`;
+        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${x.buoyWtmp == null ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
       return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span></button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
@@ -3479,7 +3475,7 @@ void main(){
       const missing = favs.filter(n => !lastAll.some(x => x.spot.name === n));
       html += missing.map(n => {
         const sp = SPOT_LIBRARY.find(s => s.name === n);
-        return sp ? `<button type="button" class="hs-chip" data-hslib="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Tap to load</span></button>` : "";
+        return sp ? `<button type="button" class="hs-chip" data-hslib="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Load</span></button>` : "";
       }).join("");
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
@@ -3511,10 +3507,10 @@ void main(){
       for (const el of els) {
         const o = OUTLETS[el.dataset.county]; if (!o) continue;
         const link = ` <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
-        if (!c || !c.ok) { el.innerHTML = `County status unavailable right now.${link}`; continue; }
+        if (!c || !c.ok) { el.innerHTML = `County status unavailable.${link}`; continue; }
         const hit = o.match.some(m => (c.postings || "").toLowerCase().includes(m));
-        if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posting in effect for this beach.</b> Official status:${link}`; }
-        else el.innerHTML = `Not on the county's posting list right now. That is not an all-clear: postings change on samples, not on the clock.${link}`;
+        if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posted.</b>${link}`; }
+        else el.innerHTML = `Not county-posted.${link}`;
       }
     });
   }
@@ -3609,8 +3605,8 @@ void main(){
         return {
           big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
           windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
-          tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft at ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
-          verdict: fc.verdict, cls: fc.cls, why: fc.why, source: "Offshore model (forecast)",
+          tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+          verdict: fc.verdict, cls: fc.cls, why: fc.capped ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)",
           timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
           dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
           dialW: fc.wind ? { deg: (fc.wind.dir + 180) % 360, mph: fc.wind.mph, label: fc.wind.label } : null,
@@ -3622,8 +3618,8 @@ void main(){
       stale: !!(d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > 3 * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
-      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft at ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
-      verdict: d.verdict, cls: d.cls, why: d.why, source: d.buoyObs ? `${d.source} · measured ${ageTxt(d.buoyObs)}` : d.source,
+      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+      verdict: d.verdict, cls: d.cls, why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
       timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
       dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : (degFromLabel(d.swellDirLabel) != null ? { deg: (degFromLabel(d.swellDirLabel) + 180) % 360, ft: d.swellFt } : null),
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
@@ -3659,7 +3655,7 @@ void main(){
     const subLine = subBits.length ? ` <small>${subBits.join(" · ")}</small>` : "";
     const tideTxt = view.tideTxt;
     const windTxt = view.windTxt;
-    const distTxt = userPos ? `<span>From you <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " · nearest" : ""}</b></span>` : "";
+    const distTxt = userPos ? `<span><b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi</b>${isNearest ? " · nearest" : ""}</span>` : "";
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
     let water = "";
@@ -3670,30 +3666,26 @@ void main(){
       const gname = esc(d.gauge.short || d.gauge.name);
       const outlet = OUTLETS[d.spot.name] || null;
       let line;
-      if (rs.state === "raining") line = outlet
-        ? `still raining near ${gname}. The 72 hour clock starts when the rain stops. This break drains ${outlet.drain}, where county samples often keep failing after the clock runs out.`
-        : `still raining near ${gname}. The 72 hour clock starts when the rain stops. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
+      if (rs.state === "raining") line = "Raining. 72 h clock starts when rain stops.";
       else if (rs.state === "dirty") {
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
         line = outlet
-          ? `dirty water. The usual 72 hour wait ends around ${when} (about ${rs.hoursLeft}h left), but this break drains ${outlet.drain}, and county samples here have kept failing past that mark after most storms. Treat the clock as a floor, not an all-clear.`
-          : `dirty water, clears around ${when} (about ${rs.hoursLeft}h left). <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
-      } else if (rs.state === "unknown") line = `no usable gauge readings near ${gname}, so the runoff state is unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">Check OC Health beach status</a> before getting in.`;
-      else line = outlet
-        ? `past the 72 hour window, but this break drains ${outlet.drain}. The county lifts postings on passing samples, not on the clock, so read the county line above before you call it clean.`
-        : `no runoff flag. ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in over the last 72 hours is under the 0.20 in county advisory threshold.`;
+          ? `Dirty water. Clock ends ${when}; county samples may run longer.`
+          : `Dirty water until ${when}.`;
+      } else if (rs.state === "unknown") line = `Runoff unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
+      else line = outlet ? "Past 72 h. County samples decide." : "";
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
       const gMi = d.gauge.lat != null ? ` (${Math.hypot((d.gauge.lat - d.spot.lat) * 69, (d.gauge.lon - d.spot.lon) * 55).toFixed(1)} mi away)` : "";
-      const rainLine = rs.state === "unknown" ? `<div class="w-line">Rain at ${gname}${gMi}: no usable readings</div>` : `<div class="w-line">Rain at ${gname}${gMi}: ${r24} in last 24h · ${(rs.g72 == null ? 0 : rs.g72).toFixed(2)} in storm total</div>`;
+      const rainLine = "";
       // Water temperature: the buoy's own WTMP is the live source (the
       // NWS zone text carried it until Dec 2026, when the SRF dropped
       // the field; the NWS line stays as a fallback if it returns).
       const temp = d.buoyWtmp != null
-        ? `<div class="w-line">Water temp ${Math.round(d.buoyWtmp)}° (buoy ${esc(d.buoyStation || "")}${d.buoyObs ? `, ${ageTxt(d.buoyObs)}` : ""})</div>`
-        : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">Water temp ${esc(nwsCache.temp)} (NWS)</div>` : "");
-      const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking ocbeachinfo.com…</div>` : "";
-      const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out of the water at this break.</b></div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}<div class="w-line">Runoff: ${line}</div>${rainLine}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
+        ? `<div class="w-line">${Math.round(d.buoyWtmp)}° water</div>`
+        : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">${esc(nwsCache.temp.replace(/ degrees/i, "°"))} water</div>` : "");
+      const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking…</div>` : "";
+      const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
+      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -3708,33 +3700,33 @@ void main(){
         const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
         const tm = tideAt(mid);
         const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
-        const winWord = view.bestWin.avg >= 45 ? "Best window" : "Least bad window";
+        const winWord = view.bestWin.avg >= 45 ? "Best" : "Least bad";
         bestTxt = `${winWord} ${hrLabel(view.bestWin.start)} to ${hrLabel(view.bestWin.end)}${tideTxt}`;
       } else if (view.timeline.filter(c => !c.night).every(c => c.capped)) {
         // Every daylight hour is under the water cap (audit T-1): no
         // window exists, and the header says so instead of pointing
         // at the least bad capped hours.
         const r = d.cap && d.cap.reason && d.cap.reason.includes("county") ? "county posting" : d.cap && d.cap.reason && d.cap.reason.includes("outlook") ? "dirty water outlook" : "dirty water";
-        bestTxt = `No window ${dayWord === "Today" ? "today" : dayWord}: ${r}`;
-      } else bestTxt = "Best window was earlier today";
-      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}, hour by hour</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
+        bestTxt = `No window: ${r}`;
+      } else bestTxt = "Best was earlier";
+      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
     let sv = "";
     if (inSheet && d.mop && d.mop.hs_m != null && d.mop.tp_s > 0 && d.mop.dp_deg != null) {
-      sv = `<div class="svrow"><button type="button" class="sv-open" data-spotview="${esc(d.spot.name)}">Spot view</button><span class="sv-hint">Pitched view from the beach, crest spacing from the model period</span></div>`;
+      sv = `<div class="svrow"><button type="button" class="sv-open" data-spotview="${esc(d.spot.name)}">Spot view</button></div>`;
     }
     let ci = "";
     if (inSheet) {
       const exCi = ciTodayRec(d.spot.name);
-      ci = `<div class="cirow">${exCi ? `<span class="ci-done">Checked in today.</span>` : ""}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Surfing here? Check in when you get out"}</button></div>`;
+      ci = `<div class="cirow">${exCi ? `<span class="ci-done">Checked in</span>` : ""}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button></div>`;
     }
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
-      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Next tide (Newport) <b>${tideTxt}</b></span><span>Source <b>${esc(view.source || "Offshore model")}</b></span>${distTxt}</div>
+      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
       ${mopLine(d.mop, selIdx != null)}
-      <div class="why">${view.why.map(w => esc(w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}</div>
+      ${view.why.length ? `<div class="why">${esc(view.why[0])}</div>` : ""}
       ${dayline}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
       ${water}
@@ -3772,15 +3764,14 @@ void main(){
       if (fb) {
         const tl = dayTimeline(fb.d, Math.floor(selIdx / 24));
         const bw2 = tl ? bestWinFor(tl, Math.floor(selIdx / 24) === 0) : null;
-        g.innerHTML = `<div class="glance-card"><div class="g-k">Forecast · ${esc(selLabel())}</div><div class="g-v">Best then: ${esc(fb.d.spot.name)}, ${fb.fc.tot == null ? "—" : fmtFt(fb.fc.tot)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best window that day: ${esc(fb.d.spot.name)}, ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}.</div>` : ""}</div>`;
+        g.innerHTML = `<div class="glance-card"><div class="g-k">${esc(selLabel())}</div><div class="g-v">Best: ${esc(fb.d.spot.name)} · ${fb.fc.tot == null ? "—" : fmtFt(fb.fc.tot)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)} · ${esc(fb.d.spot.name)}</div>` : ""}</div>`;
       }
     } else if (g && all.length) {
       const best = [...all].sort((a, b) => b.score - a.score)[0];
       const near = userPos ? [...all].sort((a, b) => distMi(userPos.lat, userPos.lon, a.spot.lat, a.spot.lon) - distMi(userPos.lat, userPos.lon, b.spot.lat, b.spot.lon))[0] : null;
-      const bg = best.gauge && best.gauge.in ? ` Rain 24h near ${esc(best.spot.name)}: ${best.gauge.in["24h"].toFixed(2)} in.` : "";
       const bw = [...all].filter(d => d.bestWin).sort((a, b) => b.bestWin.avg - a.bestWin.avg)[0];
-      const bwTxt = bw ? `<div class="g-s">Best window today: ${esc(bw.spot.name)}, ${hrLabel(bw.bestWin.start)} to ${hrLabel(bw.bestWin.end)}.</div>` : "";
-      g.innerHTML = `<div class="glance-card"><div class="g-k">Quick check</div><div class="g-v">Best now: ${esc(best.spot.name)}, ${best.totalFt == null ? "—" : fmtFt(best.totalFt)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div><div class="g-s">${near ? `Nearest: ${esc(near.spot.name)}, ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi away.` : ""}${bg}</div>${bwTxt}</div>`;
+      const bwTxt = bw ? `<div class="g-s">Best ${hrLabel(bw.bestWin.start)} to ${hrLabel(bw.bestWin.end)} · ${esc(bw.spot.name)}</div>` : "";
+      g.innerHTML = `<div class="glance-card"><div class="g-v">Best: ${esc(best.spot.name)} · ${best.totalFt == null ? "—" : fmtFt(best.totalFt)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div>${near ? `<div class="g-s">Nearest: ${esc(near.spot.name)} · ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi</div>` : ""}${bwTxt}</div>`;
     }
   }
   // Re-entrancy guard: a second loadSurf while one is running used to
@@ -3863,7 +3854,7 @@ void main(){
       lastAll = all;
       paintSpots(all);
     } catch (e) {
-      box.innerHTML = `<p class="muted" style="font-size:12.5px">Surf data could not load. Check your connection and reopen the Surf tab.</p>`;
+      box.innerHTML = `<p class="muted" style="font-size:12.5px">Surf data could not load. Check your connection and reopen.</p>`;
       surfLoaded = false;
     }
   }
@@ -3895,14 +3886,14 @@ void main(){
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind</div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
       const sf = document.createElement("button");
       sf.id = "searchfield"; sf.type = "button";
-      sf.setAttribute("aria-label", "Search for your local spot");
-      sf.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Search for your local spot</span>`;
+      sf.setAttribute("aria-label", "Search spots");
+      sf.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Search spots</span>`;
       sf.onclick = () => openSearch();
       document.body.appendChild(sf);
     }
@@ -3931,7 +3922,7 @@ void main(){
       // the capsule into the field, results hang below it as a card.
       const wrap = document.createElement("div");
       wrap.id = "so-inwrap"; wrap.hidden = true;
-      wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach, street address, or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button>`;
+      wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button>`;
       const brand = $("#brand"); if (brand) brand.appendChild(wrap);
       $(".so-cancel", wrap).onclick = () => closeSearch();
       $(".so-in", wrap).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
@@ -4040,7 +4031,7 @@ void main(){
     if (!d && lastAll) d = lastAll.find(x => x.spot.name === sheetName) || null;
     let nearest = null, nd = 1e9;
     if (userPos && lastAll) for (const x of lastAll) { const dd = distMi(userPos.lat, userPos.lon, x.spot.lat, x.spot.lon); if (dd < nd) { nd = dd; nearest = x.spot.name; } }
-    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : `<p class="muted" style="font-size:12.5px">Loading this spot…</p>`;
+    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : `<p class="muted" style="font-size:12.5px">Loading…</p>`;
     $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
     fillCountyLines(cardBox);
@@ -4050,7 +4041,7 @@ void main(){
     if (previewData) {
       const nm = previewData.spot.name;
       const exists = allSpots().some(s => s.name === nm);
-      saveBox.innerHTML = exists ? "" : `<button class="save-btn" type="button">☆ Save this spot</button>`;
+      saveBox.innerHTML = exists ? "" : `<button class="save-btn" type="button">☆ Save spot</button>`;
       const sb = $(".save-btn", saveBox);
       if (sb) sb.onclick = () => {
         customSpots = [...customSpots, { name: nm, lat: previewData.spot.lat, lon: previewData.spot.lon, custom: true }];
@@ -4090,13 +4081,13 @@ void main(){
   function renderCheckin() {
     const cardBox = $("#sheet-card"); if (!cardBox || !ciView) return;
     const d = ciView, dr = ciDraft;
-    const callTxt = `We said: ${d.verdict}${d.totalFt == null ? "" : `, ${fmtFt(d.totalFt)} ft`}.`;
+    const callTxt = `We said ${d.verdict}${d.totalFt == null ? "" : ` · ${fmtFt(d.totalFt)} ft`}`;
     const rateBtns = ["better", "right", "worse"].map(r => `<button type="button" class="ci-b${dr.rating === r ? " on" : ""}" data-ci-rate="${r}">${RATING_WORDS[r]}</button>`).join("");
     const sizeBtns = SIZE_BANDS.map((b, i) => `<button type="button" class="ci-b ci-size${dr.size === i ? " on" : ""}" data-ci-size="${i}">${b.label}<small>${b.feet}</small></button>`).join("");
     const waterBtns = WATER_OPTS.map(o => `<button type="button" class="ci-b${dr.water.includes(o.v) ? " on" : ""}" data-ci-water="${o.v}">${o.label}</button>`).join("");
     cardBox.innerHTML = `<div class="ci-form">
-      <div class="ci-h">Quick session check</div>
-      <div class="ci-sub">${esc(d.spot.name)} · Today</div>
+      <div class="ci-h">Check-in</div>
+      <div class="ci-sub">${esc(d.spot.name)}</div>
       <div class="ci-call">${esc(callTxt)}</div>
       <div class="ci-q">How was it?</div>
       <div class="ci-btns">${rateBtns}</div>
@@ -4104,9 +4095,9 @@ void main(){
       <div class="ci-btns ci-col">${sizeBtns}</div>
       <div class="ci-q">What did the water look like? <span class="ci-opt">optional</span></div>
       <div class="ci-btns">${waterBtns}</div>
-      <button type="button" class="ci-save" data-ci-save${dr.rating ? "" : " disabled"}>Save check-in</button>
-      ${dr.rating ? "" : `<div class="ci-hint">Pick how it was to log the session. The rest is optional.</div>`}
-      <button type="button" class="ci-back" data-ci-back>Back to ${esc(d.spot.name)}</button>
+      <button type="button" class="ci-save" data-ci-save${dr.rating ? "" : " disabled"}>Save</button>
+      ${dr.rating ? "" : `<div class="ci-hint">Pick how it was. Rest optional.</div>`}
+      <button type="button" class="ci-back" data-ci-back>Back</button>
     </div>`;
     $$("[data-ci-rate]", cardBox).forEach(b => b.onclick = () => { ciDraft.rating = b.dataset.ciRate; renderCheckin(); });
     $$("[data-ci-size]", cardBox).forEach(b => b.onclick = () => { const i = parseInt(b.dataset.ciSize, 10); ciDraft.size = ciDraft.size === i ? null : i; renderCheckin(); });
@@ -4141,7 +4132,7 @@ void main(){
     const cardBox = $("#sheet-card"); if (!cardBox) return;
     cardBox.innerHTML = `<div class="ci-form">
       <div class="ci-h">Logged</div>
-      <p class="ci-receipt">Logged: ${esc(rec.spot)}, today, ${esc(parts.join(", "))}. A random ID on your phone links your answers. No name, no account.</p>
+      <p class="ci-receipt">${esc(rec.spot)} · ${esc(parts.join(", "))}. No name, no account.</p>
       <button type="button" class="ci-save" data-ci-done>Done</button>
     </div>`;
     const dn = $("[data-ci-done]", cardBox); if (dn) dn.onclick = () => exitCi();
@@ -4169,7 +4160,7 @@ void main(){
     let el = $(".surf-logbook", tab);
     if (!el) { el = document.createElement("div"); el.className = "surf-logbook"; tab.insertBefore(el, tab.firstChild); }
     const s = ciSeason();
-    el.innerHTML = `<h3>Your logbook</h3><p class="lb-line">${s.n ? `You have surfed ${s.n} time${s.n === 1 ? "" : "s"} ${s.word}. It lives on this phone only.` : "No sessions logged yet. It lives on this phone only."}</p><button type="button" class="lb-open">View logbook</button>`;
+    el.innerHTML = `<h3>Logbook</h3><p class="lb-line">${s.n ? `${s.n} session${s.n === 1 ? "" : "s"} ${s.word}` : "No sessions yet"}</p><button type="button" class="lb-open">Open</button>`;
     $(".lb-open", el).onclick = () => openLogbook();
   }
   function openLogbook() {
@@ -4187,18 +4178,18 @@ void main(){
     const list = [...ciLoad()].sort((a, b) => b.ts.localeCompare(a.ts));
     const t = ciTally();
     let tallyHtml = "";
-    if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">So far, ${t.landed} of your ${t.graded} size calls matched the instruments' band. The instruments read significant height offshore, not wave faces, so a miss is not always a misjudge.</p>`; ciCount("tally"); }
+    if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">${t.landed} of ${t.graded} size calls matched.</p>`; ciCount("tally"); }
     const rows = list.map(r => {
       const when = new Date(r.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
       const inst = r.instruments ? [
-        r.instruments.buoy_ft != null ? `Buoy read ${r.instruments.buoy_ft.toFixed(1)} ft${r.instruments.buoy_period_s != null ? ` at ${r.instruments.buoy_period_s} s` : ""} at check-in.` : "",
-        r.instruments.mop_ft != null ? `Nearshore model ${r.instruments.mop_ft.toFixed(1)} ft.` : "",
-      ].filter(Boolean).join(" ") : "";
-      const size = r.size_band != null ? ` Size: ${SIZE_BANDS[r.size_band].label.toLowerCase()}.` : "";
-      const water = r.water && r.water.length ? ` Water: ${r.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ").toLowerCase()}.` : "";
-      return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.swell_ft != null ? `, ${r.call.swell_ft.toFixed(1)} ft` : ""}. You said ${esc(RATING_WORDS[r.rating] || r.rating)}.${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
+        r.instruments.buoy_ft != null ? `Buoy ${r.instruments.buoy_ft.toFixed(1)} ft${r.instruments.buoy_period_s != null ? ` @ ${r.instruments.buoy_period_s} s` : ""}` : "",
+        r.instruments.mop_ft != null ? `Model ${r.instruments.mop_ft.toFixed(1)} ft` : "",
+      ].filter(Boolean).join(" · ") : "";
+      const size = r.size_band != null ? ` · ${SIZE_BANDS[r.size_band].label}` : "";
+      const water = r.water && r.water.length ? ` · ${r.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ")}` : "";
+      return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.swell_ft != null ? ` · ${r.call.swell_ft.toFixed(1)} ft` : ""} · You: ${esc(RATING_WORDS[r.rating] || r.rating)}${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
     }).join("");
-    cardBox.innerHTML = `<div class="lb"><div class="ci-h">Your logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions logged yet. Check in from any spot page after a surf.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
+    cardBox.innerHTML = `<div class="lb"><div class="ci-h">Logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions yet.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
     const cb = $("[data-lb-close]", cardBox); if (cb) cb.onclick = () => closeSheet();
   }
   // ---------------- B card: same-day check-in prompt ----------------
@@ -4311,14 +4302,14 @@ void main(){
     const ov = $("#searchov"); if (!ov) return;
     const q = $(".so-in", $("#so-inwrap")).value.trim();
     const msg = $(".so-msg", ov), results = $(".so-results", ov);
-    if (!q) { msg.textContent = "Type a beach, address, or place first."; return; }
+    if (!q) { msg.textContent = "Type a beach or place."; return; }
     msg.textContent = "Looking…"; results.innerHTML = "";
     const lib = libMatch(q);
-    const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">surf spot</span></button>`).join("");
+    const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">spot</span></button>`).join("");
     let rs = [];
     try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`); } catch (e) { }
-    if (!lib.length && !rs.length) { msg.textContent = "Could not find that. Try a break name, beach, or city."; syncSearchCard(); return; }
-    msg.textContent = "Tap the right one:";
+    if (!lib.length && !rs.length) { msg.textContent = "Not found. Try a break or city."; syncSearchCard(); return; }
+    msg.textContent = "";
     results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
     syncSearchCard();
     $$("[data-lib]", results).forEach(b => b.onclick = () => {
@@ -4352,9 +4343,9 @@ void main(){
     // Swell flow/glow and the Wave size wash controls are gone too:
     // the surface mesh carries wave size (Kevin 2026-12-18).
     el.innerHTML = `<h3>Surf</h3>
-      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>3D wave mesh</small></label>
-      <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
-      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>`;
+      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface</label>
+      <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow</label>
+      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins</label>`;
     tab.appendChild(el);
     const surfState = { wind: flowWind, pins: pinsOn, fronts: crestOn };
     $$("[data-surf]", el).forEach(inp => {
@@ -4374,18 +4365,17 @@ void main(){
     if (!tab || $(".surf-sources", tab)) return;
     const el = document.createElement("div");
     el.className = "surf-sources";
-    el.innerHTML = `<h3>Surf data</h3>
+    el.innerHTML = `<h3>Sources</h3>
       <ul class="src-list">
-        <li><b>NDBC buoys</b> 46222 San Pedro, 46224 Oceanside, 46086 San Clemente Basin. Measured swell height, period and direction, read by our own server.</li>
-        <li><b>CDIP MOP</b> modeled wave height at 10 m depth at the break itself, Scripps Institution of Oceanography. Data courtesy of <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>.</li>
-        <li><b>Open-Meteo Marine</b> swell and wind-wave model, and <b>Open-Meteo Forecast</b> for wind. They feed the forecast hours, the player, and the flow field.</li>
-        <li><b>NOAA Tides</b> station 9410580, Newport. High and low predictions.</li>
-        <li><b>National Weather Service</b> Surf Zone Forecast, San Diego office. Rip current risk, surf height, water temperature, advisories.</li>
-        <li><b>Rain gauges</b> LA County and regional ALERT networks, via the LA Rain aggregation. The runoff engine's storm totals and 72 hour clock.</li>
-        <li><b>OpenStreetMap and Nominatim</b> address search for adding your own spot. Basemap © OpenStreetMap contributors, via OpenFreeMap.</li>
+        <li><b>NDBC buoys</b> 46222, 46224, 46086</li>
+        <li><b>CDIP MOP</b> model. Data courtesy of <a href="https://cdip.ucsd.edu" target="_blank" rel="noopener">CDIP</a>.</li>
+        <li><b>Open-Meteo</b> marine and wind models</li>
+        <li><b>NOAA Tides</b> 9410580 Newport</li>
+        <li><b>NWS</b> Surf Zone Forecast</li>
+        <li><b>Rain gauges</b> LA County and regional ALERT</li>
+        <li>Basemap © OpenStreetMap contributors, via OpenFreeMap. Search by Nominatim.</li>
       </ul>
-      <h3>About</h3>
-      <p class="src-note">Scores are a simple local model over the data above, not a forecast office. Built on the open-source LA Rain map engine (BSD 2-Clause, Pachter Lab); the surf layer, data server, and scoring are ours. Your spots and favorites live only on this device. <a href="terms.html">Data and API terms</a>.</p>
+      <p class="src-note">Local model, not a forecast office. Check conditions in person; follow lifeguard and OC Health guidance. Built on LA Rain (BSD 2-Clause, Pachter Lab). <a href="terms.html">Terms</a></p>
       <p class="src-note" style="opacity:.55;font-size:11px">Build ${SURF_BUILD}</p>`;
     tab.appendChild(el);
   }
