@@ -1312,6 +1312,23 @@
   // CDIP's MOP backbeach trace (transect definitions, ~90 m
   // spacing) simplified to about 45 m tolerance: 162 points.
   const COAST = [[-118.4315, 33.9200], [-118.4110, 33.8812], [-118.4035, 33.8653], [-118.3998, 33.8531], [-118.3997, 33.8512], [-118.4019, 33.8494], [-118.4013, 33.8458], [-118.3999, 33.8435], [-118.3918, 33.8390], [-118.3905, 33.8366], [-118.3906, 33.8186], [-118.3929, 33.8070], [-118.3945, 33.8037], [-118.4052, 33.7996], [-118.4080, 33.7969], [-118.4069, 33.7918], [-118.4188, 33.7859], [-118.4231, 33.7818], [-118.4252, 33.7769], [-118.4280, 33.7742], [-118.4275, 33.7726], [-118.4243, 33.7723], [-118.4226, 33.7713], [-118.4221, 33.7687], [-118.4243, 33.7668], [-118.4226, 33.7660], [-118.4220, 33.7635], [-118.4182, 33.7621], [-118.4181, 33.7595], [-118.4154, 33.7546], [-118.4135, 33.7528], [-118.4143, 33.7512], [-118.4133, 33.7488], [-118.4136, 33.7470], [-118.4115, 33.7430], [-118.4114, 33.7412], [-118.4042, 33.7408], [-118.3994, 33.7362], [-118.3973, 33.7363], [-118.3924, 33.7392], [-118.3826, 33.7422], [-118.3757, 33.7397], [-118.3751, 33.7371], [-118.3717, 33.7384], [-118.3692, 33.7364], [-118.3669, 33.7381], [-118.3627, 33.7375], [-118.3597, 33.7365], [-118.3558, 33.7334], [-118.3514, 33.7274], [-118.3420, 33.7257], [-118.3309, 33.7205], [-118.3238, 33.7184], [-118.3202, 33.7167], [-118.3174, 33.7139], [-118.3125, 33.7144], [-118.3099, 33.7129], [-118.2977, 33.7094], [-118.2961, 33.7083], [-118.2947, 33.7050], [-118.2938, 33.7047], [-118.2886, 33.7054], [-118.2859, 33.7069], [-118.2848, 33.7085], [-118.2828, 33.7088], [-118.2797, 33.7082], [-118.2682, 33.7032], [-118.2650, 33.7036], [-118.2057, 33.7229], [-118.1367, 33.7230], [-118.1830, 33.7637], [-118.1680, 33.7625], [-118.1501, 33.7590], [-118.1344, 33.7531], [-118.1207, 33.7459], [-118.1157, 33.7424], [-118.1015, 33.7362], [-118.1027, 33.7275], [-118.1009, 33.7265], [-118.0999, 33.7262], [-118.0889, 33.7299], [-118.0869, 33.7293], [-118.0548, 33.7025], [-118.0359, 33.6828], [-118.0234, 33.6717], [-118.0010, 33.6548], [-117.9405, 33.6203], [-117.9341, 33.6142], [-117.9292, 33.6072], [-117.9043, 33.6016], [-117.8872, 33.5961], [-117.8737, 33.5931], [-117.8687, 33.5898], [-117.8639, 33.5850], [-117.8571, 33.5823], [-117.8529, 33.5796], [-117.8469, 33.5776], [-117.8406, 33.5741], [-117.8317, 33.5653], [-117.8234, 33.5612], [-117.8199, 33.5578], [-117.8193, 33.5544], [-117.8104, 33.5520], [-117.8043, 33.5470], [-117.7961, 33.5455], [-117.7850, 33.5420], [-117.7821, 33.5394], [-117.7763, 33.5318], [-117.7662, 33.5237], [-117.7604, 33.5151], [-117.7550, 33.5124], [-117.7388, 33.4956], [-117.7377, 33.4902], [-117.7343, 33.4881], [-117.7321, 33.4851], [-117.7270, 33.4838], [-117.7254, 33.4826], [-117.7208, 33.4734], [-117.7155, 33.4656], [-117.7150, 33.4630], [-117.7156, 33.4613], [-117.7142, 33.4601], [-117.7077, 33.4602], [-117.7040, 33.4577], [-117.6917, 33.4550], [-117.6915, 33.4569], [-117.6899, 33.4578], [-117.6893, 33.4616], [-117.6820, 33.4618], [-117.6761, 33.4597], [-117.6667, 33.4537], [-117.6565, 33.4487], [-117.6322, 33.4309], [-117.6221, 33.4216], [-117.6022, 33.3993], [-117.5972, 33.3893], [-117.5943, 33.3858], [-117.5879, 33.3825], [-117.5753, 33.3803], [-117.5725, 33.3790], [-117.5659, 33.3732], [-117.5457, 33.3631], [-117.5101, 33.3370], [-117.4853, 33.3133], [-117.4697, 33.2961], [-117.4416, 33.2631], [-117.4202, 33.2360], [-117.4086, 33.2232], [-117.4039, 33.2163], [-117.4059, 33.2132], [-117.4060, 33.2096], [-117.4050, 33.2081], [-117.4022, 33.2055], [-117.3963, 33.2070], [-117.3948, 33.2058], [-117.3622, 33.1689], [-117.3416, 33.1426], [-117.3371, 33.1325], [-117.3295, 33.1237], [-117.3255, 33.1164], [-117.3132, 33.0885], [-117.3113, 33.0806]];
+  // Extended LA-SD coastline for the surface mesh (Kevin spec
+  // 2026-12-18): Natural Earth 10m coastline (public domain,
+  // nvkelso/natural-earth-vector ne_10m_coastline), trimmed
+  // Malibu to the border, Douglas-Peucker simplified at 100 m,
+  // spliced onto the detailed OC COAST trace above (NE north
+  // of its start, NE south of its end). Island loops (Catalina,
+  // San Clemente, Los Coronados, Los Angeles breakwater) from
+  // the same source simplified at 150 m, so the mesh clips
+  // around them instead of covering land.
+  const SURF_COAST = [[-118.9775, 34.0596], [-118.9540, 34.0479], [-118.9368, 34.0432], [-118.9300, 34.0459], [-118.9209, 34.0443], [-118.9147, 34.0406], [-118.8757, 34.0376], [-118.8526, 34.0337], [-118.8298, 34.0208], [-118.8070, 33.9994], [-118.8041, 34.0010], [-118.8028, 34.0048], [-118.7937, 34.0073], [-118.7879, 34.0197], [-118.7834, 34.0218], [-118.7561, 34.0257], [-118.7484, 34.0319], [-118.7305, 34.0325], [-118.7068, 34.0294], [-118.6932, 34.0319], [-118.6801, 34.0303], [-118.6757, 34.0381], [-118.6666, 34.0389], [-118.6093, 34.0357], [-118.6034, 34.0388], [-118.5907, 34.0391], [-118.5826, 34.0365], [-118.5706, 34.0411], [-118.5573, 34.0379], [-118.5441, 34.0389], [-118.5141, 34.0222], [-118.4827, 33.9990], [-118.4447, 33.9494], [-118.4315, 33.9200], [-118.4110, 33.8812], [-118.4035, 33.8653], [-118.3998, 33.8531], [-118.3997, 33.8512], [-118.4019, 33.8494], [-118.4013, 33.8458], [-118.3999, 33.8435], [-118.3918, 33.8390], [-118.3905, 33.8366], [-118.3906, 33.8186], [-118.3929, 33.8070], [-118.3945, 33.8037], [-118.4052, 33.7996], [-118.4080, 33.7969], [-118.4069, 33.7918], [-118.4188, 33.7859], [-118.4231, 33.7818], [-118.4252, 33.7769], [-118.4280, 33.7742], [-118.4275, 33.7726], [-118.4243, 33.7723], [-118.4226, 33.7713], [-118.4221, 33.7687], [-118.4243, 33.7668], [-118.4226, 33.7660], [-118.4220, 33.7635], [-118.4182, 33.7621], [-118.4181, 33.7595], [-118.4154, 33.7546], [-118.4135, 33.7528], [-118.4143, 33.7512], [-118.4133, 33.7488], [-118.4136, 33.7470], [-118.4115, 33.7430], [-118.4114, 33.7412], [-118.4042, 33.7408], [-118.3994, 33.7362], [-118.3973, 33.7363], [-118.3924, 33.7392], [-118.3826, 33.7422], [-118.3757, 33.7397], [-118.3751, 33.7371], [-118.3717, 33.7384], [-118.3692, 33.7364], [-118.3669, 33.7381], [-118.3627, 33.7375], [-118.3597, 33.7365], [-118.3558, 33.7334], [-118.3514, 33.7274], [-118.3420, 33.7257], [-118.3309, 33.7205], [-118.3238, 33.7184], [-118.3202, 33.7167], [-118.3174, 33.7139], [-118.3125, 33.7144], [-118.3099, 33.7129], [-118.2977, 33.7094], [-118.2961, 33.7083], [-118.2947, 33.7050], [-118.2938, 33.7047], [-118.2886, 33.7054], [-118.2859, 33.7069], [-118.2848, 33.7085], [-118.2828, 33.7088], [-118.2797, 33.7082], [-118.2682, 33.7032], [-118.2650, 33.7036], [-118.2057, 33.7229], [-118.1367, 33.7230], [-118.1830, 33.7637], [-118.1680, 33.7625], [-118.1501, 33.7590], [-118.1344, 33.7531], [-118.1207, 33.7459], [-118.1157, 33.7424], [-118.1015, 33.7362], [-118.1027, 33.7275], [-118.1009, 33.7265], [-118.0999, 33.7262], [-118.0889, 33.7299], [-118.0869, 33.7293], [-118.0548, 33.7025], [-118.0359, 33.6828], [-118.0234, 33.6717], [-118.0010, 33.6548], [-117.9405, 33.6203], [-117.9341, 33.6142], [-117.9292, 33.6072], [-117.9043, 33.6016], [-117.8872, 33.5961], [-117.8737, 33.5931], [-117.8687, 33.5898], [-117.8639, 33.5850], [-117.8571, 33.5823], [-117.8529, 33.5796], [-117.8469, 33.5776], [-117.8406, 33.5741], [-117.8317, 33.5653], [-117.8234, 33.5612], [-117.8199, 33.5578], [-117.8193, 33.5544], [-117.8104, 33.5520], [-117.8043, 33.5470], [-117.7961, 33.5455], [-117.7850, 33.5420], [-117.7821, 33.5394], [-117.7763, 33.5318], [-117.7662, 33.5237], [-117.7604, 33.5151], [-117.7550, 33.5124], [-117.7388, 33.4956], [-117.7377, 33.4902], [-117.7343, 33.4881], [-117.7321, 33.4851], [-117.7270, 33.4838], [-117.7254, 33.4826], [-117.7208, 33.4734], [-117.7155, 33.4656], [-117.7150, 33.4630], [-117.7156, 33.4613], [-117.7142, 33.4601], [-117.7077, 33.4602], [-117.7040, 33.4577], [-117.6917, 33.4550], [-117.6915, 33.4569], [-117.6899, 33.4578], [-117.6893, 33.4616], [-117.6820, 33.4618], [-117.6761, 33.4597], [-117.6667, 33.4537], [-117.6565, 33.4487], [-117.6322, 33.4309], [-117.6221, 33.4216], [-117.6022, 33.3993], [-117.5972, 33.3893], [-117.5943, 33.3858], [-117.5879, 33.3825], [-117.5753, 33.3803], [-117.5725, 33.3790], [-117.5659, 33.3732], [-117.5457, 33.3631], [-117.5101, 33.3370], [-117.4853, 33.3133], [-117.4697, 33.2961], [-117.4416, 33.2631], [-117.4202, 33.2360], [-117.4086, 33.2232], [-117.4039, 33.2163], [-117.4059, 33.2132], [-117.4060, 33.2096], [-117.4050, 33.2081], [-117.4022, 33.2055], [-117.3963, 33.2070], [-117.3948, 33.2058], [-117.3622, 33.1689], [-117.3416, 33.1426], [-117.3371, 33.1325], [-117.3295, 33.1237], [-117.3255, 33.1164], [-117.3132, 33.0885], [-117.3113, 33.0806], [-117.2981, 33.0359], [-117.2860, 33.0239], [-117.2748, 32.9935], [-117.2536, 32.8851], [-117.2599, 32.8541], [-117.2660, 32.8470], [-117.2738, 32.8511], [-117.2836, 32.8377], [-117.2788, 32.8228], [-117.2576, 32.7842], [-117.2539, 32.7635], [-117.2575, 32.7017], [-117.2553, 32.6914], [-117.2453, 32.6746], [-117.2366, 32.6696], [-117.2378, 32.7072], [-117.2242, 32.7186], [-117.2099, 32.7253], [-117.1746, 32.7267], [-117.1773, 32.7150], [-117.1463, 32.6943], [-117.1332, 32.6898], [-117.1190, 32.6706], [-117.1199, 32.6526], [-117.1023, 32.6205], [-117.1034, 32.6068], [-117.1151, 32.6003], [-117.1241, 32.6068], [-117.1313, 32.6310], [-117.1428, 32.6531], [-117.1642, 32.6838], [-117.1681, 32.6988], [-117.1879, 32.7059], [-117.1910, 32.7137], [-117.2058, 32.7134], [-117.2200, 32.7066], [-117.2262, 32.6972], [-117.2240, 32.6847], [-117.1884, 32.6827], [-117.1664, 32.6695], [-117.1498, 32.6463], [-117.1370, 32.6158], [-117.1322, 32.5681], [-117.1242, 32.5241], [-117.1245, 32.5129]];
+  const SURF_ISLANDS = [
+    [[-118.3588, 32.8278], [-118.3820, 32.8477], [-118.4507, 32.8976], [-118.4667, 32.9148], [-118.4836, 32.9216], [-118.5044, 32.9413], [-118.5160, 32.9582], [-118.5450, 32.9856], [-118.5498, 33.0016], [-118.5602, 33.0063], [-118.5655, 33.0184], [-118.5644, 33.0238], [-118.5772, 33.0325], [-118.5899, 33.0300], [-118.5957, 33.0353], [-118.6072, 33.0309], [-118.6082, 33.0144], [-118.5938, 33.0139], [-118.5799, 32.9878], [-118.5755, 32.9690], [-118.5517, 32.9454], [-118.5482, 32.9372], [-118.5469, 32.9188], [-118.5376, 32.9058], [-118.5312, 32.9034], [-118.5202, 32.8855], [-118.5086, 32.8765], [-118.5068, 32.8652], [-118.4992, 32.8506], [-118.4743, 32.8381], [-118.4499, 32.8188], [-118.4384, 32.8169], [-118.4290, 32.8029], [-118.4250, 32.8024], [-118.4042, 32.8124], [-118.4015, 32.8200], [-118.3842, 32.8244], [-118.3636, 32.8168], [-118.3509, 32.8187], [-118.3588, 32.8278]],
+    [[-118.5157, 33.4230], [-118.5039, 33.4232], [-118.4907, 33.4196], [-118.4863, 33.4160], [-118.4871, 33.4083], [-118.4845, 33.4054], [-118.4872, 33.4028], [-118.4749, 33.3824], [-118.4801, 33.3801], [-118.4862, 33.3724], [-118.4844, 33.3684], [-118.4896, 33.3585], [-118.4842, 33.3461], [-118.4636, 33.3235], [-118.4227, 33.3166], [-118.4105, 33.3204], [-118.3748, 33.3195], [-118.3549, 33.3129], [-118.3460, 33.3052], [-118.3260, 33.2986], [-118.3147, 33.3016], [-118.3121, 33.3055], [-118.3043, 33.3090], [-118.3106, 33.3142], [-118.3079, 33.3187], [-118.3043, 33.3193], [-118.3087, 33.3364], [-118.3173, 33.3434], [-118.3263, 33.3446], [-118.3318, 33.3591], [-118.3551, 33.3773], [-118.3634, 33.3883], [-118.3683, 33.3890], [-118.3696, 33.3948], [-118.3669, 33.3989], [-118.3692, 33.4084], [-118.3826, 33.4105], [-118.3891, 33.4175], [-118.3944, 33.4160], [-118.4211, 33.4279], [-118.4448, 33.4286], [-118.4681, 33.4424], [-118.4725, 33.4420], [-118.4769, 33.4474], [-118.4843, 33.4471], [-118.4931, 33.4416], [-118.4988, 33.4427], [-118.4997, 33.4518], [-118.5177, 33.4598], [-118.5359, 33.4773], [-118.5634, 33.4734], [-118.5780, 33.4764], [-118.6039, 33.4766], [-118.6021, 33.4715], [-118.5844, 33.4529], [-118.5741, 33.4466], [-118.5729, 33.4379], [-118.5592, 33.4329], [-118.5430, 33.4329], [-118.5351, 33.4293], [-118.5208, 33.4275], [-118.5157, 33.4230]],
+    [[-117.2537, 32.4208], [-117.2432, 32.3887], [-117.2393, 32.3891], [-117.2394, 32.3971], [-117.2450, 32.4146], [-117.2476, 32.4186], [-117.2537, 32.4208]],
+    [[-118.2347, 33.7632], [-118.2266, 33.7655], [-118.2239, 33.7561], [-118.2439, 33.7508], [-118.2363, 33.7280], [-118.2501, 33.7236], [-118.2456, 33.7149], [-118.2576, 33.7166], [-118.2613, 33.7250], [-118.2591, 33.7294], [-118.2443, 33.7343], [-118.2490, 33.7494], [-118.2539, 33.7462], [-118.2511, 33.7363], [-118.2686, 33.7289], [-118.2709, 33.7396], [-118.2675, 33.7470], [-118.2550, 33.7581], [-118.2503, 33.7576], [-118.2347, 33.7632]]
+  ];
+
   function coastGeom(lon, lat) {
     let best = 1e12, cross = 0;
     for (let i = 0; i + 1 < COAST.length; i++) {
@@ -1397,7 +1414,7 @@
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
     if (em) em.textContent = crestState === "failed" ? "model surface unavailable"
-      : crestState === "ready" ? `schematic ${surfPresetTier} mesh · Sm/Med/Lrg presets · height ×60 · swell ×2.4 · motion 6×`
+      : crestState === "ready" ? `schematic ${surfPresetTier} mesh LA–SD · Sm/Med/Lrg presets · height ×60 · swell ×2.4 · motion 6×`
       : "loading model surface…";
     lg.hidden = !any;
   }
@@ -1782,7 +1799,8 @@
   const CREST_KX = Math.cos(CREST_LAT0 * Math.PI / 180) * 111320, CREST_KY = 110540;
   const crestToM = (lon, lat) => [(lon - CREST_LON0) * CREST_KX, (lat - CREST_LAT0) * CREST_KY];
   const crestToLL = (x, y) => [CREST_LON0 + x / CREST_KX, CREST_LAT0 + y / CREST_KY];
-  let crestBreaks = null; // [{name, lat, lon, x, y, comps, bbox}]
+  let crestBreaks = null;
+  let surfWave = null; // global directional plane-wave params // [{name, lat, lon, x, y, comps, bbox}]
   let crestGrid = null;   // {gx0, gy0, gs, gw, gh, sd, top, w}
   function ensureCrestField() {
     if (crestState === "ready" || crestState === "loading") return;
@@ -1826,6 +1844,40 @@
     }
     if (!breaks.length) { crestState = "failed"; syncLegend(); return; }
     crestBreaks = breaks;
+    // One globally coherent directional plane wave (Kevin spec
+    // 2026-12-18): no radial/point-source phase, no per-spot
+    // phase centers (those made bullseyes and pinched rings).
+    // Active reported swell: energy-weighted circular mean of
+    // each break's dominant component dp (coming-from compass
+    // degrees), energy-weighted period, median total height.
+    // Ground coords x east, y north. Travel direction toward
+    // the beach is dp+180; waveDir = (sin theta, cos theta)
+    // with theta the travel compass angle. Phase in shader and
+    // JS mirror: k*dot(worldPos, waveDir) - omega*uTime, so
+    // crests march along +waveDir, offshore to shore.
+    {
+      let sx = 0, sy = 0, wsum = 0, tpW = 0;
+      for (const b of breaks) {
+        const prim = b.comps.reduce((a, c) => c.hs_m > a.hs_m ? c : a, b.comps[0]);
+        const wgt = prim.hs_m * prim.hs_m, th = prim.dp_deg * Math.PI / 180;
+        sx += wgt * Math.sin(th); sy += wgt * Math.cos(th);
+        tpW += wgt * prim.tp_s; wsum += wgt;
+      }
+      const dpDeg = (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360;
+      const travelDeg = (dpDeg + 180) % 360;
+      const tt = travelDeg * Math.PI / 180;
+      const tp = tpW / wsum;
+      const tots = breaks.map(b => b.tot).sort((a, b) => a - b);
+      const totM = tots[Math.floor(tots.length / 2)];
+      const L = 1.56 * tp * tp * SURFACE_WAVELENGTH_X;
+      surfWave = {
+        dpDeg, travelDeg, tp, totM, L,
+        dir: [Math.sin(tt), Math.cos(tt)],
+        k: 2 * Math.PI / L,
+        omega: 2 * Math.PI / tp / Math.sqrt(SURFACE_WAVELENGTH_X),
+        amp: totM / 2,
+      };
+    }
     buildCrestGrid();
   }
   // Static grid over the break coast band: exact signed distance to
@@ -1834,18 +1886,51 @@
   // time slices on first enable so the toggle never janks the map;
   // the field appears when the grid lands.
   function buildCrestGrid() {
-    const coastM = COAST.map(p => crestToM(p[0], p[1]));
-    const GS = 100;
+    // LA-SD extent signed-distance grid, 150 m cells. Segment
+    // bucket index (4 km buckets, expanding ring search) keeps
+    // the ~1.5M-cell build in short time slices. Only signed
+    // distance is stored now: wave phase is one global plane
+    // wave, parameters are regional (nearest served break
+    // extrapolation is unnecessary because direction/period/
+    // height are the regional energy-weighted values).
+    const GS = 150;
+    const coastM = SURF_COAST.map(p => crestToM(p[0], p[1]));
+    const islandsM = SURF_ISLANDS.map(loop => loop.map(p => crestToM(p[0], p[1])));
     let gx0 = 1e18, gx1 = -1e18, gy0 = 1e18, gy1 = -1e18;
-    for (const b of crestBreaks) {
-      gx0 = Math.min(gx0, b.x); gx1 = Math.max(gx1, b.x);
-      gy0 = Math.min(gy0, b.y); gy1 = Math.max(gy1, b.y);
+    for (const [x, y] of coastM) {
+      gx0 = Math.min(gx0, x); gx1 = Math.max(gx1, x);
+      gy0 = Math.min(gy0, y); gy1 = Math.max(gy1, y);
     }
-    gx0 -= 15000; gy0 -= 15000; gx1 += 4000; gy1 += 4000; // offshore room SW, small inland margin
+    gx0 -= 14000; gy0 -= 14000; gx1 += 14000; gy1 += 14000;
     const gw = Math.round((gx1 - gx0) / GS) + 1, gh = Math.round((gy1 - gy0) / GS) + 1;
     const sd = new Float32Array(gw * gh);
-    const top = new Uint8Array(gw * gh * 4), w = new Float32Array(gw * gh * 4);
-    const bboxes = crestBreaks.map(() => [1e18, 1e18, -1e18, -1e18]);
+    const top = new Uint8Array(4), w = new Float32Array(4); // legacy shape, unused
+    // segment buckets
+    const BS = 4000, buckets = new Map();
+    const segs = [];
+    const addSegs = (pts, island) => {
+      for (let i = 0; i + 1 < pts.length; i++)
+        segs.push({ ax: pts[i][0], ay: pts[i][1], bx: pts[i + 1][0], by: pts[i + 1][1], island });
+    };
+    addSegs(coastM, -1);
+    islandsM.forEach((loop, li) => addSegs(loop, li));
+    segs.forEach((sg, si) => {
+      const x0 = Math.floor(Math.min(sg.ax, sg.bx) / BS), x1 = Math.floor(Math.max(sg.ax, sg.bx) / BS);
+      const y0 = Math.floor(Math.min(sg.ay, sg.by) / BS), y1 = Math.floor(Math.max(sg.ay, sg.by) / BS);
+      for (let by = y0; by <= y1; by++) for (let bx = x0; bx <= x1; bx++) {
+        const key = bx + "," + by;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(si);
+      }
+    });
+    const inIsland = (x, y, loop) => {
+      let inside = false;
+      for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+        const xi = loop[i][0], yi = loop[i][1], xj = loop[j][0], yj = loop[j][1];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
     let j = 0;
     const slice = () => {
       const t0 = performance.now();
@@ -1853,44 +1938,35 @@
         const y = gy0 + j * GS;
         for (let i = 0; i < gw; i++) {
           const x = gx0 + i * GS, k = j * gw + i;
-          let best = 1e18, cross = 0;
-          for (let s = 0; s + 1 < coastM.length; s++) {
-            const ax = coastM[s][0], ay = coastM[s][1];
-            const dx = coastM[s + 1][0] - ax, dy = coastM[s + 1][1] - ay;
-            const len2 = dx * dx + dy * dy;
-            let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
-            t = Math.max(0, Math.min(1, t));
-            const qx = ax + dx * t, qy = ay + dy * t;
-            const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
-            if (d2 < best) { best = d2; cross = dx * (y - ay) - dy * (x - ax); }
+          const cbx = Math.floor(x / BS), cby = Math.floor(y / BS);
+          let best = 1e18, cross = 0, bestIsland = -1;
+          for (let ring = 0; ring <= 4; ring++) {
+            for (let by = cby - ring; by <= cby + ring; by++)
+              for (let bx = cbx - ring; bx <= cbx + ring; bx++) {
+                if (ring && Math.abs(bx - cbx) !== ring && Math.abs(by - cby) !== ring) continue;
+                const list = buckets.get(bx + "," + by);
+                if (!list) continue;
+                for (const si of list) {
+                  const sg = segs[si];
+                  const dx = sg.bx - sg.ax, dy = sg.by - sg.ay;
+                  const len2 = dx * dx + dy * dy;
+                  let t = len2 ? ((x - sg.ax) * dx + (y - sg.ay) * dy) / len2 : 0;
+                  t = Math.max(0, Math.min(1, t));
+                  const qx = sg.ax + dx * t, qy = sg.ay + dy * t;
+                  const d2 = (x - qx) * (x - qx) + (y - qy) * (y - qy);
+                  if (d2 < best) { best = d2; cross = dx * (y - sg.ay) - dy * (x - sg.ax); bestIsland = sg.island; }
+                }
+              }
+            if (best < (ring * BS) * (ring * BS) && ring > 0) break;
+            if (best < 1e17 && ring >= 1 && Math.sqrt(best) < ring * BS) break;
           }
           const d = Math.sqrt(best);
-          sd[k] = cross < 0 ? d : -d;
-          if (sd[k] <= 0 || sd[k] > 12500) continue;
-          const topD = [1e18, 1e18, 1e18, 1e18], topN = [0, 0, 0, 0];
-          for (let b = 0; b < crestBreaks.length; b++) {
-            const dd = Math.hypot(x - crestBreaks[b].x, y - crestBreaks[b].y);
-            for (let r = 0; r < 4; r++) if (dd < topD[r]) {
-              for (let q = 3; q > r; q--) { topD[q] = topD[q - 1]; topN[q] = topN[q - 1]; }
-              topD[r] = dd; topN[r] = b; break;
-            }
-          }
-          let wsum = 0;
-          const ws = topD.map(dd => { const ww = Math.exp(-(dd - topD[0]) / 400); wsum += ww; return ww; });
-          for (let r = 0; r < 4; r++) {
-            top[k * 4 + r] = topN[r];
-            w[k * 4 + r] = ws[r] / wsum;
-            if (w[k * 4 + r] > 0.015) {
-              const bb = bboxes[topN[r]];
-              if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y;
-              if (x > bb[2]) bb[2] = x; if (y > bb[3]) bb[3] = y;
-            }
-          }
+          if (bestIsland >= 0) sd[k] = inIsland(x, y, islandsM[bestIsland]) ? -d : d;
+          else sd[k] = cross < 0 ? d : -d;
         }
         j++;
       }
       if (j < gh) { setTimeout(slice, 0); return; }
-      crestBreaks.forEach((b, i) => { b.bbox = bboxes[i][0] < 1e17 ? bboxes[i] : null; });
       crestGrid = { gx0, gy0, gs: GS, gw, gh, sd, top, w };
       crestState = "ready";
       syncLegend();
@@ -1932,11 +2008,11 @@
   // between anchors and toward the target each frame, so
   // scrubbing never pops. Legend states presets + scales.
   const SURF_PRESETS = {
-    small:  { heightScale: 0.35, waveScale: 1.35, steep: 0.06, spec: 0.40, fres: 0.18,
-              trough: [0.039, 0.184, 0.302], mid: [0.070, 0.502, 0.659], crest: [0.361, 0.784, 0.910] },
-    medium: { heightScale: 0.75, waveScale: 1.00, steep: 0.18, spec: 0.85, fres: 0.30,
+    small:  { heightScale: 0.25, waveScale: 0.80, steep: 0.06, spec: 0.40, fres: 0.18,
+              trough: [0.016, 0.149, 0.247], mid: [0.039, 0.373, 0.490], crest: [0.165, 0.655, 0.788] },
+    medium: { heightScale: 0.65, waveScale: 1.00, steep: 0.18, spec: 0.85, fres: 0.30,
               trough: [0.012, 0.075, 0.149], mid: [0.043, 0.408, 0.541], crest: [0.220, 0.741, 0.973] },
-    large:  { heightScale: 1.25, waveScale: 0.84, steep: 0.30, spec: 1.15, fres: 0.38,
+    large:  { heightScale: 1.25, waveScale: 1.25, steep: 0.30, spec: 1.15, fres: 0.38,
               trough: [0.012, 0.075, 0.149], mid: [0.039, 0.333, 0.471], crest: [0.220, 0.741, 0.973] },
   };
   const clonePreset = p => ({ ...p, trough: [...p.trough], mid: [...p.mid], crest: [...p.crest] });
@@ -1991,6 +2067,8 @@
   }
   let surfMesh = null; // {prog,U,tex...,fade,NB,NC,gridKey,posBuf,lineBuf,triBuf,count,lineCount,triCount}
   let surfZoomFade = 0;
+  let surfOffshore = 9000;
+  let surfZoomWaveScale = 1; // wavelength widening at regional zoom vs aliasing // offshore fade start, widens at regional zoom
   function swellRGB(hFt) {
     hFt = Math.max(0, hFt || 0);
     const STOPS = document.documentElement.dataset.theme === "light" ? SW_STOPS_LIGHT : SW_STOPS;
@@ -2002,89 +2080,74 @@
     return [0, 1, 2].map(i => (a[1][i] + (b[1][i] - a[1][i]) * t) / 255);
   }
   const SURF_COMMON = `
-uniform sampler2D uGridA; uniform sampler2D uGridB;
-uniform sampler2D uCompTex; uniform sampler2D uFadeTex; uniform sampler2D uColorTex;
-uniform vec2 uGridMin; uniform vec2 uGridSize;
+uniform sampler2D uGridA;
+uniform vec2 uGridMin; uniform vec2 uGridSize; uniform float uGridCell;
 uniform float uTime; uniform float uZoomFade;
 uniform vec4 uPreset; // heightScale, waveScale, steep, spec
 uniform vec3 uTrough; uniform vec3 uMid; uniform vec3 uCrestC; uniform float uFres;
-vec4 sampleGridA(vec2 r){
-  vec2 tc=(r-uGridMin)/100.0;
+uniform float uOffshore;
+uniform vec2 uWaveDir;   // travel unit vector, x east y north
+uniform vec4 uWave;      // k, omega, amp, secondary k ratio
+float sampleSd(vec2 r){
+  vec2 tc=(r-uGridMin)/uGridCell;
   vec2 base=floor(tc);
   vec2 f=tc-base;
-  vec2 size=uGridSize/100.0+1.0;
+  vec2 size=uGridSize/uGridCell+1.0;
   vec2 uv00=(base+0.5)/size;
   vec2 duv=vec2(1.0/size.x,0.0);
   vec2 dvv=vec2(0.0,1.0/size.y);
-  vec4 a=texture(uGridA,uv00);
-  vec4 b=texture(uGridA,uv00+duv);
-  vec4 c=texture(uGridA,uv00+dvv);
-  vec4 d=texture(uGridA,uv00+duv+dvv);
+  float a=texture(uGridA,uv00).x;
+  float b=texture(uGridA,uv00+duv).x;
+  float c=texture(uGridA,uv00+dvv).x;
+  float d=texture(uGridA,uv00+duv+dvv).x;
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
 }
-// Exact sum-of-waves function shared by vertex displacement and
-// per-pixel fragment normals (Kevin spec 2026-12-18): primary
-// swell 85% of energy, trochoidal profile (sharper crests, wider
-// troughs), one gentle long secondary at 15% offset about 20
-// degrees, no high-frequency chop. Returns height (m, before
-// exaggeration), analytical gradient dz/dx, dz/dy, normalized
-// height, alpha, contrast, Gerstner horizontal pull.
+float troch(float ph, float steep){
+  return (cos(ph)+steep*cos(2.0*ph))/(1.0+steep);
+}
+float dtroch(float ph, float steep){
+  return (-sin(ph)-2.0*steep*sin(2.0*ph))/(1.0+steep);
+}
+// True directional traveling plane waves (Kevin spec
+// 2026-12-18): one globally coherent phase,
+// ph = k*dot(worldPos, waveDir) - omega*uTime, primary 85%
+// energy plus gentle secondary 15% offset 18 degrees. No
+// radial math, no per-spot phase centers, no bullseyes.
+// Shore attenuation smoothstep(0,120,distFromShore) meters.
+// Exact analytical gradient for per-pixel normals.
 void waveEval(vec2 r, out float h, out vec2 gradH, out float hn,
-              out float alpha, out float contrast, out vec2 gerst){
-  h=0.0; gradH=vec2(0.0); hn=0.0; alpha=0.0; contrast=0.0; gerst=vec2(0.0);
+              out float alpha, out float contrast, out vec2 gerst,
+              out float phase){
+  h=0.0; gradH=vec2(0.0); hn=0.0; alpha=0.0; contrast=1.0;
+  gerst=vec2(0.0); phase=0.0;
   vec2 guv=(r-uGridMin)/uGridSize;
   if(guv.x<0.0||guv.x>1.0||guv.y<0.0||guv.y>1.0) return;
-  vec4 A=sampleGridA(r);
-  vec4 B=texture(uGridB,guv);
-  float sd=A.x;
+  float sd=sampleSd(r);
   if(sd<=-20.0) return;
-  float w[4]; w[0]=A.y; w[1]=A.z; w[2]=A.w; w[3]=max(0.0,1.0-A.y-A.z-A.w);
-  w[0]=pow(w[0],5.0); w[1]=pow(w[1],5.0); w[2]=pow(w[2],5.0); w[3]=pow(w[3],5.0);
-  float wSharp=w[0]+w[1]+w[2]+w[3];
-  if(wSharp>0.0001){ w[0]/=wSharp; w[1]/=wSharp; w[2]/=wSharp; w[3]/=wSharp; }
-  int idx[4]; idx[0]=int(B.x+0.5); idx[1]=int(B.y+0.5);
-  idx[2]=int(B.z+0.5); idx[3]=int(B.w+0.5);
-  float e=150.0;
-  vec2 gradSd=vec2(sampleGridA(r+vec2(e,0.0)).x-sampleGridA(r-vec2(e,0.0)).x,
-                   sampleGridA(r+vec2(0.0,e)).x-sampleGridA(r-vec2(0.0,e)).x);
-  float gl2=length(gradSd);
-  vec2 shoreward=gl2>0.001?-gradSd/gl2:vec2(0.0,0.0);
-  float shoal=1.0-smoothstep(60.0,1200.0,max(sd,0.0));
-  // Shoreline flattening: amplitude smoothstep-attenuated over
-  // the last about 50 m before the beach/jetty polygon.
-  float shoreAtten=smoothstep(0.0,50.0,max(sd,0.0));
-  for(int s=0;s<4;s++){
-    float bw=w[s]; if(bw<0.003) continue;
-    int bi=idx[s];
-    vec4 bc=texture(uColorTex,vec2((float(bi)+0.5)/float(NB_PLACEHOLDER),0.5));
-    contrast+=bw*bc.a;
-    for(int c=0;c<2;c++){
-      vec2 cuv=vec2((float(bi*3+c)+0.5)/float(NB_PLACEHOLDER*3),0.5);
-      vec4 comp=texture(uCompTex,cuv);
-      if(comp.w<=0.0) continue;
-      vec4 fd=texture(uFadeTex,cuv);
-      float amp=comp.w*fd.x*shoreAtten*uPreset.x;
-      amp*=1.0+0.25*shoal;
-      vec2 kvec=comp.xy;
-      float kmag=length(kvec);
-      vec2 travel=kmag>0.000001?kvec/kmag:vec2(0.0,1.0);
-      if(gl2>0.001) travel=normalize(mix(travel,shoreward,0.45*shoal));
-      float k=kmag/uPreset.y*(1.0+0.55*shoal);
-      float ph=k*dot(travel,r)-comp.z/sqrt(uPreset.y)*uTime;
-      float cs=cos(ph), sn=sin(ph);
-      // Trochoidal profile: cos + steep*cos(2ph), sharper crests,
-      // wider smooth troughs; steep is the preset parameter.
-      // Derivative exact.
-      float shaped=(cs+uPreset.z*cos(2.0*ph))/(1.0+uPreset.z);
-      float dshaped=(-sn-2.0*uPreset.z*sin(2.0*ph))/(1.0+uPreset.z);
-      h+=bw*amp*shaped;
-      gradH+=bw*amp*k*travel*dshaped;
-      gerst+=bw*amp*travel*dshaped*0.2;
-    }
-  }
-  hn=clamp(h/(0.32*max(uPreset.x,0.35)),-1.0,1.0);
-  float shore=smoothstep(0.0,180.0,sd);
-  float offshore=sd>9000.0?max(0.0,1.0-(sd-9000.0)/3000.0):1.0;
+  float shoreAtten=smoothstep(0.0,120.0,max(sd,0.0));
+  float amp=uWave.z*shoreAtten*uPreset.x;
+  float k=uWave.x/uPreset.y;
+  float om=uWave.y/sqrt(uPreset.y);
+  // primary
+  float ph=k*dot(r,uWaveDir)-om*uTime;
+  phase=ph;
+  float a1=amp*sqrt(0.85);
+  h+=a1*troch(ph,uPreset.z);
+  gradH+=a1*k*uWaveDir*dtroch(ph,uPreset.z);
+  gerst+=a1*uWaveDir*dtroch(ph,uPreset.z)*0.2;
+  // secondary, offset 18 degrees, longer period
+  float ca=cos(0.31415926), sa=sin(0.31415926);
+  vec2 dir2=vec2(uWaveDir.x*ca-uWaveDir.y*sa,
+                 uWaveDir.x*sa+uWaveDir.y*ca);
+  float k2=k*uWave.w;
+  float ph2=k2*dot(r,dir2)-om*0.8*uTime;
+  float a2=amp*sqrt(0.15);
+  h+=a2*troch(ph2,uPreset.z);
+  gradH+=a2*k2*dir2*dtroch(ph2,uPreset.z);
+  gerst+=a2*dir2*dtroch(ph2,uPreset.z)*0.2;
+  hn=clamp(h/(0.35*max(uPreset.x,0.25)),-1.0,1.0);
+  float shore=smoothstep(0.0,60.0,sd);
+  float offshore=sd>uOffshore?max(0.0,1.0-(sd-uOffshore)/6000.0):1.0;
   float edgeFade=smoothstep(0.0,0.03,guv.x)*smoothstep(1.0,0.97,guv.x)
                *smoothstep(0.0,0.03,guv.y)*smoothstep(1.0,0.97,guv.y);
   alpha=shore*offshore*uZoomFade*edgeFade;
@@ -2099,8 +2162,8 @@ ${SURF_COMMON}
 void main(){
   vec2 r=aGround;
   vGround=r;
-  float h, hn, alpha, contrast; vec2 gradH, gerst;
-  waveEval(r,h,gradH,hn,alpha,contrast,gerst);
+  float h, hn, alpha, contrast, phase; vec2 gradH, gerst;
+  waveEval(r,h,gradH,hn,alpha,contrast,gerst,phase);
   if(alpha<=0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
   vec2 rDisp=r+gerst*float(HEIGHT_X_PLACEHOLDER)*0.35;
   float lng=LON0_PLACEHOLDER+rDisp.x/KX_PLACEHOLDER;
@@ -2130,8 +2193,8 @@ float gridLine(vec2 p){
   return line*fade;
 }
 void main(){
-  float h, hn, alpha, contrast; vec2 gradH, gerst;
-  waveEval(vGround,h,gradH,hn,alpha,contrast,gerst);
+  float h, hn, alpha, contrast, phase; vec2 gradH, gerst;
+  waveEval(vGround,h,gradH,hn,alpha,contrast,gerst,phase);
   if(alpha<0.004) discard;
   // Per-pixel analytical normal of the exaggerated surface.
   vec3 N=normalize(vec3(-gradH*float(HEIGHT_X_PLACEHOLDER),1.0));
@@ -2148,6 +2211,16 @@ void main(){
   vec3 col=base*(0.45+0.75*dif)*(0.55+0.45*contrast);
   col+=spec*glint*uPreset.w*smoothstep(-0.2,0.8,hn);
   col+=fres*uCrestC*uFres;
+  // Direction obvious: shoreward front face (slope descending
+  // along +waveDir) brighter than back slope, plus subtle
+  // animated crest shimmer traveling along the ridge.
+  float gm=length(gradH);
+  float front=gm>0.00001?clamp(-dot(gradH/gm,uWaveDir),0.0,1.0):0.0;
+  float slopeAmt=clamp(gm*float(HEIGHT_X_PLACEHOLDER)*1.6,0.0,1.0);
+  col+=front*slopeAmt*vec3(0.10,0.22,0.26)*smoothstep(-0.6,0.6,hn);
+  vec2 perp=vec2(-uWaveDir.y,uWaveDir.x);
+  float shimmer=0.5+0.5*sin(dot(vGround,perp)*0.045-uTime*1.7);
+  col+=shimmer*0.10*glint*smoothstep(0.45,0.95,hn)*uPreset.w;
   // Deep translucent navy grid, about 50% opacity, under glint.
   col=mix(col,vec3(0.008,0.063,0.145),gridLine(vGround)*0.5);
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
@@ -2235,13 +2308,13 @@ void main(){
     const [cx, cy] = crestToM(ctr.lng, ctr.lat);
     const pA = m.project([ctr.lng, ctr.lat]), pB = m.project([ctr.lng + 0.01, ctr.lat]);
     const mpp = (0.01 * CREST_KX) / Math.max(1, Math.hypot(pB.x - pA.x, pB.y - pA.y));
-    const spacing = Math.max(16, Math.min(90, mpp * 8));
-    const half = Math.max(1800, Math.min(15000, Math.max(W, H) * mpp * 1.15));
+    const spacing = Math.max(16, mpp * 8);
+    const half = Math.max(1800, Math.min(300000, Math.max(W, H) * mpp * 0.85));
     const sm = surfMesh;
     const moved = Math.hypot(cx - sm.cx, cy - sm.cy) > sm.half * 0.35;
     const ratio = sm.spacing ? spacing / sm.spacing : 0;
     if (sm.lineCount && !moved && ratio > 0.7 && ratio < 1.45 && Math.abs(half - sm.half) < sm.half * 0.5) return mpp;
-    const n = Math.min(230, Math.max(40, Math.round(half * 2 / spacing) + 1));
+    const n = Math.min(320, Math.max(40, Math.round(half * 2 / spacing) + 1));
     const step = half * 2 / (n - 1);
     const pos = new Float32Array(n * n * 2);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -2259,9 +2332,9 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER, sm.posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.lineBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(lines), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(lines), gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.triBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(tris), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tris), gl.DYNAMIC_DRAW);
     sm.lineCount = lines.length; sm.triCount = tris.length;
     sm.cx = cx; sm.cy = cy; sm.half = half; sm.spacing = step;
     return mpp;
@@ -2275,76 +2348,58 @@ void main(){
   // exaggerated scene elevation in meters plus gradient/normal.
   function sampleGridAJS(x, y) {
     const g = crestGrid;
-    const tcx = (x - g.gx0) / 100, tcy = (y - g.gy0) / 100;
+    const tcx = (x - g.gx0) / g.gs, tcy = (y - g.gy0) / g.gs;
     const bx = Math.floor(tcx), by = Math.floor(tcy);
     const fx = tcx - bx, fy = tcy - by;
     const at = (i, j) => {
       i = Math.max(0, Math.min(g.gw - 1, i)); j = Math.max(0, Math.min(g.gh - 1, j));
       const k = j * g.gw + i;
-      return [g.sd[k], g.w[k * 4], g.w[k * 4 + 1], g.w[k * 4 + 2]];
+      return [g.sd[k], 0, 0, 0];
     };
     const a = at(bx, by), b = at(bx + 1, by), c = at(bx, by + 1), d = at(bx + 1, by + 1);
     return [0, 1, 2, 3].map(i => (a[i] * (1 - fx) + b[i] * fx) * (1 - fy)
                                  + (c[i] * (1 - fx) + d[i] * fx) * fy);
   }
   function waveEvalJS(x, y, time) {
-    const out = { h: 0, gradH: [0, 0], hn: 0, alpha: 0, contrast: 0, gerst: [0, 0], sd: null };
-    if (!crestGrid || !crestBreaks) return out;
-    const g = crestGrid, P = surfPresetCurrent;
+    // Exact mirror of GLSL waveEval: global directional plane
+    // waves, primary 85% + secondary 15% offset 18 degrees,
+    // shore attenuation smoothstep(0,120,sd).
+    const out = { h: 0, gradH: [0, 0], hn: 0, alpha: 0, contrast: 1, gerst: [0, 0], sd: null, phase: 0 };
+    if (!crestGrid || !surfWave) return out;
+    const g = crestGrid, P = surfPresetCurrent, W = surfWave;
     const guvx = (x - g.gx0) / ((g.gw - 1) * g.gs), guvy = (y - g.gy0) / ((g.gh - 1) * g.gs);
     if (guvx < 0 || guvx > 1 || guvy < 0 || guvy > 1) return out;
-    const A = sampleGridAJS(x, y), sd = A[0];
+    const sd = sampleGridAJS(x, y)[0];
     out.sd = sd;
     if (sd <= -20) return out;
-    const ix = Math.max(0, Math.min(g.gw - 1, Math.floor(guvx * g.gw)));
-    const iy = Math.max(0, Math.min(g.gh - 1, Math.floor(guvy * g.gh)));
-    const kk = iy * g.gw + ix;
-    let w = [A[1], A[2], A[3], Math.max(0, 1 - A[1] - A[2] - A[3])].map(v => Math.pow(v, 5));
-    const wSharp = w[0] + w[1] + w[2] + w[3];
-    if (wSharp > 0.0001) w = w.map(v => v / wSharp);
-    const idx = [0, 1, 2, 3].map(r => g.top[kk * 4 + r]);
-    const e = 150;
-    const gradSd = [sampleGridAJS(x + e, y)[0] - sampleGridAJS(x - e, y)[0],
-                    sampleGridAJS(x, y + e)[0] - sampleGridAJS(x, y - e)[0]];
-    const gl2 = Math.hypot(gradSd[0], gradSd[1]);
-    const shoreward = gl2 > 0.001 ? [-gradSd[0] / gl2, -gradSd[1] / gl2] : [0, 0];
     const smoothstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const shoal = 1 - smoothstep(60, 1200, Math.max(sd, 0));
-    const shoreAtten = smoothstep(0, 50, Math.max(sd, 0));
-    for (let si = 0; si < 4; si++) {
-      const bw = w[si]; if (bw < 0.003) continue;
-      const bi = idx[si], br = crestBreaks[bi];
-      if (!br) continue;
-      out.contrast += bw * Math.max(0.3, Math.min(1, br.tot / 1.3));
-      for (let ci = 0; ci < 2; ci++) {
-        const c = br.synth[ci];
-        if (!c || c.amp <= 0) continue;
-        const fd = surfFadeValues ? surfFadeValues[(bi * 3 + ci) * 4] : 1;
-        let amp = c.amp * fd * shoreAtten * P.heightScale;
-        amp *= 1 + 0.25 * shoal;
-        const kmag = Math.hypot(c.kx, c.ky);
-        let travel = kmag > 0.000001 ? [c.kx / kmag, c.ky / kmag] : [0, 1];
-        if (gl2 > 0.001) {
-          travel = [travel[0] + (shoreward[0] - travel[0]) * 0.45 * shoal,
-                    travel[1] + (shoreward[1] - travel[1]) * 0.45 * shoal];
-          const tl = Math.hypot(travel[0], travel[1]) || 1;
-          travel = [travel[0] / tl, travel[1] / tl];
-        }
-        const k = kmag / P.waveScale * (1 + 0.55 * shoal);
-        const ph = k * (travel[0] * x + travel[1] * y) - c.omega / Math.sqrt(P.waveScale) * time;
-        const cs = Math.cos(ph), sn = Math.sin(ph);
-        const shaped = (cs + P.steep * Math.cos(2 * ph)) / (1 + P.steep);
-        const dshaped = (-sn - 2 * P.steep * Math.sin(2 * ph)) / (1 + P.steep);
-        out.h += bw * amp * shaped;
-        out.gradH[0] += bw * amp * k * travel[0] * dshaped;
-        out.gradH[1] += bw * amp * k * travel[1] * dshaped;
-        out.gerst[0] += bw * amp * travel[0] * dshaped * 0.2;
-        out.gerst[1] += bw * amp * travel[1] * dshaped * 0.2;
-      }
-    }
-    out.hn = Math.max(-1, Math.min(1, out.h / (0.32 * Math.max(P.heightScale, 0.35))));
-    const shore = smoothstep(0, 180, sd);
-    const offshore = sd > 9000 ? Math.max(0, 1 - (sd - 9000) / 3000) : 1;
+    const shoreAtten = smoothstep(0, 120, Math.max(sd, 0));
+    const amp = W.amp * shoreAtten * P.heightScale;
+    const ws = P.waveScale * surfZoomWaveScale;
+    const k = W.k / ws, om = W.omega / Math.sqrt(ws);
+    const troch = ph => (Math.cos(ph) + P.steep * Math.cos(2 * ph)) / (1 + P.steep);
+    const dtroch = ph => (-Math.sin(ph) - 2 * P.steep * Math.sin(2 * ph)) / (1 + P.steep);
+    const ph = k * (x * W.dir[0] + y * W.dir[1]) - om * time;
+    out.phase = ph;
+    const a1 = amp * Math.sqrt(0.85);
+    out.h += a1 * troch(ph);
+    out.gradH[0] += a1 * k * W.dir[0] * dtroch(ph);
+    out.gradH[1] += a1 * k * W.dir[1] * dtroch(ph);
+    out.gerst[0] += a1 * W.dir[0] * dtroch(ph) * 0.2;
+    out.gerst[1] += a1 * W.dir[1] * dtroch(ph) * 0.2;
+    const ca = Math.cos(0.31415926), sa = Math.sin(0.31415926);
+    const dir2 = [W.dir[0] * ca - W.dir[1] * sa, W.dir[0] * sa + W.dir[1] * ca];
+    const k2 = k * 0.64; // secondary period x1.25 -> k / 1.25^2
+    const ph2 = k2 * (x * dir2[0] + y * dir2[1]) - om * 0.8 * time;
+    const a2 = amp * Math.sqrt(0.15);
+    out.h += a2 * troch(ph2);
+    out.gradH[0] += a2 * k2 * dir2[0] * dtroch(ph2);
+    out.gradH[1] += a2 * k2 * dir2[1] * dtroch(ph2);
+    out.gerst[0] += a2 * dir2[0] * dtroch(ph2) * 0.2;
+    out.gerst[1] += a2 * dir2[1] * dtroch(ph2) * 0.2;
+    out.hn = Math.max(-1, Math.min(1, out.h / (0.35 * Math.max(P.heightScale, 0.25))));
+    const shore = smoothstep(0, 60, sd);
+    const offshore = sd > surfOffshore ? Math.max(0, 1 - (sd - surfOffshore) / 6000) : 1;
     const edgeFade = smoothstep(0, 0.03, guvx) * smoothstep(1, 0.97, guvx)
                    * smoothstep(0, 0.03, guvy) * smoothstep(1, 0.97, guvy);
     out.alpha = shore * offshore * surfZoomFade * edgeFade;
@@ -2360,7 +2415,7 @@ void main(){
       lng, lat, time: t, rawH: ev.h,
       elevationM: ev.h * SURFACE_HEIGHT_X,
       gradH: ev.gradH, normal: [gx / nl, gy / nl, 1 / nl],
-      gerst: ev.gerst, hn: ev.hn, alpha: ev.alpha, sd: ev.sd,
+      gerst: ev.gerst, hn: ev.hn, alpha: ev.alpha, sd: ev.sd, phase: ev.phase,
       preset: clonePreset(surfPresetCurrent),
     };
   }
@@ -2391,9 +2446,10 @@ void main(){
   const BUOY_FS = `#version 300 es
 precision highp float;
 in vec3 vNormal; in vec3 vLocal;
-uniform vec3 uViewDir; uniform float uAlpha;
+uniform vec3 uViewDir; uniform float uAlpha; uniform vec4 uFlat;
 out vec4 fragColor;
 void main(){
+  if(uFlat.a>0.0){ fragColor=uFlat; return; }
   vec3 N=normalize(vNormal);
   vec3 V=normalize(uViewDir);
   vec3 L=normalize(vec3(0.45,0.55,0.70));
@@ -2441,8 +2497,20 @@ void main(){
       gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW);
       return b;
     };
+    // Direction arrow: flat shaft + head in local coords,
+    // y along waveDir, drawn above each buoy.
+    const arrowPos = new Float32Array([
+      -0.10, -0.55, 0,   0.10, -0.55, 0,   0.10, 0.18, 0,
+      -0.10, -0.55, 0,   0.10,  0.18, 0,  -0.10, 0.18, 0,
+      -0.30,  0.18, 0,   0.30,  0.18, 0,   0.00, 0.72, 0,
+    ]);
+    const arrowNor = new Float32Array(arrowPos.length);
+    for (let i = 0; i < arrowNor.length; i += 3) arrowNor[i + 2] = 1;
     return {
       prog, U: n => gl.getUniformLocation(prog, n),
+      arrowPosBuf: buf(gl.ARRAY_BUFFER, arrowPos),
+      arrowNorBuf: buf(gl.ARRAY_BUFFER, arrowNor),
+      arrowCount: 9,
       aPos: gl.getAttribLocation(prog, "aPos"),
       aNormal: gl.getAttribLocation(prog, "aNormal"),
       posBuf: buf(gl.ARRAY_BUFFER, new Float32Array(pos)),
@@ -2498,10 +2566,44 @@ void main(){
       gl.uniform1f(bg.U("uRadius"), radiusM * meterMerc);
       gl.uniformMatrix3fv(bg.U("uTilt"), false, tiltMatrix(ev.normal));
       gl.uniform1f(bg.U("uAlpha"), Math.min(1, ev.alpha * 1.4));
+      gl.uniform4f(bg.U("uFlat"), 0, 0, 0, 0);
       gl.drawElements(gl.TRIANGLES, bg.count, gl.UNSIGNED_SHORT, 0);
+      // Swell-direction arrow aligned with waveDir, floating
+      // just above the buoy, tilted with the surface normal.
+      if (surfWave && bg.arrowPosBuf) {
+        const fwd = [surfWave.dir[0], surfWave.dir[1], 0];
+        const up = ev.normal;
+        let side = [fwd[1] * up[2] - fwd[2] * up[1],
+                    fwd[2] * up[0] - fwd[0] * up[2],
+                    fwd[0] * up[1] - fwd[1] * up[0]];
+        const sl = Math.hypot(side[0], side[1], side[2]) || 1;
+        side = side.map(v => v / sl);
+        const f2 = [up[1] * side[2] - up[2] * side[1],
+                    up[2] * side[0] - up[0] * side[2],
+                    up[0] * side[1] - up[1] * side[0]];
+        // column-major basis: x=side, y=forward, z=up
+        gl.uniformMatrix3fv(bg.U("uTilt"), false, [
+          side[0], side[1], side[2], f2[0], f2[1], f2[2], up[0], up[1], up[2]]);
+        gl.uniform3f(bg.U("uCenter"), mx, my,
+          (centerZM + radiusM * 1.15) * meterMerc);
+        gl.uniform1f(bg.U("uRadius"), radiusM * 2.6 * meterMerc);
+        gl.uniform4f(bg.U("uFlat"), 0.878, 0.969, 1.0, Math.min(1, ev.alpha * 1.4) * 0.92);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bg.arrowPosBuf);
+        gl.vertexAttribPointer(bg.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bg.arrowNorBuf);
+        gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, bg.arrowCount);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bg.posBuf);
+        gl.vertexAttribPointer(bg.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bg.norBuf);
+        gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bg.idxBuf);
+      }
       surfBuoyState.push({ name: buoy.name, lng: buoy.lng, lat: buoy.lat,
         elevationM: ev.elevationM, centerZM, radiusM,
-        normal: ev.normal, alpha: ev.alpha, time: surfTime });
+        normal: ev.normal, alpha: ev.alpha, time: surfTime,
+        waveDir: surfWave ? [...surfWave.dir] : null,
+        travelDeg: surfWave ? surfWave.travelDeg : null });
     }
     gl.disableVertexAttribArray(bg.aPos);
     gl.disableVertexAttribArray(bg.aNormal);
@@ -2517,6 +2619,7 @@ void main(){
       tier: surfPresetTier, heightFt: surfPresetHeightFt,
       current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
       time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState,
+      wave: surfWave ? { ...surfWave } : null,
     }),
   };
   const surfLayer = {
@@ -2560,12 +2663,13 @@ void main(){
       gl.uniformMatrix4fv(U("uMatrix"), false, mat);
       gl.uniform2f(U("uGridMin"), crestGrid.gx0, crestGrid.gy0);
       gl.uniform2f(U("uGridSize"), (crestGrid.gw - 1) * crestGrid.gs, (crestGrid.gh - 1) * crestGrid.gs);
+      gl.uniform1f(U("uGridCell"), crestGrid.gs);
       updateSurfacePreset(performance.now(), false);
       surfFadeValues = sm.fade;
       surfTime = (REDUCED ? 2.5 : performance.now() / 1000) * CREST_TIMESCALE;
       gl.uniform1f(U("uTime"), surfTime);
       const P = surfPresetCurrent;
-      gl.uniform4f(U("uPreset"), P.heightScale, P.waveScale, P.steep, P.spec);
+      gl.uniform4f(U("uPreset"), P.heightScale, P.waveScale * surfZoomWaveScale, P.steep, P.spec);
       gl.uniform3f(U("uTrough"), P.trough[0], P.trough[1], P.trough[2]);
       gl.uniform3f(U("uMid"), P.mid[0], P.mid[1], P.mid[2]);
       gl.uniform3f(U("uCrestC"), P.crest[0], P.crest[1], P.crest[2]);
@@ -2575,14 +2679,13 @@ void main(){
       gl.uniform3f(U("uViewDir"),
         -Math.sin(brg) * Math.sin(pit), -Math.cos(brg) * Math.sin(pit), Math.cos(pit));
       gl.uniform1f(U("uZoomFade"), surfZoomFade);
-      gl.uniform1i(U("uGridA"), 0); gl.uniform1i(U("uGridB"), 1);
-      gl.uniform1i(U("uCompTex"), 2); gl.uniform1i(U("uFadeTex"), 3); gl.uniform1i(U("uColorTex"), 4);
+      gl.uniform1f(U("uOffshore"), surfOffshore);
+      if (surfWave) {
+        gl.uniform2f(U("uWaveDir"), surfWave.dir[0], surfWave.dir[1]);
+        gl.uniform4f(U("uWave"), surfWave.k, surfWave.omega, surfWave.amp, 0.64);
+      }
+      gl.uniform1i(U("uGridA"), 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sm.gridA);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sm.gridB);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sm.compTex);
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sm.fadeTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, sm.internalFormat, sm.NB * sm.NC, 1, 0, gl.RGBA, gl.FLOAT, sm.fade);
-      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, sm.colorTex);
       gl.bindBuffer(gl.ARRAY_BUFFER, sm.posBuf);
       gl.enableVertexAttribArray(sm.aGround);
       gl.vertexAttribPointer(sm.aGround, 2, gl.FLOAT, false, 0, 0);
@@ -2595,7 +2698,7 @@ void main(){
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(true);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.triBuf);
-      gl.drawElements(gl.TRIANGLES, sm.triCount, gl.UNSIGNED_SHORT, 0);
+      gl.drawElements(gl.TRIANGLES, sm.triCount, gl.UNSIGNED_INT, 0);
       gl.disableVertexAttribArray(sm.aGround);
       drawBuoys(gl, mat, mpp, [
         -Math.sin(brg) * Math.sin(pit), -Math.cos(brg) * Math.sin(pit), Math.cos(pit)]);
@@ -2615,10 +2718,18 @@ void main(){
   function drawCrestField(m, W, H, dpr, force) {
     if (!crestGrid || !crestBreaks) return;
     const zNow = m.getZoom ? m.getZoom() : 9.4;
-    // Regional view shows no surface at all rather than a broken
-    // one: smoothstep fade, zero at zoom 9.5 and below, full 10.7.
-    const zt = Math.max(0, Math.min(1, (zNow - 9.5) / 1.2));
+    // LA-SD regional framing keeps the coastal surface band
+    // visible (Kevin spec 2026-12-18): smoothstep fade, zero
+    // at zoom 7.0 and below, full at 8.2.
+    const zt = Math.max(0, Math.min(1, (zNow - 7.0) / 1.2));
     surfZoomFade = zt * zt * (3 - 2 * zt);
+    // Coastal band widens offshore at regional zoom so the
+    // LA-SD band reads as ocean, not a ribbon: 26 km at z<=8.2
+    // narrowing to 9 km at z>=10.7.
+    const ot = Math.max(0, Math.min(1, (10.7 - zNow) / 2.5));
+    surfOffshore = 9000 + 17000 * ot;
+    const wt = Math.max(0, Math.min(1, (11 - zNow) / 2.5));
+    surfZoomWaveScale = 1 + 1.4 * wt;
     if (surfZoomFade <= 0) {
       if (m.getLayer && m.getLayer("surface-mesh")) {
         try { m.setLayoutProperty("surface-mesh", "visibility", "none"); } catch (e) { }
@@ -2892,13 +3003,13 @@ void main(){
   // inland. Tapping a chip opens that spot's sheet.
   let homeFramed = false;
   // Cold open exact camera (Kevin spec 2026-12-18): center
-  // [-117.93433, 33.59782], zoom 14.3, bearing 40, pitch 60,
-  // diagonal coastline view. jumpTo on first load overrides
-  // MapLibre init and any URL-hash fallback; never animated, no
-  // snap back to pitch 0. Fires once per session: flattening
-  // sticks, nothing re-pitches. Tilt returns to bearing 40,
-  // pitch 60.
-  const HOME_CAM = { center: [-117.93433, 33.59782], zoom: 14.3, bearing: 40, pitch: 60 };
+  // [-117.9335, 33.6025], zoom 15.1, bearing -35, pitch 60,
+  // Balboa Peninsula diagonal down the right, ocean left.
+  // jumpTo on first load overrides MapLibre init and any
+  // URL-hash fallback; never animated, no snap back to pitch 0.
+  // Fires once per session: flattening sticks, nothing
+  // re-pitches. Tilt returns to bearing -35, pitch 60.
+  const HOME_CAM = { center: [-117.9335, 33.6025], zoom: 15.1, bearing: -35, pitch: 60 };
   function frameHome() {
     const m = window.__socalMap;
     if (!m || homeFramed) return;
