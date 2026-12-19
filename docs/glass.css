@@ -292,7 +292,7 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 #sc-range { flex: 1; accent-color: var(--accent); min-width: 0; }
 #sc-label { flex: none; font-size: 0.78125rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #sc-now { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font-size: 0.71875rem; font-weight: 600; cursor: pointer; }
-#scrub #sc-now { min-height: 40px; padding: 8px 16px; font-size: 0.78125rem; }
+#scrub #sc-now { min-height: 36px; padding: 6px 12px; font-size: 0.78125rem; }
 
 /* water conditions block */
 .water { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -535,7 +535,7 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
   position: fixed; z-index: 26; left: 50%; transform: translateX(-50%);
   bottom: calc(14px + env(safe-area-inset-bottom));
   width: min(620px, calc(100vw - 20px));
-  padding: 18px; border-radius: 22px; display: block;
+  padding: 12px 14px; border-radius: 20px; display: block;
   background: var(--glass-bg), var(--glass-bg-solid);
   backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5);
   border: 1px solid var(--glass-border);
@@ -578,9 +578,12 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-dot.bad { background: var(--v-bad); }
 :root[data-theme="light"] .hs-l2 { color: #40454b; }
 :root[data-theme="light"] .star.on { color: #a67c00; }
-.lv-top { display: flex; align-items: center; gap: 12px; }
+/* Time card married into one row (Kevin 2026-12-19): play, scrubber,
+   Now share a row; bubble rides above the thumb inside the slider
+   column; day labels under the track; tide/waves tightened below. */
+.lv-main { display: flex; align-items: center; gap: 10px; }
 #scrub #sc-play {
-  width: 46px; height: 46px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
+  width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
   background: linear-gradient(180deg, #4db2ff, #2f7fe0); color: #fff; font-size: 1rem;
   box-shadow: 0 4px 14px rgba(47,127,224,.5), inset 0 1px 0 rgba(255,255,255,.35);
   display: grid; place-items: center;
@@ -593,19 +596,19 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: inherit;
   font: 600 0.78125rem -apple-system, system-ui, sans-serif;
 }
-.lv-slider { position: relative; margin-top: 10px; padding: 40px 2px 0; }
+.lv-slider { position: relative; flex: 1; min-width: 0; margin-top: 0; padding: 24px 2px 0; }
 #sc-label {
-  position: absolute; top: 5px; transform: translateX(-50%); z-index: 2;
+  position: absolute; top: 0; transform: translateX(-50%); z-index: 2;
   background: #0c0f16; color: #fff; font: 600 0.6875rem -apple-system, system-ui, sans-serif;
   padding: 3px 8px; border-radius: 7px; white-space: nowrap; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0,0,0,.4); text-decoration: none;
 }
-#sc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 29px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0; display: block; }
+#sc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0; display: block; }
 #sc-label::after { content: ""; position: absolute; inset: -11px -6px; }
 .lv-tick::after { content: ""; position: absolute; left: -4px; right: -4px; top: -13px; bottom: -13px; }
 #sc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
 #sc-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
-.lv-ticks { position: relative; height: 16px; margin-top: 10px; }
+.lv-ticks { position: relative; height: 15px; margin-top: 1px; }
 .lv-tick::before { content: ""; position: absolute; left: 50%; top: -2px; width: 1px; height: 5px; background: currentColor; opacity: .45; transform: translateX(-50%); }
 .lv-tick:first-child::before { left: 7px; transform: none; }
 .lv-tick:last-child::before { left: calc(100% - 7px); }
@@ -616,19 +619,19 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 /* Lever data strip: tide curve and the swell scale (the rain scale's heirs) */
 .lv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 600 0.6875rem -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .lv-h #sw-text { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 0.71875rem; text-align: right; white-space: nowrap; }
-.lv-data { display: flex; gap: 18px; margin-top: 20px; min-height: 64px; }
+.lv-data { display: flex; gap: 14px; margin-top: 6px; min-height: 46px; }
 .lv-tide2 { display: flex; gap: 10px; flex: none; align-items: stretch; }
 .td-gauge { position: relative; width: 12px; flex: none; border-radius: 6px; background: rgba(160,175,200,.16); }
 /* The fill is full height and scaled from the bottom (transform, not
    height), with no transition, so it and the tide dot move together. */
 .td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transform-origin: 50% 100%; transform: scaleY(.5); }
 .td-tick { position: absolute; left: -3px; right: -3px; height: 1px; background: rgba(255,255,255,.45); }
-.td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; max-width: 7.5rem; }
-#td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; }
+.td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+#td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; white-space: nowrap; }
 .lv-scale { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.lv-grad { position: relative; height: 9px; border-radius: 4px; margin-top: 8px; background: linear-gradient(90deg, rgba(35,104,196,.45) 0 18.75%, rgba(30,132,220,.60) 18.75% 37.5%, rgba(32,165,229,.74) 37.5% 56.25%, rgba(78,198,237,.86) 56.25% 81.25%, rgba(190,236,252,.95) 81.25% 100%); }
+.lv-grad { position: relative; height: 9px; border-radius: 4px; margin-top: 5px; background: linear-gradient(90deg, rgba(35,104,196,.45) 0 18.75%, rgba(30,132,220,.60) 18.75% 37.5%, rgba(32,165,229,.74) 37.5% 56.25%, rgba(78,198,237,.86) 56.25% 81.25%, rgba(190,236,252,.95) 81.25% 100%); }
 #sw-marker { position: absolute; top: -3px; width: 3px; height: 15px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 1px 4px rgba(0,0,0,.45); transform: translateX(-50%); pointer-events: none; }
-.lv-slabels { position: relative; height: 15px; margin-top: 5px; font: 500 0.6875rem -apple-system, system-ui, sans-serif; opacity: .8; }
+.lv-slabels { position: relative; height: 13px; margin-top: 3px; font: 500 0.6875rem -apple-system, system-ui, sans-serif; opacity: .8; }
 .lv-slabels span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 :root[data-theme="light"] .lv-grad { background: linear-gradient(90deg, rgba(110,160,220,.45) 0 18.75%, rgba(70,130,210,.60) 18.75% 37.5%, rgba(40,100,195,.74) 37.5% 56.25%, rgba(20,70,170,.86) 56.25% 81.25%, rgba(10,45,130,.95) 81.25% 100%); }
 

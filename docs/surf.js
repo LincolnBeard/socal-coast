@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v117 · shell v99";
+  const SURF_BUILD = "surf.js v118 · shell v100";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1049,7 +1049,7 @@
     return `${day} ${hrLabel(d.getHours())}`;
   }
   function syncScrub() {
-    const l = $("#sc-label"); if (l) l.textContent = selLabel();
+    const l = $("#sc-label"); if (l) { l.textContent = selLabel(); l.style.visibility = selIdx == null ? "hidden" : ""; }
     const r = $("#sc-range");
     if (r) {
       if (selIdx != null) r.value = selIdx;
@@ -1061,7 +1061,7 @@
         // the bubble itself never crosses the slider's edges
         const half = l.offsetWidth / 2, w = r.clientWidth, th = 10;
         const thumbCx = r.offsetLeft + th + (p / 100) * (w - th * 2);
-        const cx = Math.min(r.offsetLeft + w - half, Math.max(half, thumbCx));
+        const cx = Math.min(r.offsetLeft + w - half, Math.max(r.offsetLeft + half, thumbCx));
         l.style.left = cx + "px";
       }
     }
@@ -1100,7 +1100,7 @@
     if (selIdx == null) {
       let nx = null;
       for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
-      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.ft.toFixed(1)} ft ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
+      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
     } else {
       txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}`;
     }
@@ -1168,7 +1168,7 @@
       const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
       return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
-    el.innerHTML = `<div class="lv-top"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-tt"><div id="sc-title"></div><div id="sc-sub"></div></div><button id="sc-now" type="button">Now</button></div><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
+    el.innerHTML = `<div class="lv-main"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
     range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
