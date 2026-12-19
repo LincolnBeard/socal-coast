@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v111 · shell v93";
+  const SURF_BUILD = "surf.js v112 · shell v94";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -146,7 +146,7 @@
   const PRESETS = {
     rain: { rain: 1, gauges: 1, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 1 },
     flood: { rain: 1, gauges: 1, alerts: 1, nwps: 1, usgs: 1, flow: 1, burn: 1, chp: 1, power: 0, lsr: 1, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
-    surf: { rain: 0, gauges: 0, alerts: 1, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 1, landmarks: 0 },
+    surf: { rain: 0, gauges: 0, alerts: 0, nwps: 0, usgs: 0, flow: 0, burn: 0, chp: 0, power: 0, lsr: 0, asos: 0, radar: 0, fema: 0, otheralerts: 0, landmarks: 0 },
   };
   function applyPreset(mode) {
     const p = PRESETS[mode]; if (!p) return;
@@ -180,7 +180,7 @@
   // on load, if any gauge in the coastal box (Long Beach to San Clemente)
   // is recording rain, drops start on; dry, they start off. A manual
   // toggle in Layers always wins for the rest of the session.
-  let dropsTouched = false;
+  let dropsTouched = true; // Raindrops removed from Layers (Kevin 2026-12-18): never auto-on
   const dropsBox = $('[data-layer="drops"]');
   if (dropsBox) dropsBox.addEventListener("click", () => { dropsTouched = true; });
   async function autoDrops() {
@@ -1193,10 +1193,16 @@
   // The rain cell popup is gone (popupPoint is a no-op in app.js). A tap
   // on the map now offers the surf action: make this your spot.
   let tapPopup = null;
+  // Drawer (Layers/Sources) up: a map tap closes the drawer only.
+  // It must not fire pin/spot selection or the pin-my-spot popup;
+  // those only happen with the drawer closed (Kevin 2026-12-18).
+  const drawerOpen = () => !document.body.classList.contains("panel-hidden");
+  const closeDrawer = () => document.body.classList.add("panel-hidden");
   function wireMapTap() {
     const m = window.__socalMap;
     if (!m || wireMapTap.done) return; wireMapTap.done = true;
     m.on("click", e => {
+      if (drawerOpen()) { closeDrawer(); return; }
       const t = e.originalEvent && e.originalEvent.target;
       if (t && t.closest && t.closest(".pin, .lpin")) return;
       const { lat, lng } = e.lngLat;
@@ -1262,7 +1268,7 @@
       el.className = "pin" + (fav ? " fav" : "") + (dim ? " dim" : "") + (sc ? " " + sc.cls : "");
       el.title = s.name; el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
       el.textContent = fav ? "★" : "";
-      el.onclick = () => openSpotSheet(s.name);
+      el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } openSpotSheet(s.name); };
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(s.lon, s.lat)).addTo(m));
     }
     // The library: every named break on the coast gets a small pale dot
@@ -1276,7 +1282,7 @@
       el.type = "button";
       el.className = "lpin" + (favs.includes(sp.name) ? " fav" : "");
       el.title = sp.name; el.setAttribute("aria-label", `${sp.name}, surf spot`);
-      el.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
+      el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3); };
       pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(sp.lon, sp.lat)).addTo(m));
     }
   }
@@ -1443,7 +1449,7 @@
   let flowSwell = true, flowWind = true, pinsOn = true, crestOn = false;
   try {
     const old = localStorage.getItem("socal-flow");
-    flowSwell = localStorage.getItem("socal-lyr-swell") ? localStorage.getItem("socal-lyr-swell") === "on" : old !== "off";
+    flowSwell = false; // Swell flow/glow removed (Kevin 2026-12-18): surface mesh carries size; persisted pref ignored
     flowWind = localStorage.getItem("socal-lyr-wind") ? localStorage.getItem("socal-lyr-wind") === "on" : old !== "off";
     pinsOn = localStorage.getItem("socal-lyr-pins") !== "off";
     crestOn = localStorage.getItem("socal-lyr-fronts") === "on";
@@ -1458,7 +1464,7 @@
   let surfPresetTier = "Med", surfPresetHeightFt = null;
   function syncLegend() {
     const lg = $("#maplegend"); if (!lg) return;
-    const rows = { swell: flowSwell && !crestOn, crest: crestOn, wind: flowWind };
+    const rows = { crest: crestOn, wind: flowWind };
     let any = false;
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
@@ -3679,7 +3685,7 @@ void main(){
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
       lg.id = "maplegend"; lg.hidden = true;
-      lg.innerHTML = `<div class="lg-row" data-lg="swell"><span class="lg-sw swell"></span>Swell <span class="lg-ramp"><i></i><i></i><i></i><i></i><i></i></span><em>dash, color = size · model, ~15 km grid</em></div><div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
+      lg.innerHTML = `<div class="lg-row" data-lg="crest"><span class="lg-sw crest"></span><span class="lg-name">Surface</span> <em>loading…</em></div><div class="lg-row" data-lg="wind"><span class="lg-sw wind"></span>Wind <em>streak, longer = stronger</em></div>`;
       document.body.appendChild(lg);
     }
     if (!$("#searchfield")) {
@@ -4119,70 +4125,38 @@ void main(){
 
   // ---------------- Layers tab, rebuilt for surf ----------------
   // The upstream rain layer list is hidden (CSS) and replaced with surf
-  // layers. Legacy map layers we keep (landmarks, alerts, the rain field
-  // as "Classic radar") are proxied to their upstream checkboxes, and
-  // the rain palette choice (Blue / Classic colors) rides along.
+  // layers only (Kevin cleanup 2026-12-18).
   function buildLayers() {
     const tab = $("#tab-layers");
     if (!tab || $(".surf-layers", tab)) return;
+    // Map section retired (Kevin 2026-12-18): Landmarks, NWS alerts,
+    // Classic radar, Raindrops removed from the drawer and forced off
+    // upstream, whatever a persisted preference says. Upstream layer
+    // code stays dormant in app.js; nothing here can turn it back on.
+    for (const k of ["landmarks", "alerts", "otheralerts", "rain", "drops"]) {
+      const up = document.querySelector(`[data-layer="${k}"]`);
+      if (up && up.checked) { up.checked = false; up.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
     const el = document.createElement("div");
     el.className = "surf-layers";
+    // Swell flow/glow and the Wave size wash controls are gone too:
+    // the surface mesh carries wave size (Kevin 2026-12-18).
     el.innerHTML = `<h3>Surf</h3>
-      <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
       <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>3D wave mesh</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
-      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>
-      <h3>Wave size</h3>
-      <div class="wash-seg" role="group" aria-label="Wave size display">
-        <button type="button" data-wash="smooth">Smooth</button><button type="button" data-wash="bands">Bands</button><button type="button" data-wash="contour">Contours</button><button type="button" data-wash="dots">Dots</button>
-      </div>
-      <h3>Map</h3>
-      <label class="tog"><input type="checkbox" data-proxy="landmarks"> Landmarks</label>
-      <label class="tog"><input type="checkbox" data-proxy="alerts"> NWS alerts</label>
-      <label class="tog"><input type="checkbox" data-proxy="rain"> Classic radar <small>the rain field, for weather days</small></label>
-      <label class="tog"><input type="checkbox" data-proxy="drops"> Raindrops <small>follows the rain on its own; this tap overrides it</small></label>`;
+      <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>`;
     tab.appendChild(el);
-    const surfState = { swell: flowSwell, wind: flowWind, pins: pinsOn, fronts: crestOn };
+    const surfState = { wind: flowWind, pins: pinsOn, fronts: crestOn };
     $$("[data-surf]", el).forEach(inp => {
       inp.checked = !!surfState[inp.dataset.surf];
       inp.onchange = () => {
         const k = inp.dataset.surf;
         try { localStorage.setItem(`socal-lyr-${k}`, inp.checked ? "on" : "off"); } catch (e) { }
-        if (k === "swell") { flowSwell = inp.checked; syncFlow(); }
         if (k === "fronts") { crestOn = inp.checked; if (crestOn) ensureCrestField(); syncFlow(); }
         if (k === "wind") { flowWind = inp.checked; syncFlow(); }
         if (k === "pins") { pinsOn = inp.checked; paintPins(); }
       };
     });
-    $$("[data-wash]", el).forEach(b => {
-      b.classList.toggle("on", b.dataset.wash === washMode);
-      b.onclick = () => {
-        washMode = b.dataset.wash; washFor = -1;
-        try { localStorage.setItem("socal-wash", washMode); } catch (e) { }
-        $$("[data-wash]", el).forEach(x => x.classList.toggle("on", x === b));
-      };
-    });
-    $$("[data-proxy]", el).forEach(inp => {
-      const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
-      if (!up) { inp.disabled = true; return; }
-      inp.checked = up.checked;
-      inp.onchange = () => {
-        up.checked = inp.checked; up.dispatchEvent(new Event("change"));
-        if (inp.dataset.proxy === "drops") dropsTouched = true;
-        // Classic radar always uses the default (blue) model colors;
-        // the palette choice is retired.
-        if (inp.dataset.proxy === "rain" && inp.checked) {
-          const pb = document.querySelector('#palette-seg button[data-palette="blue"]');
-          if (pb) pb.click();
-        }
-      };
-    });
-    // keep the proxies honest: resync from upstream whenever the tab opens
-    const layersBtn = document.querySelector('.tabs button[data-tab="layers"]');
-    if (layersBtn) layersBtn.addEventListener("click", () => $$("[data-proxy]", el).forEach(inp => {
-      const up = document.querySelector(`[data-layer="${inp.dataset.proxy}"]`);
-      if (up) inp.checked = up.checked;
-    }));
   }
   // ---------------- Sources tab, rebuilt for surf ----------------
   function buildSources() {
