@@ -1389,6 +1389,7 @@
   // keeps the old fronts localStorage key and default, so an existing
   // preference carries over to the surface.
   let crestState = "idle";
+  let surfPresetTier = "Med", surfPresetHeightFt = null;
   function syncLegend() {
     const lg = $("#maplegend"); if (!lg) return;
     const rows = { swell: flowSwell && !crestOn, crest: crestOn, wind: flowWind };
@@ -1396,7 +1397,7 @@
     $$(".lg-row", lg).forEach(r => { const on = !!rows[r.dataset.lg]; r.style.display = on ? "" : "none"; if (on) any = true; });
     const em = $(".lg-row[data-lg='crest'] em", lg);
     if (em) em.textContent = crestState === "failed" ? "model surface unavailable"
-      : crestState === "ready" ? "schematic model mesh · height ×60 · swell scale ×2.4 · nearest break blended · motion 6× · model now"
+      : crestState === "ready" ? `schematic ${surfPresetTier} mesh · Sm/Med/Lrg presets · height ×60 · swell ×2.4 · motion 6×`
       : "loading model surface…";
     lg.hidden = !any;
   }
@@ -1806,7 +1807,22 @@
       if (!comps.length) continue;
       seen.add(key);
       const [x, y] = crestToM(sp.lon, sp.lat);
-      breaks.push({ name: e.name, lat: sp.lat, lon: sp.lon, x, y, comps, bbox: null });
+      const tot = Math.sqrt(comps.reduce((sum, c) => sum + c.hs_m * c.hs_m, 0));
+      const prim = comps.reduce((a, c) => c.hs_m > a.hs_m ? c : a, comps[0]);
+      // 85/15 superposition (Kevin spec 2026-12-18): dominant
+      // coherent train plus one gentle secondary offset 18 degrees.
+      // Stored on the break so the JS getWaveElevation mirror and
+      // the GLSL waveEval consume identical component inputs.
+      const synth = [
+        { hs: tot * Math.sqrt(0.85), tp: prim.tp_s, dp: prim.dp_deg },
+        { hs: tot * Math.sqrt(0.15), tp: prim.tp_s * 1.25, dp: prim.dp_deg + 18 },
+      ].map(c => {
+        const L = 1.56 * c.tp * c.tp * 2.4, k = 2 * Math.PI / L;
+        const travel = (c.dp + 180) * Math.PI / 180;
+        return { ...c, L, kx: k * Math.sin(travel), ky: k * Math.cos(travel),
+                 omega: 2 * Math.PI / c.tp / Math.sqrt(2.4), amp: c.hs / 2 };
+      });
+      breaks.push({ name: e.name, lat: sp.lat, lon: sp.lon, x, y, comps, tot, synth, bbox: null });
     }
     if (!breaks.length) { crestState = "failed"; syncLegend(); return; }
     crestBreaks = breaks;
@@ -1907,6 +1923,72 @@
   // Kevin's phone frame rate is the gate.
   const SURFACE_HEIGHT_X = 60;
   const SURFACE_WAVELENGTH_X = 2.4;
+  // Curated Sm/Med/Lrg visual presets (Kevin spec 2026-12-18).
+  // Tier buckets the displayed map-center total height at the
+  // lever hour (flowAt totH, the same number the lever scale
+  // shows); direction/period still come from model-now
+  // /api/partitions, so scrubbing restyles the mesh schematic
+  // rather than forecasting partitions. Parameters lerp smoothly
+  // between anchors and toward the target each frame, so
+  // scrubbing never pops. Legend states presets + scales.
+  const SURF_PRESETS = {
+    small:  { heightScale: 0.35, waveScale: 1.35, steep: 0.06, spec: 0.40, fres: 0.18,
+              trough: [0.039, 0.184, 0.302], mid: [0.070, 0.502, 0.659], crest: [0.361, 0.784, 0.910] },
+    medium: { heightScale: 0.75, waveScale: 1.00, steep: 0.18, spec: 0.85, fres: 0.30,
+              trough: [0.012, 0.075, 0.149], mid: [0.043, 0.408, 0.541], crest: [0.220, 0.741, 0.973] },
+    large:  { heightScale: 1.25, waveScale: 0.84, steep: 0.30, spec: 1.15, fres: 0.38,
+              trough: [0.012, 0.075, 0.149], mid: [0.039, 0.333, 0.471], crest: [0.220, 0.741, 0.973] },
+  };
+  const clonePreset = p => ({ ...p, trough: [...p.trough], mid: [...p.mid], crest: [...p.crest] });
+  let surfPresetCurrent = clonePreset(SURF_PRESETS.medium);
+  let surfPresetTarget = clonePreset(SURF_PRESETS.medium);
+  let surfPresetOverrideFt = null; // verification hook only, never set by UI
+  let surfPresetLastMs = 0, surfTime = 0, surfFadeValues = null;
+  function surfPresetParamsForHeight(ft) {
+    const mixP = (a, b, t) => {
+      const o = {};
+      for (const k of ["heightScale", "waveScale", "steep", "spec", "fres"]) o[k] = a[k] + (b[k] - a[k]) * t;
+      for (const k of ["trough", "mid", "crest"]) o[k] = a[k].map((v, i) => v + (b[k][i] - v) * t);
+      return o;
+    };
+    if (ft <= 2) return clonePreset(SURF_PRESETS.small);
+    if (ft < 4.25) return mixP(SURF_PRESETS.small, SURF_PRESETS.medium, (ft - 2) / 2.25);
+    if (ft < 6.5) return mixP(SURF_PRESETS.medium, SURF_PRESETS.large, (ft - 4.25) / 2.25);
+    return clonePreset(SURF_PRESETS.large);
+  }
+  function surfDisplayedHeightFt() {
+    if (surfPresetOverrideFt != null) return surfPresetOverrideFt;
+    const m = window.__socalMap;
+    if (m && flowGrid) {
+      const c = m.getCenter(), idx = selIdx == null ? nowIdx() : selIdx;
+      for (const [dx, dy] of [[0, 0], [-0.15, -0.15], [-0.35, -0.15], [-0.15, -0.35], [-0.35, -0.35], [-0.55, -0.2]]) {
+        const f = flowAt(c.lng + dx, c.lat + dy, idx);
+        const v = f ? (f.totH != null ? f.totH : f.swH) : null;
+        if (v != null) return v;
+      }
+    }
+    if (crestBreaks && crestBreaks.length) {
+      const tots = crestBreaks.map(b => b.tot * M2FT).sort((a, b) => a - b);
+      return tots[Math.floor(tots.length / 2)];
+    }
+    return null;
+  }
+  function updateSurfacePreset(nowMs, snap) {
+    const ft = surfDisplayedHeightFt();
+    if (ft != null) {
+      surfPresetHeightFt = ft;
+      const tier = ft < 3 ? "Sm" : ft <= 5.5 ? "Med" : "Lrg";
+      if (tier !== surfPresetTier) { surfPresetTier = tier; syncLegend(); }
+      surfPresetTarget = surfPresetParamsForHeight(ft);
+    }
+    const dt = surfPresetLastMs ? Math.min(250, nowMs - surfPresetLastMs) : 16;
+    surfPresetLastMs = nowMs;
+    const a = (snap || REDUCED) ? 1 : 1 - Math.exp(-dt / 280);
+    for (const k of ["heightScale", "waveScale", "steep", "spec", "fres"])
+      surfPresetCurrent[k] += (surfPresetTarget[k] - surfPresetCurrent[k]) * a;
+    for (const k of ["trough", "mid", "crest"])
+      for (let i = 0; i < 3; i++) surfPresetCurrent[k][i] += (surfPresetTarget[k][i] - surfPresetCurrent[k][i]) * a;
+  }
   let surfMesh = null; // {prog,U,tex...,fade,NB,NC,gridKey,posBuf,lineBuf,triBuf,count,lineCount,triCount}
   let surfZoomFade = 0;
   function swellRGB(hFt) {
@@ -1924,6 +2006,8 @@ uniform sampler2D uGridA; uniform sampler2D uGridB;
 uniform sampler2D uCompTex; uniform sampler2D uFadeTex; uniform sampler2D uColorTex;
 uniform vec2 uGridMin; uniform vec2 uGridSize;
 uniform float uTime; uniform float uZoomFade;
+uniform vec4 uPreset; // heightScale, waveScale, steep, spec
+uniform vec3 uTrough; uniform vec3 uMid; uniform vec3 uCrestC; uniform float uFres;
 vec4 sampleGridA(vec2 r){
   vec2 tc=(r-uGridMin)/100.0;
   vec2 base=floor(tc);
@@ -1967,8 +2051,8 @@ void waveEval(vec2 r, out float h, out vec2 gradH, out float hn,
   vec2 shoreward=gl2>0.001?-gradSd/gl2:vec2(0.0,0.0);
   float shoal=1.0-smoothstep(60.0,1200.0,max(sd,0.0));
   // Shoreline flattening: amplitude smoothstep-attenuated over
-  // the last about 60 m before the beach/jetty polygon.
-  float shoreAtten=smoothstep(0.0,60.0,max(sd,0.0));
+  // the last about 50 m before the beach/jetty polygon.
+  float shoreAtten=smoothstep(0.0,50.0,max(sd,0.0));
   for(int s=0;s<4;s++){
     float bw=w[s]; if(bw<0.003) continue;
     int bi=idx[s];
@@ -1979,25 +2063,26 @@ void waveEval(vec2 r, out float h, out vec2 gradH, out float hn,
       vec4 comp=texture(uCompTex,cuv);
       if(comp.w<=0.0) continue;
       vec4 fd=texture(uFadeTex,cuv);
-      float amp=comp.w*fd.x*shoreAtten;
+      float amp=comp.w*fd.x*shoreAtten*uPreset.x;
       amp*=1.0+0.25*shoal;
       vec2 kvec=comp.xy;
       float kmag=length(kvec);
       vec2 travel=kmag>0.000001?kvec/kmag:vec2(0.0,1.0);
       if(gl2>0.001) travel=normalize(mix(travel,shoreward,0.45*shoal));
-      float k=kmag*(1.0+0.55*shoal);
-      float ph=k*dot(travel,r)-comp.z*uTime;
+      float k=kmag/uPreset.y*(1.0+0.55*shoal);
+      float ph=k*dot(travel,r)-comp.z/sqrt(uPreset.y)*uTime;
       float cs=cos(ph), sn=sin(ph);
-      // Trochoidal profile: cos + 0.18 cos(2ph), sharper crests,
-      // wider smooth troughs. Derivative exact.
-      float shaped=(cs+0.18*cos(2.0*ph))/1.18;
-      float dshaped=(-sn-0.36*sin(2.0*ph))/1.18;
+      // Trochoidal profile: cos + steep*cos(2ph), sharper crests,
+      // wider smooth troughs; steep is the preset parameter.
+      // Derivative exact.
+      float shaped=(cs+uPreset.z*cos(2.0*ph))/(1.0+uPreset.z);
+      float dshaped=(-sn-2.0*uPreset.z*sin(2.0*ph))/(1.0+uPreset.z);
       h+=bw*amp*shaped;
       gradH+=bw*amp*k*travel*dshaped;
       gerst+=bw*amp*travel*dshaped*0.2;
     }
   }
-  hn=clamp(h/0.32,-1.0,1.0);
+  hn=clamp(h/(0.32*max(uPreset.x,0.35)),-1.0,1.0);
   float shore=smoothstep(0.0,180.0,sd);
   float offshore=sd>9000.0?max(0.0,1.0-(sd-9000.0)/3000.0):1.0;
   float edgeFade=smoothstep(0.0,0.03,guv.x)*smoothstep(1.0,0.97,guv.x)
@@ -2057,15 +2142,12 @@ void main(){
   vec3 Hv=normalize(L+V);
   float spec=pow(clamp(dot(N,Hv),0.0,1.0),90.0);
   float fres=pow(1.0-clamp(dot(N,V),0.0,1.0),3.0);
-  vec3 trough=vec3(0.012,0.075,0.149);   // #031326
-  vec3 mid=vec3(0.043,0.408,0.541);      // #0b688a
-  vec3 crestC=vec3(0.220,0.741,0.973);   // #38bdf8
   vec3 glint=vec3(0.878,0.969,1.0);      // #e0f7ff
-  vec3 base=mix(trough,mid,smoothstep(-1.0,0.2,hn));
-  base=mix(base,crestC,smoothstep(0.2,1.0,hn));
+  vec3 base=mix(uTrough,uMid,smoothstep(-1.0,0.2,hn));
+  base=mix(base,uCrestC,smoothstep(0.2,1.0,hn));
   vec3 col=base*(0.45+0.75*dif)*(0.55+0.45*contrast);
-  col+=spec*glint*0.85*smoothstep(-0.2,0.8,hn);
-  col+=fres*crestC*0.30;
+  col+=spec*glint*uPreset.w*smoothstep(-0.2,0.8,hn);
+  col+=fres*uCrestC*uFres;
   // Deep translucent navy grid, about 50% opacity, under glint.
   col=mix(col,vec3(0.008,0.063,0.145),gridLine(vGround)*0.5);
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
@@ -2123,27 +2205,14 @@ void main(){
     const comp = new Float32Array(NB * NC * 4), fade = new Float32Array(NB * NC * 4);
     const col4 = new Float32Array(NB * 4);
     crestBreaks.forEach((br, bi) => {
-      const tot = Math.sqrt(br.comps.reduce((sum, c) => sum + c.hs_m * c.hs_m, 0));
-      col4.set(swellRGB(tot * M2FT), bi * 4);
-      col4[bi * 4 + 3] = Math.max(0.3, Math.min(1, tot / 1.3));
-      // Superposition cleanup (Kevin spec 2026-12-18): primary
-      // swell carries 85% of energy, one gentle long secondary
-      // synthesized 20 degrees off primary carries 15% for set
-      // modulation; served short chop is removed so ridges stay
-      // long and coherent. Energy split via amplitude squared.
-      const prim = br.comps.reduce((a, c) => c.hs_m > a.hs_m ? c : a, br.comps[0]);
-      const synth = [
-        { hs: tot * Math.sqrt(0.85), tp: prim.tp_s, dp: prim.dp_deg },
-        { hs: tot * Math.sqrt(0.15), tp: prim.tp_s * 1.25, dp: prim.dp_deg + 20 },
-      ];
-      synth.forEach((c, ci) => {
-        const L = 1.56 * c.tp * c.tp * SURFACE_WAVELENGTH_X, k = 2 * Math.PI / L;
-        const travel = (c.dp + 180) * Math.PI / 180;
+      col4.set(swellRGB(br.tot * M2FT), bi * 4);
+      col4[bi * 4 + 3] = Math.max(0.3, Math.min(1, br.tot / 1.3));
+      br.synth.forEach((c, ci) => {
         const o = (bi * NC + ci) * 4;
-        comp[o] = k * Math.sin(travel); comp[o + 1] = k * Math.cos(travel);
-        comp[o + 2] = 2 * Math.PI / c.tp / Math.sqrt(SURFACE_WAVELENGTH_X);
-        comp[o + 3] = c.hs / 2;
-        fade[o + 1] = c.hs; fade[o + 2] = L;
+        comp[o] = c.kx; comp[o + 1] = c.ky;
+        comp[o + 2] = c.omega;
+        comp[o + 3] = c.amp;
+        fade[o + 1] = c.hs; fade[o + 2] = c.L;
       });
     });
     const U = n => gl.getUniformLocation(prog, n);
@@ -2197,15 +2266,276 @@ void main(){
     sm.cx = cx; sm.cy = cy; sm.half = half; sm.spacing = step;
     return mpp;
   }
+
+  // JS mirror of the GLSL waveEval, shared by the floating buoys
+  // (Kevin spec 2026-12-18): same grid sampling, blend weights,
+  // components, preset parameters, fade values, shoaling and
+  // shoreline attenuation, so a buoy bobs and tilts on the exact
+  // surface the shader displaces. getWaveElevation returns the
+  // exaggerated scene elevation in meters plus gradient/normal.
+  function sampleGridAJS(x, y) {
+    const g = crestGrid;
+    const tcx = (x - g.gx0) / 100, tcy = (y - g.gy0) / 100;
+    const bx = Math.floor(tcx), by = Math.floor(tcy);
+    const fx = tcx - bx, fy = tcy - by;
+    const at = (i, j) => {
+      i = Math.max(0, Math.min(g.gw - 1, i)); j = Math.max(0, Math.min(g.gh - 1, j));
+      const k = j * g.gw + i;
+      return [g.sd[k], g.w[k * 4], g.w[k * 4 + 1], g.w[k * 4 + 2]];
+    };
+    const a = at(bx, by), b = at(bx + 1, by), c = at(bx, by + 1), d = at(bx + 1, by + 1);
+    return [0, 1, 2, 3].map(i => (a[i] * (1 - fx) + b[i] * fx) * (1 - fy)
+                                 + (c[i] * (1 - fx) + d[i] * fx) * fy);
+  }
+  function waveEvalJS(x, y, time) {
+    const out = { h: 0, gradH: [0, 0], hn: 0, alpha: 0, contrast: 0, gerst: [0, 0], sd: null };
+    if (!crestGrid || !crestBreaks) return out;
+    const g = crestGrid, P = surfPresetCurrent;
+    const guvx = (x - g.gx0) / ((g.gw - 1) * g.gs), guvy = (y - g.gy0) / ((g.gh - 1) * g.gs);
+    if (guvx < 0 || guvx > 1 || guvy < 0 || guvy > 1) return out;
+    const A = sampleGridAJS(x, y), sd = A[0];
+    out.sd = sd;
+    if (sd <= -20) return out;
+    const ix = Math.max(0, Math.min(g.gw - 1, Math.floor(guvx * g.gw)));
+    const iy = Math.max(0, Math.min(g.gh - 1, Math.floor(guvy * g.gh)));
+    const kk = iy * g.gw + ix;
+    let w = [A[1], A[2], A[3], Math.max(0, 1 - A[1] - A[2] - A[3])].map(v => Math.pow(v, 5));
+    const wSharp = w[0] + w[1] + w[2] + w[3];
+    if (wSharp > 0.0001) w = w.map(v => v / wSharp);
+    const idx = [0, 1, 2, 3].map(r => g.top[kk * 4 + r]);
+    const e = 150;
+    const gradSd = [sampleGridAJS(x + e, y)[0] - sampleGridAJS(x - e, y)[0],
+                    sampleGridAJS(x, y + e)[0] - sampleGridAJS(x, y - e)[0]];
+    const gl2 = Math.hypot(gradSd[0], gradSd[1]);
+    const shoreward = gl2 > 0.001 ? [-gradSd[0] / gl2, -gradSd[1] / gl2] : [0, 0];
+    const smoothstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const shoal = 1 - smoothstep(60, 1200, Math.max(sd, 0));
+    const shoreAtten = smoothstep(0, 50, Math.max(sd, 0));
+    for (let si = 0; si < 4; si++) {
+      const bw = w[si]; if (bw < 0.003) continue;
+      const bi = idx[si], br = crestBreaks[bi];
+      if (!br) continue;
+      out.contrast += bw * Math.max(0.3, Math.min(1, br.tot / 1.3));
+      for (let ci = 0; ci < 2; ci++) {
+        const c = br.synth[ci];
+        if (!c || c.amp <= 0) continue;
+        const fd = surfFadeValues ? surfFadeValues[(bi * 3 + ci) * 4] : 1;
+        let amp = c.amp * fd * shoreAtten * P.heightScale;
+        amp *= 1 + 0.25 * shoal;
+        const kmag = Math.hypot(c.kx, c.ky);
+        let travel = kmag > 0.000001 ? [c.kx / kmag, c.ky / kmag] : [0, 1];
+        if (gl2 > 0.001) {
+          travel = [travel[0] + (shoreward[0] - travel[0]) * 0.45 * shoal,
+                    travel[1] + (shoreward[1] - travel[1]) * 0.45 * shoal];
+          const tl = Math.hypot(travel[0], travel[1]) || 1;
+          travel = [travel[0] / tl, travel[1] / tl];
+        }
+        const k = kmag / P.waveScale * (1 + 0.55 * shoal);
+        const ph = k * (travel[0] * x + travel[1] * y) - c.omega / Math.sqrt(P.waveScale) * time;
+        const cs = Math.cos(ph), sn = Math.sin(ph);
+        const shaped = (cs + P.steep * Math.cos(2 * ph)) / (1 + P.steep);
+        const dshaped = (-sn - 2 * P.steep * Math.sin(2 * ph)) / (1 + P.steep);
+        out.h += bw * amp * shaped;
+        out.gradH[0] += bw * amp * k * travel[0] * dshaped;
+        out.gradH[1] += bw * amp * k * travel[1] * dshaped;
+        out.gerst[0] += bw * amp * travel[0] * dshaped * 0.2;
+        out.gerst[1] += bw * amp * travel[1] * dshaped * 0.2;
+      }
+    }
+    out.hn = Math.max(-1, Math.min(1, out.h / (0.32 * Math.max(P.heightScale, 0.35))));
+    const shore = smoothstep(0, 180, sd);
+    const offshore = sd > 9000 ? Math.max(0, 1 - (sd - 9000) / 3000) : 1;
+    const edgeFade = smoothstep(0, 0.03, guvx) * smoothstep(1, 0.97, guvx)
+                   * smoothstep(0, 0.03, guvy) * smoothstep(1, 0.97, guvy);
+    out.alpha = shore * offshore * surfZoomFade * edgeFade;
+    return out;
+  }
+  function getWaveElevation(lng, lat, time) {
+    const t = time == null ? surfTime : time;
+    const [x, y] = crestToM(lng, lat);
+    const ev = waveEvalJS(x, y, t);
+    const gx = -ev.gradH[0] * SURFACE_HEIGHT_X, gy = -ev.gradH[1] * SURFACE_HEIGHT_X;
+    const nl = Math.hypot(gx, gy, 1);
+    return {
+      lng, lat, time: t, rawH: ev.h,
+      elevationM: ev.h * SURFACE_HEIGHT_X,
+      gradH: ev.gradH, normal: [gx / nl, gy / nl, 1 / nl],
+      gerst: ev.gerst, hn: ev.hn, alpha: ev.alpha, sd: ev.sd,
+      preset: clonePreset(surfPresetCurrent),
+    };
+  }
+  // Floating buoys: glowing yellow-gold spheres on the surface at
+  // offshore/lineup coordinates, drawn in the same custom layer
+  // after the mesh with depth testing, so pitch/bearing/zoom and
+  // occlusion against crests are correct. They hide with the
+  // surface toggle, below the zoom fade, in spot view, and when
+  // partitions data is unavailable (the layer never renders).
+  const SURF_BUOYS = [
+    { name: "Newport Pier outside", lng: -117.9408, lat: 33.6008 },
+    { name: "Blackies lineup", lng: -117.9380, lat: 33.6030 },
+    { name: "15th Street outside", lng: -117.9305, lat: 33.6015 },
+    { name: "Low 30s outside", lng: -117.9530, lat: 33.6120 },
+    { name: "Harbor channel", lng: -117.8980, lat: 33.5860 },
+  ];
+  let surfBuoyState = [];
+  const BUOY_VS = `#version 300 es
+precision highp float;
+in vec3 aPos; in vec3 aNormal;
+uniform mat4 uMatrix; uniform vec3 uCenter; uniform float uRadius; uniform mat3 uTilt;
+out vec3 vNormal; out vec3 vLocal;
+void main(){
+  vLocal=aPos;
+  vNormal=uTilt*aNormal;
+  gl_Position=uMatrix*vec4(uCenter+uTilt*(aPos*uRadius),1.0);
+}`;
+  const BUOY_FS = `#version 300 es
+precision highp float;
+in vec3 vNormal; in vec3 vLocal;
+uniform vec3 uViewDir; uniform float uAlpha;
+out vec4 fragColor;
+void main(){
+  vec3 N=normalize(vNormal);
+  vec3 V=normalize(uViewDir);
+  vec3 L=normalize(vec3(0.45,0.55,0.70));
+  float dif=clamp((dot(N,L)+0.4)/1.4,0.0,1.0);
+  vec3 Hv=normalize(L+V);
+  float spec=pow(clamp(dot(N,Hv),0.0,1.0),60.0);
+  float fres=pow(1.0-clamp(dot(N,V),0.0,1.0),3.0);
+  vec3 base=vec3(0.980,0.792,0.082); // #facc15
+  vec3 col=base*(0.35+0.85*dif);
+  col=mix(col,vec3(0.45,0.26,0.02),smoothstep(0.1,-0.8,vLocal.z)*0.55); // warm shadow below waterline
+  col+=spec*vec3(1.0,0.95,0.80)*0.55;
+  col+=fres*vec3(1.0,0.55,0.10)*0.45; // warm rim
+  fragColor=vec4(col,uAlpha);
+}`;
+  function buildBuoyGL(gl) {
+    const shader = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.warn("buoy shader:", gl.getShaderInfoLog(sh));
+        return null;
+      }
+      return sh;
+    };
+    const vs = shader(gl.VERTEX_SHADER, BUOY_VS), fs = shader(gl.FRAGMENT_SHADER, BUOY_FS);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    const LAT = 18, LON = 26, pos = [], nor = [], idx = [];
+    for (let j = 0; j <= LAT; j++) {
+      const th = j / LAT * Math.PI, st = Math.sin(th), ct = Math.cos(th);
+      for (let i = 0; i <= LON; i++) {
+        const ph = i / LON * 2 * Math.PI;
+        const v = [st * Math.cos(ph), st * Math.sin(ph), ct];
+        pos.push(v[0], v[1], v[2]); nor.push(v[0], v[1], v[2]);
+      }
+    }
+    for (let j = 0; j < LAT; j++) for (let i = 0; i < LON; i++) {
+      const a = j * (LON + 1) + i, b = a + 1, c = a + LON + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    const buf = (target, data) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW);
+      return b;
+    };
+    return {
+      prog, U: n => gl.getUniformLocation(prog, n),
+      aPos: gl.getAttribLocation(prog, "aPos"),
+      aNormal: gl.getAttribLocation(prog, "aNormal"),
+      posBuf: buf(gl.ARRAY_BUFFER, new Float32Array(pos)),
+      norBuf: buf(gl.ARRAY_BUFFER, new Float32Array(nor)),
+      idxBuf: buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx)),
+      count: idx.length,
+    };
+  }
+  function tiltMatrix(n) {
+    // Rotation aligning +z to the surface normal (Rodrigues),
+    // column-major for uniformMatrix3fv.
+    const ax = -n[1], ay = n[0], az = 0;
+    const s = Math.hypot(ax, ay), c = Math.max(-1, Math.min(1, n[2]));
+    if (s < 1e-6) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const x = ax / s, y = ay / s, z = 0, t = 1 - c;
+    return [
+      t * x * x + c, t * x * y + s * z, t * x * z - s * y,
+      t * x * y - s * z, t * y * y + c, t * y * z + s * x,
+      t * x * z + s * y, t * y * z - s * x, t * z * z + c,
+    ];
+  }
+  function drawBuoys(gl, mat, mpp, viewDir) {
+    const bg = surfMesh && surfMesh.buoyGL;
+    surfBuoyState = [];
+    if (!bg) return;
+    const meterMerc = 1 / (40075016.686 * Math.cos(CREST_LAT0 * Math.PI / 180));
+    // Marker radius tracks screen size (about 14 px across),
+    // clamped so it stays a buoy, not a balloon, at close zoom.
+    const radiusM = Math.max(22, Math.min(90, mpp * 7));
+    gl.useProgram(bg.prog);
+    gl.uniformMatrix4fv(bg.U("uMatrix"), false, mat);
+    gl.uniform3f(bg.U("uViewDir"), viewDir[0], viewDir[1], viewDir[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bg.posBuf);
+    gl.enableVertexAttribArray(bg.aPos);
+    gl.vertexAttribPointer(bg.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bg.norBuf);
+    gl.enableVertexAttribArray(bg.aNormal);
+    gl.vertexAttribPointer(bg.aNormal, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bg.idxBuf);
+    for (const buoy of SURF_BUOYS) {
+      const ev = getWaveElevation(buoy.lng, buoy.lat, surfTime);
+      if (ev.alpha < 0.05) continue;
+      // Sit on the displaced surface point: same Gerstner pull
+      // the vertex shader applies, center lifted 45% of radius.
+      const [gx, gy] = crestToM(buoy.lng, buoy.lat);
+      const [dlng, dlat] = crestToLL(gx + ev.gerst[0] * SURFACE_HEIGHT_X * 0.35,
+                                     gy + ev.gerst[1] * SURFACE_HEIGHT_X * 0.35);
+      const mx = (dlng + 180) / 360;
+      const latR = Math.max(-85, Math.min(85, dlat)) * Math.PI / 180;
+      const my = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2;
+      const centerZM = ev.elevationM + radiusM * 0.45;
+      gl.uniform3f(bg.U("uCenter"), mx, my, centerZM * meterMerc);
+      gl.uniform1f(bg.U("uRadius"), radiusM * meterMerc);
+      gl.uniformMatrix3fv(bg.U("uTilt"), false, tiltMatrix(ev.normal));
+      gl.uniform1f(bg.U("uAlpha"), Math.min(1, ev.alpha * 1.4));
+      gl.drawElements(gl.TRIANGLES, bg.count, gl.UNSIGNED_SHORT, 0);
+      surfBuoyState.push({ name: buoy.name, lng: buoy.lng, lat: buoy.lat,
+        elevationM: ev.elevationM, centerZM, radiusM,
+        normal: ev.normal, alpha: ev.alpha, time: surfTime });
+    }
+    gl.disableVertexAttribArray(bg.aPos);
+    gl.disableVertexAttribArray(bg.aNormal);
+  }
+  // Verification/debug surface (synthetic preset override is only
+  // ever set from tests; the UI never touches it).
+  window.__surfaceDebug = {
+    setHeightFt(ft, snap) { surfPresetOverrideFt = ft; updateSurfacePreset(performance.now(), !!snap); },
+    clearHeightOverride() { surfPresetOverrideFt = null; },
+    elevation: (lng, lat, time) => getWaveElevation(lng, lat, time),
+    buoys: () => SURF_BUOYS.map(b => ({ ...b })),
+    state: () => ({
+      tier: surfPresetTier, heightFt: surfPresetHeightFt,
+      current: clonePreset(surfPresetCurrent), target: clonePreset(surfPresetTarget),
+      time: surfTime, zoomFade: surfZoomFade, buoyState: surfBuoyState,
+    }),
+  };
   const surfLayer = {
     id: "surface-mesh", type: "custom", renderingMode: "3d",
-    onAdd(map, gl) { surfMesh = buildSurfMesh(gl); },
+    onAdd(map, gl) {
+      surfMesh = buildSurfMesh(gl);
+      if (surfMesh) surfMesh.buoyGL = buildBuoyGL(gl);
+    },
     onRemove(map, gl) {
       if (!surfMesh) return;
       [surfMesh.posBuf, surfMesh.lineBuf, surfMesh.triBuf].forEach(b => gl.deleteBuffer(b));
       [surfMesh.gridA, surfMesh.gridB, surfMesh.compTex, surfMesh.fadeTex, surfMesh.colorTex]
         .forEach(t => gl.deleteTexture(t));
       gl.deleteProgram(surfMesh.prog);
+      if (surfMesh.buoyGL) {
+        const bg = surfMesh.buoyGL;
+        [bg.posBuf, bg.norBuf, bg.idxBuf].forEach(b => gl.deleteBuffer(b));
+        gl.deleteProgram(bg.prog);
+      }
       surfMesh = null;
     },
     render(gl, matrix) {
@@ -2230,7 +2560,16 @@ void main(){
       gl.uniformMatrix4fv(U("uMatrix"), false, mat);
       gl.uniform2f(U("uGridMin"), crestGrid.gx0, crestGrid.gy0);
       gl.uniform2f(U("uGridSize"), (crestGrid.gw - 1) * crestGrid.gs, (crestGrid.gh - 1) * crestGrid.gs);
-      gl.uniform1f(U("uTime"), (REDUCED ? 2.5 : performance.now() / 1000) * CREST_TIMESCALE);
+      updateSurfacePreset(performance.now(), false);
+      surfFadeValues = sm.fade;
+      surfTime = (REDUCED ? 2.5 : performance.now() / 1000) * CREST_TIMESCALE;
+      gl.uniform1f(U("uTime"), surfTime);
+      const P = surfPresetCurrent;
+      gl.uniform4f(U("uPreset"), P.heightScale, P.waveScale, P.steep, P.spec);
+      gl.uniform3f(U("uTrough"), P.trough[0], P.trough[1], P.trough[2]);
+      gl.uniform3f(U("uMid"), P.mid[0], P.mid[1], P.mid[2]);
+      gl.uniform3f(U("uCrestC"), P.crest[0], P.crest[1], P.crest[2]);
+      gl.uniform1f(U("uFres"), P.fres);
       const brg = (m.getBearing ? m.getBearing() : 0) * Math.PI / 180;
       const pit = (m.getPitch ? m.getPitch() : 0) * Math.PI / 180;
       gl.uniform3f(U("uViewDir"),
@@ -2258,6 +2597,8 @@ void main(){
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sm.triBuf);
       gl.drawElements(gl.TRIANGLES, sm.triCount, gl.UNSIGNED_SHORT, 0);
       gl.disableVertexAttribArray(sm.aGround);
+      drawBuoys(gl, mat, mpp, [
+        -Math.sin(brg) * Math.sin(pit), -Math.cos(brg) * Math.sin(pit), Math.cos(pit)]);
       window.__surfaceDrawMs = performance.now() - t0;
     },
   };
@@ -3495,7 +3836,7 @@ void main(){
     el.className = "surf-layers";
     el.innerHTML = `<h3>Surf</h3>
       <label class="tog"><input type="checkbox" data-surf="swell"> Swell flow <small>solid blue, sized by height</small></label>
-      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>shaded model surface from the nearshore model, height ×30</small></label>
+      <label class="tog"><input type="checkbox" data-surf="fronts"> Surface <small>schematic mesh, Sm/Med/Lrg presets, height ×60</small></label>
       <label class="tog"><input type="checkbox" data-surf="wind"> Wind flow <small>white streaks, longer when stronger</small></label>
       <label class="tog"><input type="checkbox" data-surf="pins"> Spot pins <small>every named break on the coast; gold ring = favorite</small></label>
       <h3>Wave size</h3>
