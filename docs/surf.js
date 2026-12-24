@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v126 · shell v108";
+  const SURF_BUILD = "surf.js v127 · shell v109";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -643,7 +643,7 @@
       ampSum += amp[i]; quadFt += (c.hs_m * M2FT) ** 2;
     });
     gl.viewport(0, 0, tile.canvas.width, tile.canvas.height);
-    gl.clearColor(0.043, 0.059, 0.078, 1);
+    gl.clearColor(0, 0, 0, 0); // see-through: .mt-stage paints the backdrop and its round corners
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(U("uTime"), tSec);
     gl.uniform3fv(U("uAmp"), amp); gl.uniform3fv(U("uKx"), kx);
@@ -3735,7 +3735,7 @@ void main(){
         big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
         windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
         tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${ptStr(nt.when, { hour: "numeric", minute: "2-digit" })}` : "—",
-        verdict: fc.verdict, cls: fc.cls, why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)",
+        verdict: fc.verdict, cls: fc.cls, why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)", from: `Forecast · ${selLabel()}`,
         timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
         dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
         dialW: fc.wind ? { deg: (fc.wind.dir + 180) % 360, mph: fc.wind.mph, label: fc.wind.label } : null,
@@ -3749,6 +3749,9 @@ void main(){
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : "—",
       verdict: d.verdict, cls: d.cls, why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
+      // Now is measured and the bars are forecast, so the two can differ
+      // for the same hour: the card says which one it is showing.
+      from: d.verdict === "Loading" || d.totalFt == null ? "Now" : d.buoyObs && !d.buoyOld ? "Buoy now" : "Model now",
       timeline: d.timeline, bestWin: d.bestWin, selHour: ptParts(Date.now()).h,
       dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : (degFromLabel(d.swellDirLabel) != null ? { deg: (degFromLabel(d.swellDirLabel) + 180) % 360, ft: d.swellFt } : null),
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
@@ -3842,7 +3845,7 @@ void main(){
         const r = capIs(d.cap, "county") ? "county posting" : capIs(d.cap, "outlook") ? "dirty water outlook" : "dirty water";
         bestTxt = `No window: ${r}`;
       } else bestTxt = "Best was earlier";
-      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
+      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord} · forecast</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
     let sv = "";
@@ -3856,16 +3859,18 @@ void main(){
     }
     const wait = d.verdict === "Loading"; // nothing to check in against yet
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
-      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><span class="${d.spot.name.length > 28 ? "" : "v-slot"}"><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span>${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
+      <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
+      ${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
       ${view.buoyOld ? `<div class="src-line stale-buoy">Last buoy reading ${ageTxt(d.buoyObs)}. Using the offshore model.</div>` : view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
       ${mopLine(d.mop, selIdx != null)}
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
+      ${inSheet ? '<div class="nws-slot"></div>' : ""}
       ${dayline}
-      ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
       ${waterLeads ? "" : water}
+      ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
       ${sv}
       ${wait ? `<div class="skel"></div><div class="skel"></div>` : ci}
     </div>`;
@@ -4032,6 +4037,11 @@ void main(){
   // old Surf tab is retired (its button is hidden, its blocks moved
   // into the sheet); the drawer keeps Layers and Sources only.
   let sheetName = null, previewData = null, autoOpened = false;
+  // The sheet's fixed top bar: the spot you tapped, or the form's name.
+  const sheetTitle = t => { const h = $(".sheet-t"); if (h) h.textContent = t; };
+  // The county-wide headline sits with the All spots list. NWS lines ride
+  // inside the spot's card (renderSheet), so they are parked here before
+  // any redraw of the card would throw them away.
   function moveTop() {
     const top = $("#sheet-top"); if (!top) return;
     for (const id of ["#glance", "#nws"]) { const n = $(id); if (n) top.appendChild(n); }
@@ -4044,7 +4054,7 @@ void main(){
       document.body.appendChild(scrim);
       const el = document.createElement("section");
       el.id = "sheet";
-      el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-top"></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-all"></div>`;
+      el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><h2 class="sheet-t"></h2><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-top"></div><div id="sheet-all"></div>`;
       document.body.appendChild(el);
       $(".sheet-x", el).onclick = () => closeSheet();
       dragSheet(el);
@@ -4132,7 +4142,7 @@ void main(){
     fetchPartitions().then(() => { if (sheetName === name && lastAll) { const dd = lastAll.find(x => x.spot.name === name); if (dd) meshTileMount(dd); } });
     document.body.classList.add("sheet-open");
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
-    renderSheet();
+    renderSheet(); sheetToTop();
     const s = allSpots().find(x => x.name === name);
     if (s) sheetCamera(s.lon, s.lat);
   }
@@ -4166,10 +4176,12 @@ void main(){
   }
   // The handle at the top drags the sheet down, one to one with the
   // finger. A flick or a quarter of its height closes it; anything less
-  // springs back. Grabbing it mid-slide picks it up where it is.
+  // springs back. Pulled up, it gives a little and resists. A flick
+  // leaves at the finger's speed, and grabbing it mid-slide picks it up
+  // where it is.
   function dragSheet(el) {
-    const head = $(".sheet-head", el); let g = null;
-    const put = y => { g.y = Math.max(0, y); el.style.transform = `translate(-50%, ${g.y}px)`; const s = $("#sheet-scrim"); if (s) s.style.opacity = 1 - g.y / el.offsetHeight; };
+    const head = $(".sheet-head", el); let g = null, rest = 0;
+    const put = y => { g.y = y >= 0 ? y : 48 * (90 / (90 - y) - 1); el.style.transform = `translate(-50%, ${g.y}px)`; const s = $("#sheet-scrim"); if (s) s.style.opacity = 1 - Math.max(0, g.y) / el.offsetHeight; };
     head.addEventListener("pointerdown", e => {
       if (g || !e.isPrimary || e.button || e.target.closest(".sheet-x")) return;
       const at = new DOMMatrix(getComputedStyle(el).transform).m42;
@@ -4186,9 +4198,15 @@ void main(){
     const end = e => {
       if (!g || e.pointerId !== g.id) return;
       const still = e.timeStamp - g.pt > 80, v = still ? 0 : g.v;
-      const shut = e.type === "pointerup" && (v > 0.5 || (g.y > el.offsetHeight / 4 && v > -0.2)); g = null;
+      const shut = e.type === "pointerup" && (v > 0.5 || (g.y > el.offsetHeight / 4 && v > -0.2));
+      // --ease starts at 2.25 times its average speed, so this duration
+      // makes the first frame after release match the finger's last.
+      const ms = shut && v > 0.5 ? Math.round(Math.min(360, Math.max(160, 2.25 * (el.offsetHeight * 1.06 - g.y) / v))) : 0;
+      const scrim = $("#sheet-scrim"); g = null;
       if (shut) closeSheet();
-      for (const n of [el, $("#sheet-scrim")]) if (n) { n.style.transition = ""; n.style.transform = ""; n.style.opacity = ""; }
+      el.style.transition = ms ? `transform ${ms}ms var(--ease)` : ""; el.style.transform = "";
+      if (scrim) { scrim.style.transition = ms ? `opacity ${ms}ms var(--ease), visibility 0s linear ${ms}ms` : ""; scrim.style.opacity = ""; }
+      clearTimeout(rest); if (ms) rest = setTimeout(() => { if (!g) { el.style.transition = ""; if (scrim) scrim.style.transition = ""; } }, ms + 40);
     };
     head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
   }
@@ -4210,17 +4228,19 @@ void main(){
   // whatever they gained, so the next bar is still under the thumb; if
   // they lost height with nothing left to scroll, keep the room on top.
   function holdHours(draw) {
-    const sh = $("#sheet"), top = $("#sheet-top"), y = () => { const e = $("#sheet-card .dl-strip"); return e ? e.getBoundingClientRect().top : null; };
+    const sh = $("#sheet"), top = $("#sheet-card"), y = () => { const e = $("#sheet-card .dl-strip"); return e ? e.getBoundingClientRect().top : null; };
     const y0 = y(); draw();
     if (!sh || !top || y0 == null) return;
-    top.style.paddingBottom = "";
+    top.style.paddingTop = "";
     const y1 = y(); if (y1 == null) return;
     const d = y1 - y0, short = -d - sh.scrollTop;
     sh.scrollTop += d;
-    if (short > 0) top.style.paddingBottom = short + "px";
+    if (short > 0) top.style.paddingTop = short + "px";
   }
+  // A new spot or form starts at its top, not where the last one was left.
+  const sheetToTop = () => { const sh = $("#sheet"); if (sh) sh.scrollTop = 0; };
   function sheetRegions(show) {
-    const top = $("#sheet-top"); if (top) top.style.paddingBottom = "";
+    const card = $("#sheet-card"); if (card) card.style.paddingTop = "";
     for (const id of ["#sheet-top", "#sheet-save", "#sheet-all"]) { const n = $(id); if (n) n.style.display = show ? "" : "none"; }
   }
   function renderSheet() {
@@ -4238,6 +4258,8 @@ void main(){
     // lifting everything under the thumb.
     $("#sheet").classList.toggle("wait", !lastAll || !d || d.verdict === "Loading");
     cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : "";
+    sheetTitle(d ? d.spot.name : sheetName || "");
+    const slot = $(".nws-slot", cardBox), nws = $("#nws"); if (slot && nws) slot.appendChild(nws);
     $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
     fillCountyLines(cardBox);
@@ -4282,17 +4304,18 @@ void main(){
     ciMode = true; lbMode = false;
     sheetRegions(false);
     renderCheckin();
+    sheetToTop();
   }
   function exitCi() { ciMode = false; ciView = null; sheetRegions(true); renderSheet(); }
   function renderCheckin() {
     const cardBox = $("#sheet-card"); if (!cardBox || !ciView) return;
     const d = ciView, dr = ciDraft;
+    moveTop(); sheetTitle("Check-in");
     const callTxt = `We said ${d.verdict}${d.totalFt == null ? "" : ` · ${fmtFt(d.totalFt)} ft`}`;
     const rateBtns = ["better", "right", "worse"].map(r => `<button type="button" class="ci-b${dr.rating === r ? " on" : ""}" data-ci-rate="${r}">${RATING_WORDS[r]}</button>`).join("");
     const sizeBtns = SIZE_BANDS.map((b, i) => `<button type="button" class="ci-b ci-size${dr.size === i ? " on" : ""}" data-ci-size="${i}">${b.label}<small>${b.feet}</small></button>`).join("");
     const waterBtns = WATER_OPTS.map(o => `<button type="button" class="ci-b${dr.water.includes(o.v) ? " on" : ""}" data-ci-water="${o.v}">${o.label}</button>`).join("");
     cardBox.innerHTML = `<div class="ci-form">
-      <div class="ci-h">Check-in</div>
       <div class="ci-sub">${esc(d.spot.name)}</div>
       <div class="ci-call">${esc(callTxt)}</div>
       <div class="ci-q">How was it?</div>
@@ -4378,9 +4401,11 @@ void main(){
     $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
     sheetRegions(false);
     renderLogbook();
+    sheetToTop();
   }
   function renderLogbook() {
     const cardBox = $("#sheet-card"); if (!cardBox) return;
+    moveTop(); sheetTitle("Logbook");
     const list = [...ciLoad()].sort((a, b) => b.ts.localeCompare(a.ts));
     const t = ciTally();
     let tallyHtml = "";
@@ -4395,7 +4420,7 @@ void main(){
       const water = r.water && r.water.length ? ` · ${r.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ")}` : "";
       return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.total_ft != null ? ` · ${fmtFt(r.call.total_ft)} ft` : r.call.swell_ft != null ? ` · ${fmtFt(r.call.swell_ft)} ft swell` : ""} · You: ${esc(RATING_WORDS[r.rating] || r.rating)}${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
     }).join("");
-    cardBox.innerHTML = `<div class="lb"><div class="ci-h">Logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions yet.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
+    cardBox.innerHTML = `<div class="lb">${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions yet.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
     const cb = $("[data-lb-close]", cardBox); if (cb) cb.onclick = () => closeSheet();
   }
   // ---------------- B card: same-day check-in prompt ----------------

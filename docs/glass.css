@@ -126,9 +126,6 @@
 .spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .grid b { color: var(--text); font-weight: 600; }
 .verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
-/* Room for the longest verdict, so a changed one never moves the star or
-   rewraps the name beside it. */
-.v-slot { min-width: 9.6rem; text-align: right; }
 .verdict.wait { background: rgba(140,150,170,.22); color: var(--text); }
 .verdict.good { background: var(--vp-good); }
 .verdict.ok { background: var(--vp-ok); }
@@ -152,7 +149,6 @@
 }
 .star:active { transform: scale(1.35); }
 .star.on { color: #fbb315; }
-.spot.fav { border-color: rgba(251,179,21,.45); }
 .glance-card {
   background: var(--matte-card); border: 1px solid var(--line); border-radius: 16px;
   padding: 11px 13px; margin-bottom: 10px;
@@ -162,20 +158,22 @@
 .glance-card .g-s { font-size: 0.75rem; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
 .skel {
   height: 104px; border-radius: 16px; margin-bottom: 10px;
-  background: linear-gradient(100deg, var(--matte-card) 40%, rgba(255,255,255,.10) 50%, var(--matte-card) 60%);
-  background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
+  position: relative; overflow: hidden; background: rgba(140,150,170,.10);
 }
-@keyframes shimmer { from { background-position: 180% 0; } to { background-position: -20% 0; } }
+/* The highlight slides on the GPU, so it stays smooth while data loads. */
+.skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(140,150,170,.16) 50%, transparent 70%); transform: translateX(-100%); animation: shimmer 1.2s infinite linear; }
+@keyframes shimmer { to { transform: translateX(100%); } }
 .spot-wrap { animation: rise var(--dur-3) var(--ease) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 .tab.active { animation: tabin var(--dur-2) var(--ease) both; }
 @keyframes tabin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .tabs button, .hdr-buttons button, #modes button { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
-/* the drawer is a surface: --dur-3 on the shared curve (style.css had .25s ease) */
-#panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
+/* the drawer is a surface like the sheet: opens at --dur-3, closes at --dur-2 */
+#panel { transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease); }
+body:not(.panel-hidden) #panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
 .tabs button:active, .hdr-buttons button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) {
-  .spot-wrap, .tab.active, .skel { animation: none; }
+  .spot-wrap, .tab.active, .skel::after { animation: none; }
 }
 
 /* zoomed out: landmark pills shrink back, they are reference, not content.
@@ -261,7 +259,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 .dayline { margin-top: 10px; }
 .dl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.6875rem; color: var(--text-2); }
 .dl-best { color: var(--text); font-weight: 650; text-align: right; }
-.dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 6px; }
+.dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 10px; }
 .dl-c { flex: 1; height: 100%; background: transparent; position: relative; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .dl-c::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
 .dl-c.good::before { background: var(--v-good); }
@@ -499,7 +497,9 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
   transform: translate(-50%, 106%); transition: transform var(--dur-2) var(--ease);
   background: var(--matte, #10131a); border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
   padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
-  box-shadow: 0 -12px 44px rgba(0,0,0,.45);
+  /* the second shadow is the sheet's own surface below its edge, for the
+     few pixels it gives when pulled up */
+  box-shadow: 0 -12px 44px rgba(0,0,0,.45), 0 60px 0 0 var(--matte, #10131a);
 }
 /* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
    transition comes from the state being entered, so .open carries the
@@ -507,24 +507,28 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 #sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
 /* Stays put while the sheet scrolls, so close is always in reach, and
    takes the drag (dragSheet in surf.js). */
-.sheet-head { position: sticky; top: -6px; z-index: 4; height: 16.5px; margin: 0 -14px; background: var(--matte, #10131a); touch-action: none; cursor: grab; }
-.sheet-head::before { content: ""; position: absolute; left: 0; right: 52px; top: -6px; height: 32px; }
-.sheet-handle { position: relative; top: 4px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 0 auto; }
-.sheet-x { position: absolute; top: -4px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
+.sheet-head { position: sticky; top: -6px; z-index: 4; min-height: 48px; box-sizing: border-box; padding: 4px 54px 8px 16px; margin: 0 -14px; background: var(--matte, #10131a); touch-action: none; cursor: grab; }
+.sheet-handle { position: absolute; top: 4px; left: 50%; margin-left: -20px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); }
+.sheet-t { margin: 12px 0 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
 .sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: linear-gradient(rgba(140,150,170,.22), rgba(140,150,170,.22)), var(--matte, #10131a); z-index: -1; }
-#sheet-top { display: grid; gap: 10px; margin-bottom: 10px; }
+#sheet-top { margin-top: 14px; }
 #sheet-top:empty { display: none; }
-/* Waiting for data: full height and the headline, forecast and card at
+/* Waiting for data: full height, with the forecast line and the card at
    their final sizes. */
 #sheet.wait { min-height: 84dvh; }
-#sheet.wait #glance:empty { min-height: 21px; }
-#sheet.wait #nws:empty { display: block; min-height: 34px; }
+#sheet.wait .nws-slot #nws:empty { min-height: 53px; }
 #sheet .spot.wait { min-height: 84dvh; }
 #sheet .spot.wait .skel { margin-top: 14px; }
-/* The headline is the sheet's title, not another card: no box, and clear
-   of the close button. */
-#sheet-top .glance-card { background: none; border: 0; padding: 0 46px 0 2px; margin: 0; }
-#sheet-top #nws:empty { display: none; }
+/* The coast-wide headline opens the All spots section: plain text, no box.
+   The list's own label carries the hour. */
+#sheet-top .glance-card { background: none; border: 0; padding: 0 2px; margin: 0; }
+#sheet-top .g-k, #sheet-top #nws { display: none; }
+/* NWS inside the spot's card: one more ruled section. */
+#sheet .nws-slot .glance-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; margin: 10px 0 0; }
+#sheet .spot .top { align-items: center; }
+#sheet .spot .top-r { margin-left: auto; }
+.spot .from { font-size: 0.6875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin-top: 8px; }
 .save-btn { width: 100%; padding: 12px; margin: 10px 0 2px; border: 0; border-radius: 13px; background: var(--accent, #2f7fe0); color: #fff; font: 600 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .all-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); margin: 14px 2px 6px; }
 .arow { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 10px; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 11px; background: transparent; color: var(--text); font: 500 0.84375rem -apple-system, system-ui, sans-serif; cursor: pointer; text-align: left; }
@@ -968,8 +972,12 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
 /* --- wave mesh tile (research/PARTITION_TILE_BRIEF.md) --- */
 /* Matte content surface in the sheet, no glass. Tray stage with
    gauge and shore labels over the canvas; legend below. */
-.meshtile { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--matte, #10131a); }
-.mt-stage { position: relative; background: radial-gradient(120% 90% at 50% 0%, #16202b, #0b0f14 70%); }
+.meshtile { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--matte, #10131a); }
+/* The stage rounds its own backdrop and the see-through canvas is left
+   unclipped: a rounded clip on it left unpainted slivers beside the
+   sheet's corners during a drag in Chrome. */
+.mt-stage { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.mt-stage { position: relative; background: #0b0f14; }
 .mt-gl { display: block; width: 100%; aspect-ratio: 780 / 430; }
 .mt-gauge { position: absolute; top: 8px; right: 8px; background: rgba(10,15,20,.82); border: 1px solid rgba(140,150,170,.35); border-radius: 8px; padding: 5px 8px; font-size: 0.6875rem; line-height: 1.35; text-align: right; color: #cfe3f2; }
 .mt-shore { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.625rem; letter-spacing: .18em; color: #cfe3f2; text-shadow: 0 1px 4px #000; pointer-events: none; }
