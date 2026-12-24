@@ -193,7 +193,8 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
   #modes button { padding: 6px 14px; font-size: 0.78125rem; }
 
   .maplibregl-ctrl-top-right { top: 104px; right: 6px; }
-  .maplibregl-ctrl-bottom-right { bottom: 178px; right: 6px; }
+  .maplibregl-ctrl-bottom-right { bottom: var(--ctl-bottom, 178px); right: 6px; }
+  .maplibregl-ctrl-scale { display: none; } /* one scale cannot be right across a tilted map */
   .maplibregl-ctrl-attrib { font-size: 0.5625rem; max-width: 62vw; }
 
   #lever {
@@ -300,6 +301,10 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .w-line { font-size: 0.75rem; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
 .w-line.county a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .w-line.county.posted { color: var(--text); }
+/* Water holds the verdict: the block leads the card. */
+.water.lead { margin: 8px 0 10px; border-top: 0; padding: 0 0 9px; border-bottom: 1px solid var(--line); }
+.water.lead .w-lead { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; color: var(--text); }
+.water.lead .w-line { font-size: 0.8125rem; }
 .fbrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .fb-call { flex-basis: 100%; font-size: 0.8125rem; color: var(--text-2); }
 .fb-q { font-size: 0.8125rem; font-weight: 650; }
@@ -500,6 +505,10 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 .sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(140,150,170,.22); z-index: -1; }
 #sheet-top { display: grid; gap: 10px; margin-bottom: 10px; }
 #sheet-top:empty { display: none; }
+/* The headline is the sheet's title, not another card: no box, and clear
+   of the close button. */
+#sheet-top .glance-card { background: none; border: 0; padding: 0 46px 0 2px; margin: 0; }
+#sheet-top #nws:empty { display: none; }
 .save-btn { width: 100%; padding: 12px; margin: 10px 0 2px; border: 0; border-radius: 13px; background: var(--accent, #2f7fe0); color: #fff; font: 600 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .all-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); margin: 14px 2px 6px; }
 .arow { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 10px; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 11px; background: transparent; color: var(--text); font: 500 0.84375rem -apple-system, system-ui, sans-serif; cursor: pointer; text-align: left; }
@@ -507,6 +516,7 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 .a-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8b93a3; }
 .a-dot.good { background: var(--v-good); } .a-dot.ok { background: var(--v-ok); } .a-dot.bad { background: var(--v-bad); }
 .a-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-gap { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-2); }
 .a-v { color: var(--text-2); font-size: 0.78125rem; }
 #searchov { position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top)) + 72px); left: 10px; right: 10px; padding: 10px; border-radius: 20px; background: var(--glass-bg), var(--glass-bg-solid); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); -webkit-backdrop-filter: blur(calc(var(--apple-liquid-glass-frost-large) * 1px)) saturate(1.5); }
 /* The drop plays once per open (motion audit finding 15): surf.js adds

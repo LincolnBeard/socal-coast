@@ -10,3 +10,6 @@ stats.json.tmp
 stats.key
 archive/
 larain_pca.pdf
+
+# court skill working files
+.court/
