@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v127 · shell v109";
+  const SURF_BUILD = "surf.js v128 · shell v110";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1459,6 +1459,12 @@
   // favorites, stored on this device only
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem("socal-favs") || "[]"); } catch (e) { }
+  // Breaks starred before a star also saved: save them now, so their
+  // verdicts load with the rest.
+  {
+    const owed = SPOT_LIBRARY.filter(s => favs.includes(s.name) && !allSpots().some(x => x.name === s.name));
+    if (owed.length) { customSpots = [...customSpots, ...owed.map(s => ({ name: s.name, lat: s.lat, lon: s.lon, custom: true }))]; saveCustom(); }
+  }
   let lastAll = null;
   // ---------------- animated flow: swell and wind over the ocean ------
   // The rain had its raindrops; the surf gets a current. Two particle
@@ -3456,6 +3462,9 @@ void main(){
     syncFlow();
   }
   function toggleFav(name) {
+    // Starring a searched break saves it too: only saved breaks load
+    // their verdict, and a posted break must not sit there unread.
+    if (previewData && previewData.spot.name === name && !favs.includes(name)) { savePreview(); return; }
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
     if (lastAll) paintSpots(lastAll); else { renderSheet(); renderHomeStrip(); }
@@ -3599,13 +3608,10 @@ void main(){
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let html = "";
-    if (favData.length) {
-      html = favData.map(chip).join("");
-      const missing = favs.filter(n => !lastAll.some(x => x.spot.name === n));
-      html += missing.map(n => {
-        const sp = SPOT_LIBRARY.find(s => s.name === n);
-        return sp ? `<button type="button" class="hs-chip" data-hslib="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Load</span></button>` : "";
-      }).join("");
+    // Just saved, its data still on the way.
+    const waiting = favs.filter(n => !lastAll.some(x => x.spot.name === n) && allSpots().some(s => s.name === n));
+    if (favData.length || waiting.length) {
+      html = favData.map(chip).join("") + waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Loading…</span></button>`).join("");
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
       html = chip(best);
@@ -3613,10 +3619,6 @@ void main(){
     el.innerHTML = `<div class="hs-row">${html}</div>`;
     el.style.display = "";
     $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
-    $$("[data-hslib]", el).forEach(b => {
-      const sp = SPOT_LIBRARY.find(s => s.name === b.dataset.hslib);
-      b.onclick = () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3);
-    });
     positionHomeStrip();
     maybeShowCiCard();
   }
@@ -4243,6 +4245,20 @@ void main(){
     const card = $("#sheet-card"); if (card) card.style.paddingTop = "";
     for (const id of ["#sheet-top", "#sheet-save", "#sheet-all"]) { const n = $(id); if (n) n.style.display = show ? "" : "none"; }
   }
+  // Save the searched break in the open sheet, favorite included. Its data
+  // is usually here already, so it joins the list with no reload.
+  function savePreview() {
+    const d = previewData; if (!d) return;
+    ++previewSeq; // a load still running must not reopen it as unsaved
+    const name = addCustom(d.spot.name, d.spot.lat, d.spot.lon);
+    previewData = null; sheetName = name;
+    const ready = lastAll && d.verdict !== "Loading";
+    if (ready) {
+      lastAll = [...lastAll.filter(x => x.spot.name !== name), { ...d, spot: customSpots.find(s => s.name === name) || d.spot }];
+      paintSpots(lastAll);
+    } else { renderSheet(); renderHomeStrip(); }
+    if (!ready || surfInFlight) loadSurf();
+  }
   function renderSheet() {
     const cardBox = $("#sheet-card"); if (!cardBox) return;
     if (ciMode || lbMode) return;
@@ -4271,11 +4287,7 @@ void main(){
       const exists = allSpots().some(s => s.name === nm);
       saveBox.innerHTML = exists ? "" : `<button class="save-btn" type="button">☆ Save spot</button>`;
       const sb = $(".save-btn", saveBox);
-      if (sb) sb.onclick = () => {
-        const saved = addCustom(nm, previewData.spot.lat, previewData.spot.lon);
-        previewData = null; sheetName = saved;
-        loadSurf();
-      };
+      if (sb) sb.onclick = savePreview;
     } else saveBox.innerHTML = "";
     const allBox = $("#sheet-all");
     if (lastAll && lastAll.length > 1) {
