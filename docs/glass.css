@@ -133,6 +133,7 @@
 .spot .src-line { font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .src-line b { font-weight: 600; }
 .spot .big.stale { opacity: .55; }
+.spot .stale-buoy { color: var(--text); }
 .spot .src-line a, .spot .w-line a { color: var(--link); }
 .spot .runoff { font-size: 0.71875rem; margin-top: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(251,179,21,.10); border: 1px solid rgba(251,179,21,.30); line-height: 1.45; display: none; }
 .spot .runoff.show { display: block; }
@@ -572,7 +573,8 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .hs-row::-webkit-scrollbar { display: none; }
 .hs-chip {
-  flex: 1 1 0; min-width: 150px; min-height: 52px; text-align: left;
+  /* as wide as the verdict line needs: only the name may shorten */
+  flex: 1 0 auto; min-width: 150px; max-width: 100%; box-sizing: border-box; min-height: 52px; text-align: left;
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
   padding: 8px 14px; border-radius: 16px; cursor: pointer; font: inherit;
   background: var(--glass-bg), var(--glass-bg-solid);
@@ -580,7 +582,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); color: var(--text);
 }
 .hs-chip:only-child { flex: 1 1 auto; max-width: none; }
-.hs-l1 { font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-l1 { width: 0; min-width: 100%; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-l2 { font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: var(--v-good); }

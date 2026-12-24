@@ -899,7 +899,8 @@ def parse_srf():
     out = {"source": "NWS San Diego, Surf Zone Forecast, Orange County Coastal Areas"}
     alerts = srf_alerts(zone)
     if alerts:
-        out["advisory"] = "; ".join(alerts).title()
+        # Clock and zone letters stay capitals, as in the app (alertCase).
+        out["advisory"] = re.sub(r"\b(Am|Pm|Pst|Pdt)\b", lambda m: m.group().upper(), "; ".join(alerts).title())
     rip = re.search(r"Rip Current Risk\*?\.*\s*(Low|Moderate|High)", zone, re.I)
     if rip:
         out["rip_risk"] = rip.group(1).capitalize()

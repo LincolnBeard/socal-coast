@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v121 · shell v103";
+  const SURF_BUILD = "surf.js v122 · shell v104";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -132,6 +132,32 @@
   // the dial needs degrees back (audit D-1: live buoy cards drew no
   // swell arrow at all).
   const degFromLabel = l => { const i = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"].indexOf(String(l || "").trim().toUpperCase()); return i < 0 ? null : i * 22.5; };
+  // The coast runs on Pacific time and so do the feeds, wherever the
+  // phone is. Every hour index, tide stamp, day boundary and printed
+  // clock goes through these, never the device's own time zone.
+  const PT_ZONE = "America/Los_Angeles";
+  const PT_WALL = new Intl.DateTimeFormat("en-US", { timeZone: PT_ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric" });
+  const ptOffs = new Map(); // by whole UTC hour: the offset only moves on one
+  function ptOff(ms) {
+    const k = Math.floor(ms / 3600000);
+    if (!ptOffs.has(k)) {
+      const o = {}; for (const x of PT_WALL.formatToParts(k * 3600000)) o[x.type] = +x.value;
+      ptOffs.set(k, Date.UTC(o.year, o.month - 1, o.day, o.hour) - k * 3600000);
+    }
+    return ptOffs.get(k);
+  }
+  function ptParts(d) { const w = new Date(+d + ptOff(+d)); return { y: w.getUTCFullYear(), m: w.getUTCMonth(), d: w.getUTCDate(), h: w.getUTCHours() }; }
+  // The instant a Pacific wall clock reads this. m is 0-based, and d may
+  // run past the month's end.
+  function ptAt(y, m, d, h = 0, mi = 0, sec = 0) {
+    const wall = Date.UTC(y, m, d, h, mi, sec), t = wall - ptOff(wall + 8 * 3600000);
+    return new Date(wall - ptOff(t));
+  }
+  const ptStamp = str => { const n = str.split(/\D+/).map(Number); return ptAt(n[0], n[1] - 1, n[2], n[3] || 0, n[4] || 0).getTime(); };
+  const ptMidnight = (plusDays = 0) => { const n = ptParts(Date.now()); return ptAt(n.y, n.m, n.d + plusDays); };
+  const ptEndOf = iso => { const n = iso.split("-").map(Number); return ptAt(n[0], n[1] - 1, n[2], 23, 59, 59); };
+  const ptYmd = d => { const n = ptParts(d); return `${n.y}-${String(n.m + 1).padStart(2, "0")}-${String(n.d).padStart(2, "0")}`; };
+  const ptStr = (d, opts) => d.toLocaleString([], { timeZone: PT_ZONE, ...opts });
   const hrLabel = h => `${((h + 11) % 12) + 1} ${h < 12 || h === 24 ? "AM" : "PM"}`;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Display rounding for heights (audit C-6): the sources report to
@@ -331,7 +357,7 @@
     const cands = [];
     if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Dirty water from rain." });
     if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Rain washing runoff in." });
-    if (posted) { const e = new Date(); e.setHours(23, 59, 59, 999); cands.push({ until: e, reason: "County posting in effect." }); }
+    if (posted) { cands.push({ until: ptEndOf(ptYmd(Date.now())), reason: "County posting in effect." }); }
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
@@ -677,12 +703,12 @@
     let head = "";
     {
       let w = "";
-      const winEnd = o.window && o.window.to ? new Date(o.window.to + "T23:59:59") : null;
+      const winEnd = o.window && o.window.to ? ptEndOf(o.window.to) : null;
       if (o.window && cap && cap.until && winEnd && cap.until > winEnd) {
         // The cap the card enforces outlasts the outlook's clearing
         // window (audit W-2): never print the earlier date. Name the
         // longer rule instead.
-        const u = `${cap.until.toLocaleDateString([], { weekday: "short" })} ${cap.until.toLocaleTimeString([], { hour: "numeric" })}`;
+        const u = `${ptStr(cap.until, { weekday: "short" })} ${ptStr(cap.until, { hour: "numeric" })}`;
         w = capIs(cap, "county")
           ? ` County posting runs longer, past ${u}.`
           : ` 72 h rule runs longer, to ${u}.`;
@@ -703,7 +729,7 @@
     const applies = outlook.level === "high" || (outlook.level === "elevated" && OUTLETS[spot.name]);
     if (!applies) return null;
     let until;
-    if (outlook.window && outlook.window.to) until = new Date(outlook.window.to + "T23:59:59");
+    if (outlook.window && outlook.window.to) until = ptEndOf(outlook.window.to);
     else if (outlook.window) until = new Date(Date.now() + 6 * 86400000);
     else if (flatCap) until = flatCap.until;
     else until = new Date(Date.now() + 72 * 3600000);
@@ -722,6 +748,8 @@
       .filter(a => !/CANCEL|EXPIRED/.test(a))
       .sort((a, b) => rank(a) - rank(b));
   }
+  // Title case for reading, with clock and zone letters left as capitals.
+  const alertCase = a => a.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Am|Pm|Pst|Pdt)\b/g, w => w.toUpperCase());
   async function loadNWS() {
     if (nwsCache) return nwsCache;
     try {
@@ -750,7 +778,7 @@
   function nwsTempPlausible(t) {
     const m = /(\d+)/.exec(t || ""); if (!m) return false;
     const v = +m[1];
-    if (Math.abs(v - TEMP_CLIM[new Date().getMonth()]) <= 7) return true;
+    if (Math.abs(v - TEMP_CLIM[ptParts(Date.now()).m]) <= 7) return true;
     if (serverSpots) for (const s of Object.values(serverSpots)) {
       if (s && s.buoy && s.buoy.wtmp_f != null && Math.abs(v - s.buoy.wtmp_f) <= 4) return true;
     }
@@ -762,7 +790,7 @@
     const bits = [];
     if (n.rip) bits.push(`Rip risk <b>${esc(n.rip)}</b>`);
     if (n.surf) bits.push(`Surf <b>${esc(n.surf)}</b>`);
-    const adv = n.alerts.map(a => `<div class="g-s">${esc(a.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()))}</div>`).join("");
+    const adv = n.alerts.map(a => `<div class="g-s">${esc(alertCase(a))}</div>`).join("");
     el.innerHTML = `<div class="glance-card nws"><div class="g-k">NWS</div><div class="g-v" style="font-size:13.5px">${bits.join(" · ")}</div>${adv}</div>`;
   }
   // ---------------- our data server (buoys), when configured ----------------
@@ -780,16 +808,16 @@
   async function nextTide() {
     try {
       if (!tideCache) {
-        // Begin yesterday, in LOCAL date parts: toISOString is UTC, and
+        // Begin yesterday, in Pacific date parts: toISOString is UTC, and
         // from 4 PM PT on it named tomorrow, leaving no past prediction
         // to interpolate from and blanking the tide readout all evening.
-        const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-        const begin = ymd(new Date(Date.now() - 86400000));
+        const begin = ptYmd(Date.now() - 86400000).replace(/-/g, "");
         tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${begin}&range=180&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
+        for (const p of tideCache) p.ms = ptStamp(p.t);
       }
       const now = Date.now();
       for (const p of tideCache) {
-        const t = new Date(p.t.replace(" ", "T")).getTime();
+        const t = p.ms;
         if (t > now) return { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: new Date(t) };
       }
     } catch (e) { }
@@ -804,7 +832,7 @@
     ]);
     let swellFt = null, period = null, swellDir = null, sizeFt = null, windwaveFt = null, source = "Offshore model";
     if (marine && marine.hourly) {
-      const h = new Date().getHours();
+      const h = ptParts(Date.now()).h;
       const i = Math.min(h, marine.hourly.swell_wave_height.length - 1);
       if (marine.hourly.swell_wave_height[i] != null) swellFt = marine.hourly.swell_wave_height[i] * M2FT;
       period = marine.hourly.swell_wave_period[i];
@@ -872,7 +900,7 @@
     let w = null;
     if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
     const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, tot, ww: s.ww, per: s.per, sd: s.sd, wind: w, capped: false };
-    const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
+    const t = new Date(ptMidnight().getTime() + idx * 3600000);
     if (d.cap) {
       if (t < d.cap.until) {
         r.score = Math.min(r.score, WATER_CAP_SCORE);
@@ -891,7 +919,7 @@
   function hourView(d, idx) {
     const r = scoreForHour(d, idx);
     if (r) return r;
-    const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
+    const t = new Date(ptMidnight().getTime() + idx * 3600000);
     const capped = !!(d.cap && t < d.cap.until);
     return { score: 0, verdict: capped ? "Skip it" : "No data", cls: "bad", why: [capped ? d.cap.reason : "No forecast for this hour."], sw: null, tot: null, ww: null, per: null, sd: null, wind: null, capped };
   }
@@ -901,9 +929,8 @@
     // rise or set (never at this latitude). Verified against Newport,
     // dates and times: Dec 3 sunrise Dec 3 6:39 AM, sunset Dec 3
     // 4:43 PM; solstice 5:41 AM / 8:04 PM.
-    const y = date.getFullYear(), m = date.getMonth(), dd = date.getDate();
-    const start = new Date(y, 0, 0);
-    const doy = Math.floor((new Date(y, m, dd) - start) / 86400000);
+    const { y, m, d: dd } = ptParts(date);
+    const doy = (Date.UTC(y, m, dd) - Date.UTC(y, 0, 0)) / 86400000;
     const lngHour = lon / 15;
     const calc = isRise => {
       const t = doy + (((isRise ? 6 : 18) - lngHour) / 24);
@@ -928,7 +955,7 @@
       // day (a winter sunset here computes as 00:43 UTC, which is the
       // previous local evening). Pull the instant onto the requested
       // local date.
-      const dayStart = new Date(y, m, dd).getTime();
+      const dayStart = ptAt(y, m, dd).getTime();
       let inst = Date.UTC(y, m, dd) + UT * 3600000;
       while (inst < dayStart) inst += 86400000;
       while (inst >= dayStart + 86400000) inst -= 86400000;
@@ -939,12 +966,12 @@
   }
   function dayTimeline(d, dayIdx) {
     if (!d.series) return null;
-    const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + dayIdx);
+    const date = ptMidnight(dayIdx), day = ptParts(date);
     const sun = d.spot ? sunTimes(date, d.spot.lat, d.spot.lon) : null;
     const tl = [];
     for (let h = 5; h <= 20; h++) {
       const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null;
-      const mid = new Date(date); mid.setHours(h, 30, 0, 0);
+      const mid = ptAt(day.y, day.m, day.d, h, 30);
       const night = sun ? (mid < sun.sunrise || mid > sun.sunset) : (h < 7 || h > 16);
       tl.push({ h, score: s.score, raw: s.rawScore ?? s.score, cls: s.cls, night, capped: !!s.capped });
     }
@@ -955,7 +982,7 @@
     // already ended does not count. Null when nothing qualifies: the
     // card then says the best window was earlier today.
     if (!tl || tl.length < 3) return null;
-    const nowH = new Date().getHours();
+    const nowH = ptParts(Date.now()).h;
     let best = null;
     for (let i = 0; i + 2 < tl.length; i++) {
       const w = [tl[i], tl[i + 1], tl[i + 2]];
@@ -971,7 +998,7 @@
     if (!tideCache) return null;
     const t0 = date.getTime();
     for (const p of tideCache) {
-      const t = new Date(p.t.replace(" ", "T")).getTime();
+      const t = p.ms;
       if (t > t0) return { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: new Date(t) };
     }
     return null;
@@ -979,7 +1006,7 @@
   function tideAt(date) {
     // Cosine interpolation between the day's high/low predictions.
     if (!tideCache || tideCache.length < 2) return null;
-    const pts = tideCache.map(p => ({ t: new Date(p.t.replace(" ", "T")).getTime(), v: parseFloat(p.v) }));
+    const pts = tideCache.map(p => ({ t: p.ms, v: parseFloat(p.v) }));
     const t = date.getTime();
     for (let i = 0; i + 1 < pts.length; i++) {
       if (t >= pts[i].t && t <= pts[i + 1].t) {
@@ -1086,13 +1113,13 @@
     el.classList.add("in-play");
     timer = setTimeout(exit, beatsEnd + HOLD);
   })();
-  const nowIdx = () => new Date().getHours();
-  const selDate = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + selIdx * 3600000); };
+  const nowIdx = () => ptParts(Date.now()).h;
+  const selDate = () => new Date(ptMidnight().getTime() + selIdx * 3600000);
   function selLabel() {
     if (selIdx == null) return "Now";
     const d = selDate();
-    const day = d.toDateString() === new Date().toDateString() ? "Today" : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-    return `${day} ${hrLabel(d.getHours())}`;
+    const day = ptYmd(d) === ptYmd(Date.now()) ? "Today" : ptStr(d, { weekday: "short", month: "short", day: "numeric" });
+    return `${day} ${hrLabel(ptParts(d).h)}`;
   }
   function syncScrub() {
     const l = $("#sc-label"); if (l) { l.textContent = selLabel(); l.style.visibility = selIdx == null ? "hidden" : ""; }
@@ -1125,7 +1152,7 @@
   function renderTide() {
     const txt = $("#td-text"), fill = $(".td-fillv"), dot = $("#td-dot");
     if (!txt || !tideCache || tideCache.length < 2) return;
-    const base = new Date(); base.setHours(0, 0, 0, 0);
+    const base = ptMidnight();
     if (!tideRange || tideRange.src !== tideCache) {
       const fts = [];
       for (let i = 0; i <= 143; i++) { const td = tideAt(new Date(base.getTime() + i * 3600000)); if (td) fts.push(td.ft); }
@@ -1145,8 +1172,8 @@
     if (dot) { dot.style.display = ""; dot.style.bottom = pct + "%"; }
     if (selIdx == null) {
       let nx = null;
-      for (const p of tideCache) { const tt = new Date(p.t.replace(" ", "T")); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
-      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${nx.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}`;
+      for (const p of tideCache) { const tt = new Date(p.ms); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
+      txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}${nx ? ` · ${nx.kind} ${ptStr(nx.when, { hour: "numeric", minute: "2-digit" })}` : ""}`;
     } else {
       txt.textContent = `${td.ft.toFixed(1)} ft ${td.rising ? "rising" : "falling"}`;
     }
@@ -1208,10 +1235,10 @@
     const el = document.createElement("div");
     el.id = "scrub";
     const ticks = [0, 24, 48, 72, 96, 120, 143].map(i => {
-      const d = new Date(); d.setHours(0, 0, 0, 0); d.setTime(d.getTime() + i * 3600000);
-      const lab = i === 143 ? "+5d" : d.toLocaleDateString([], { weekday: "short" });
+      const d = new Date(ptMidnight().getTime() + i * 3600000);
+      const lab = i === 143 ? "+5d" : ptStr(d, { weekday: "short" });
       const jump = i === 143 ? 143 : Math.min(i + 7, 143);
-      const aria = i === 143 ? "End of the forecast" : d.toLocaleDateString([], { weekday: "long" }) + " morning";
+      const aria = i === 143 ? "End of the forecast" : ptStr(d, { weekday: "long" }) + " morning";
       return `<button type="button" class="lv-tick" data-jump="${jump}" aria-label="${aria}" style="left:${(i / 143) * 100}%">${lab}</button>`;
     }).join("");
     el.innerHTML = `<div class="lv-main"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
@@ -1261,10 +1288,7 @@
       wrap.innerHTML = `<div class="tp-t">Add spot here?</div><input class="tp-name" type="text" value="My spot" aria-label="Name for this spot"><button class="tp-add" type="button">Add</button>`;
       tapPopup = new maplibregl.Popup({ closeButton: true, maxWidth: "240px" }).setLngLat([lng, lat]).setDOMContent(wrap).addTo(m);
       $(".tp-add", wrap).onclick = () => {
-        const name = ($(".tp-name", wrap).value || "").trim() || "My spot";
-        customSpots = [...customSpots, { name, lat, lon: lng, custom: true }];
-        saveCustom();
-        if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e2) { } }
+        const name = addCustom(($(".tp-name", wrap).value || "").trim() || "My spot", lat, lng);
         if (tapPopup) { tapPopup.remove(); tapPopup = null; }
         sheetName = name; previewData = null;
         loadSurf();
@@ -1343,6 +1367,26 @@
   let customSpots = [];
   try { customSpots = JSON.parse(localStorage.getItem("socal-custom-spots") || "[]"); } catch (e) { }
   const allSpots = () => [...SPOTS, ...customSpots];
+  // Spots are looked up by name, so a second place cannot share one: it
+  // gets a number. The same place keeps its name.
+  function freeName(name, lat, lon) {
+    const taken = n => allSpots().some(x => x.name === n && Math.abs(x.lat - lat) * 111 + Math.abs(x.lon - lon) * 92 >= 0.05);
+    let n = name, i = 2;
+    while (taken(n)) n = `${name} ${i++}`;
+    return n;
+  }
+  // A street address comes back as "1400, East Oceanfront, ...". The
+  // house number alone names nothing, so it keeps its street.
+  function placeName(r) {
+    const p = r.display_name.split(",").map(x => x.trim());
+    return /^\d+[\w\/-]*$/.test(p[0]) && p[1] ? `${p[0]} ${p[1]}` : p[0];
+  }
+  function addCustom(name, lat, lon) {
+    const n = freeName(name, lat, lon);
+    if (!allSpots().some(x => x.name === n)) { customSpots = [...customSpots, { name: n, lat, lon, custom: true }]; saveCustom(); }
+    if (!favs.includes(n)) { favs = [...favs, n]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+    return n;
+  }
   function saveCustom() { try { localStorage.setItem("socal-custom-spots", JSON.stringify(customSpots)); } catch (e) { } }
   function removeCustomSpot(name) {
     customSpots = customSpots.filter(s => s.name !== name); saveCustom();
@@ -1380,18 +1424,12 @@
         results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-ri="${i}">${esc(r.display_name)}</button>`).join("");
         $$("[data-rlib]", results).forEach(b => b.onclick = () => {
           const sp = lib[+b.dataset.rlib];
-          const name = nameIn.value.trim() || sp.name;
-          customSpots = [...customSpots, { name, lat: sp.lat, lon: sp.lon, custom: true }];
-          saveCustom();
-          if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+          addCustom(nameIn.value.trim() || sp.name, sp.lat, sp.lon);
           loadSurf();
         });
         $$("[data-ri]", results).forEach(b => b.onclick = () => {
           const r = rs[+b.dataset.ri];
-          const name = nameIn.value.trim() || r.display_name.split(",")[0];
-          customSpots = [...customSpots, { name, lat: parseFloat(r.lat), lon: parseFloat(r.lon), custom: true }];
-          saveCustom();
-          if (!favs.includes(name)) { favs = [...favs, name]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
+          addCustom(nameIn.value.trim() || placeName(r), parseFloat(r.lat), parseFloat(r.lon));
           loadSurf();
         });
       } catch (e) { msg.textContent = "Lookup failed. Try again."; }
@@ -3626,7 +3664,7 @@ void main(){
     { v: "trash", label: "Trash in the water" },
   ];
   const RATING_WORDS = { better: "Better than that", right: "About right", worse: "Worse than that" };
-  function ciLocalDate(dt) { const t = dt || new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
+  function ciLocalDate(dt) { return ptYmd(dt || Date.now()); } // the break's day, not the phone's
   function ciLoad() { try { return JSON.parse(localStorage.getItem(CI_KEY)) || []; } catch (e) { return []; } }
   function ciTodayRec(spot) { const today = ciLocalDate(); return ciLoad().find(r => r.spot === spot && r.date === today) || null; }
   function ciBandOf(ft) { return ft < 1 ? 0 : ft < 3 ? 1 : ft < 4 ? 2 : ft < 6 ? 3 : 4; }
@@ -3661,7 +3699,7 @@ void main(){
       return {
         big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
         windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
-        tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${nt.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+        tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${ptStr(nt.when, { hour: "numeric", minute: "2-digit" })}` : "—",
         verdict: fc.verdict, cls: fc.cls, why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)",
         timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
         dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
@@ -3673,9 +3711,9 @@ void main(){
       stale: !!(d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > 3 * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
-      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${d.tide.when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "—",
+      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : "—",
       verdict: d.verdict, cls: d.cls, why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
-      timeline: d.timeline, bestWin: d.bestWin, selHour: new Date().getHours(),
+      timeline: d.timeline, bestWin: d.bestWin, selHour: ptParts(Date.now()).h,
       dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : (degFromLabel(d.swellDirLabel) != null ? { deg: (degFromLabel(d.swellDirLabel) + 180) % 360, ft: d.swellFt } : null),
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
     };
@@ -3727,7 +3765,7 @@ void main(){
       let line;
       if (rs.state === "raining") line = "Raining. 72 h clock starts when rain stops.";
       else if (rs.state === "dirty") {
-        const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
+        const when = `${ptStr(rs.clears, { weekday: "short" })} ${ptStr(rs.clears, { hour: "numeric" })}`;
         line = outlet
           ? `Dirty water. Clock ends ${when}; county samples may run longer.`
           : waterLeads && capIs(d.cap, "from rain") ? `Until ${when}.` : `Dirty water until ${when}.`;
@@ -3750,10 +3788,10 @@ void main(){
         const inWin = view.bestWin && c.h >= view.bestWin.start && c.h < view.bestWin.end;
         return `<button type="button" class="dl-c ${c.cls}${c.night ? " night" : ""}${inWin ? " win" : ""}${c.h === view.selHour ? " sel" : ""}" data-idx="${dayIdx * 24 + c.h}" style="--s:${Math.max(6, c.score)}" title="${hrLabel(c.h)} · score ${c.score}" aria-label="${hrLabel(c.h)}, score ${c.score}. Tap to see this hour."></button>`;
       }).join("");
-      const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : selDate().toLocaleDateString([], { weekday: "short" });
+      const dayWord = selIdx == null || Math.floor(selIdx / 24) === 0 ? "Today" : ptStr(selDate(), { weekday: "short" });
       let bestTxt;
       if (view.bestWin) {
-        const mid = selIdx == null ? new Date() : selDate(); mid.setHours(view.bestWin.start + 1, 0, 0, 0);
+        const n = ptParts(selIdx == null ? Date.now() : selDate()), mid = ptAt(n.y, n.m, n.d, view.bestWin.start + 1);
         const tm = tideAt(mid);
         const tideTxt = tm ? ` · tide ${tm.rising ? "rising" : "falling"}` : "";
         const winWord = view.bestWin.avg >= 45 ? "Best" : "Least bad";
@@ -3782,6 +3820,7 @@ void main(){
       ${waterLeads ? water : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
+      ${view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
       ${mopLine(d.mop, selIdx != null)}
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
       ${dayline}
@@ -3801,8 +3840,11 @@ void main(){
     return { ...h, s: [h.s, gap].filter(Boolean).join(" · ") };
   }
   function headlineCall(rows) {
-    const top = Math.max(...rows.map(x => x.score));
-    const lead = rows.filter(x => x.score === top), n = rows.length;
+    const n = rows.length, known = rows.filter(x => x.verdict !== "No data");
+    // Nothing to rank: no spot is "Best" without a reading.
+    if (!known.length) return { t: "No surf data right now", s: "", one: null };
+    const top = Math.max(...known.map(x => x.score));
+    const lead = known.filter(x => x.score === top);
     const where = k => (k === n ? `all ${n} spots` : `${k} of ${n} spots`);
     if (n > 1 && rows.every(x => x.verdict === "Skip it")) {
       const wet = rows.filter(x => x.word), words = [...new Set(wet.map(x => x.word))];
@@ -4127,10 +4169,8 @@ void main(){
       saveBox.innerHTML = exists ? "" : `<button class="save-btn" type="button">☆ Save spot</button>`;
       const sb = $(".save-btn", saveBox);
       if (sb) sb.onclick = () => {
-        customSpots = [...customSpots, { name: nm, lat: previewData.spot.lat, lon: previewData.spot.lon, custom: true }];
-        saveCustom();
-        if (!favs.includes(nm)) { favs = [...favs, nm]; try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { } }
-        previewData = null; sheetName = nm;
+        const saved = addCustom(nm, previewData.spot.lat, previewData.spot.lon);
+        previewData = null; sheetName = saved;
         loadSurf();
       };
     } else saveBox.innerHTML = "";
@@ -4201,7 +4241,7 @@ void main(){
     const now = new Date();
     const rec = {
       v: 1, ts: now.toISOString(), device: fbDevice(), spot: d.spot.name,
-      date: ciLocalDate(now), hour: now.getHours(),
+      date: ciLocalDate(now), hour: ptParts(now).h,
       call: { verdict: d.verdict, swell_ft: d.swellFt == null ? null : Math.round(d.swellFt * 100) / 100, total_ft: d.totalFt == null ? null : Math.round(d.totalFt * 100) / 100 },
       rating: dr.rating,
     };
@@ -4223,11 +4263,11 @@ void main(){
     const dn = $("[data-ci-done]", cardBox); if (dn) dn.onclick = () => exitCi();
   }
   function ciSeason() {
-    const list = ciLoad(); const now = new Date(); const m = now.getMonth();
+    const list = ciLoad(); const { y, m } = ptParts(Date.now());
     let start, word;
-    if (m === 11) { start = new Date(now.getFullYear(), 11, 1); word = "this season"; }
-    else if (m <= 3) { start = new Date(now.getFullYear() - 1, 11, 1); word = "this season"; }
-    else { start = new Date(now.getFullYear(), 0, 1); word = "this year"; }
+    if (m === 11) { start = ptAt(y, 11, 1); word = "this season"; }
+    else if (m <= 3) { start = ptAt(y - 1, 11, 1); word = "this season"; }
+    else { start = ptAt(y, 0, 1); word = "this year"; }
     return { n: list.filter(r => new Date(r.ts) >= start).length, word };
   }
   function ciTally() {
@@ -4265,14 +4305,14 @@ void main(){
     let tallyHtml = "";
     if (t.graded >= 5) { tallyHtml = `<p class="lb-tally">${t.landed} of ${t.graded} size calls matched.</p>`; ciCount("tally"); }
     const rows = list.map(r => {
-      const when = new Date(r.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      const when = ptStr(new Date(r.ts), { weekday: "short", month: "short", day: "numeric" });
       const inst = r.instruments ? [
         r.instruments.buoy_ft != null ? `Buoy ${r.instruments.buoy_ft.toFixed(1)} ft${r.instruments.buoy_period_s != null ? ` @ ${r.instruments.buoy_period_s} s` : ""}` : "",
         r.instruments.mop_ft != null ? `Model ${r.instruments.mop_ft.toFixed(1)} ft` : "",
       ].filter(Boolean).join(" · ") : "";
       const size = r.size_band != null ? ` · ${SIZE_BANDS[r.size_band].label}` : "";
       const water = r.water && r.water.length ? ` · ${r.water.map(w => WATER_OPTS.find(o => o.v === w).label).join(", ")}` : "";
-      return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.swell_ft != null ? ` · ${r.call.swell_ft.toFixed(1)} ft` : ""} · You: ${esc(RATING_WORDS[r.rating] || r.rating)}${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
+      return `<div class="lb-row"><div class="lb-when">${esc(when)} · ${esc(r.spot)}</div><div class="lb-what">We said ${esc(r.call.verdict)}${r.call.total_ft != null ? ` · ${fmtFt(r.call.total_ft)} ft` : r.call.swell_ft != null ? ` · ${fmtFt(r.call.swell_ft)} ft swell` : ""} · You: ${esc(RATING_WORDS[r.rating] || r.rating)}${size}${water}</div>${inst ? `<div class="lb-inst">${esc(inst)}</div>` : ""}</div>`;
     }).join("");
     cardBox.innerHTML = `<div class="lb"><div class="ci-h">Logbook</div>${tallyHtml}${list.length ? rows : `<p class="lb-empty">No sessions yet.</p>`}<button type="button" class="ci-back" data-lb-close>Close</button></div>`;
     const cb = $("[data-lb-close]", cardBox); if (cb) cb.onclick = () => closeSheet();
@@ -4391,9 +4431,9 @@ void main(){
     msg.textContent = "Looking…"; results.innerHTML = "";
     const lib = libMatch(q);
     const libHtml = lib.map((sp, i) => `<button type="button" data-lib="${i}"><b>${esc(sp.name)}</b> · ${esc(sp.area)} <span class="sr-tag">spot</span></button>`).join("");
-    let rs = [];
-    try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`); } catch (e) { }
-    if (!lib.length && !rs.length) { msg.textContent = "Not found. Try a break or city."; syncSearchCard(); return; }
+    let rs = [], down = false;
+    try { rs = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-118.75,34.05,-116.95,32.95&bounded=1&q=${encodeURIComponent(q)}`); } catch (e) { down = true; }
+    if (!lib.length && !rs.length) { msg.textContent = down ? "Search is down. Try again." : "Not found. Try a break or city."; syncSearchCard(); return; }
     msg.textContent = "";
     results.innerHTML = libHtml + rs.map((r, i) => `<button type="button" data-sr="${i}">${esc(r.display_name)}</button>`).join("");
     syncSearchCard();
@@ -4405,7 +4445,8 @@ void main(){
     $$("[data-sr]", results).forEach(b => b.onclick = () => {
       const r = rs[+b.dataset.sr];
       closeSearch();
-      openFoundSpot({ name: r.display_name.split(",")[0], lat: parseFloat(r.lat), lon: parseFloat(r.lon) }, 1.0);
+      const lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+      openFoundSpot({ name: freeName(placeName(r), lat, lon), lat, lon }, 1.0);
     });
   }
 
