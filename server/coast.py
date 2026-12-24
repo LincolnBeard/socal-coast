@@ -858,6 +858,19 @@ def all_outlooks(now=None):
 
 # ---------------- NWS surf zone forecast ----------------
 
+ALERT_RANK = ("WARNING", "ADVISORY", "HAZARDS STATEMENT")
+
+
+def srf_alerts(zone):
+    """Every warning, advisory and beach hazards statement headline in
+    the zone text, most serious first. Mirrored in docs/surf.js
+    (srfAlerts)."""
+    found = [" ".join(a.split()) for a in re.findall(
+        r"\.\.\.([A-Z][A-Z\s]*?(?:WARNING|ADVISORY|HAZARDS STATEMENT)[^.]*)\.\.\.", zone)]
+    live = [a for a in found if not re.search(r"CANCEL|EXPIRED", a)]
+    return sorted(live, key=lambda a: next(i for i, k in enumerate(ALERT_RANK) if k in a))
+
+
 def parse_srf():
     lst = fetch_json("https://api.weather.gov/products/types/SRF/locations/SGX")
     pid = lst["@graph"][0]["id"]
@@ -867,9 +880,9 @@ def parse_srf():
         return None
     zone = m.group(1)
     out = {"source": "NWS San Diego, Surf Zone Forecast, Orange County Coastal Areas"}
-    adv = re.search(r"\.\.\.([A-Z][A-Z ]+?ADVISORY[^.]*)\.\.\.", zone)
-    if adv:
-        out["advisory"] = " ".join(adv.group(1).split()).title()
+    alerts = srf_alerts(zone)
+    if alerts:
+        out["advisory"] = "; ".join(alerts).title()
     rip = re.search(r"Rip Current Risk\*?\.*\s*(Low|Moderate|High)", zone, re.I)
     if rip:
         out["rip_risk"] = rip.group(1).capitalize()
