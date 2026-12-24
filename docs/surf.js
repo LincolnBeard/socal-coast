@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v118 · shell v100";
+  const SURF_BUILD = "surf.js v119 · shell v101";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -767,7 +767,7 @@
   }
   async function loadSpot(spot) {
     const [marine, wx, gauge, tide] = await Promise.all([
-      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
       getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m,wind_direction_10m&forecast_days=6&timezone=America%2FLos_Angeles&wind_speed_unit=mph`).catch(() => null),
       pickGauge(spot.lat, spot.lon),
       nextTide(),
@@ -813,13 +813,16 @@
     }
     // ---- hourly series, today + 5 days of forecast. Index = hours since
     // today midnight local. The day timelines and the forecast scrubber
-    // both read from this; hourly total height is the energy sum of
-    // swell and wind waves.
+    // both read from this; hourly total height is the model's own
+    // wave_height, the same quantity the live fallback reads. The energy
+    // sum of swell and wind waves is only the backup: it leaves out the
+    // second swell and read 0.55 ft low on average across the archive.
     let series = null;
     if (marine && marine.hourly && wx && wx.hourly) {
       const n = Math.min(marine.hourly.swell_wave_height.length, wx.hourly.wind_speed_10m.length);
       series = [];
       for (let i = 0; i < n; i++) series.push({
+        tot: marine.hourly.wave_height && marine.hourly.wave_height[i] != null ? marine.hourly.wave_height[i] * M2FT : null,
         sw: marine.hourly.swell_wave_height[i] != null ? marine.hourly.swell_wave_height[i] * M2FT : null,
         per: marine.hourly.swell_wave_period[i],
         sd: marine.hourly.swell_wave_direction ? marine.hourly.swell_wave_direction[i] : null,
@@ -834,7 +837,7 @@
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
     if (!s || s.sw == null) return null;
-    const tot = s.ww == null ? s.sw : Math.sqrt(s.sw * s.sw + s.ww * s.ww);
+    const tot = s.tot != null ? s.tot : s.ww == null ? s.sw : Math.sqrt(s.sw * s.sw + s.ww * s.ww);
     let w = null;
     if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
     const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, tot, ww: s.ww, per: s.per, sd: s.sd, wind: w, capped: false };

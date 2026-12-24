@@ -68,7 +68,7 @@ There's also a who-is-this-for question. "Skip it, serious size" suits someone n
 
 **It already has a first story.** For Dec 18, 8 AM off Huntington, the archived model's total height was 4.3 to 4.7 ft in every issue we saved, from five days out. The San Pedro buoy read 4.6 ft at 20 seconds at 7:56 that morning. Different locations, so a rough check only. Prototype: `prototypes/swell-2026-12-18.html`.
 
-*Corrected the same day.* The first draft said the model called 3.2 to 3.8 ft. That summed only the main swell and wind waves and left out the second swell. The app's forecast hours in `docs/surf.js` do the same sum, so they likely read low when two swells overlap. Worth its own check. The re-scoring in hypothesis 3 uses that sum too, on purpose, because it copies the app.
+*Corrected the same day.* The first draft said the model called 3.2 to 3.8 ft. That summed only the main swell and wind waves and left out the second swell. The app's forecast hours did the same sum. Checked on 5,100 archived daylight hours: 0.55 ft low on average, and 18.5% of verdicts would be harsher on the full height. Fixed in surf.js v119. The re-scoring in hypothesis 3 used the old sum, because it copied the app at the time.
 
 **Honest limits.**
 - Lead time is short. Deep-water travel from the San Nicolas buoy to Newport is about 4 hours at 16 seconds, and about 6 from Harvest. Buoy 46059, far offshore, gives about a day, for northwest swell only. South swells get hours.
