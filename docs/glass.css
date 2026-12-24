@@ -325,6 +325,8 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .ci-q { font-size: 0.8125rem; font-weight: 650; margin-top: 14px; }
 .ci-opt { font-weight: 400; color: var(--text-2); }
 .ci-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ci-row3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ci-row3 .ci-b { padding: 7px 4px; text-align: center; line-height: 1.25; }
 .ci-btns.ci-col { flex-direction: column; align-items: stretch; }
 .ci-b { min-height: 44px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; text-align: left; }
 .ci-b.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
@@ -748,8 +750,8 @@ div.hs-chip { cursor: default; }
 #td-dot { position: absolute; left: 50%; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; transform: translate(-50%, 50%); pointer-events: none; box-sizing: border-box; z-index: 2; }
 
 /* Header icon centering, map legend, desktop search field, chip baseline */
-#btn-search { display: grid; place-items: center; }
-#btn-search svg { display: block; }
+#btn-search, #btn-theme, #btn-panel { display: grid; place-items: center; }
+.hdr-buttons svg { display: block; }
 /* Compact matte legend (Batch D item 1, Kevin 2026-12-18): one
    line per layer, smaller type, same words. Matte content
    surface; Liquid Glass stays on functional chrome only. */

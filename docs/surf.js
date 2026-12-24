@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v128 · shell v110";
+  const SURF_BUILD = "surf.js v129 · shell v111";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -556,7 +556,7 @@
     const el = document.createElement("div");
     el.className = "meshtile";
     el.innerHTML = `<div class="mt-stage"><canvas class="mt-gl" width="780" height="430" aria-hidden="true"></canvas>` +
-      `<div class="mt-gauge"><strong>×${MESH_HEIGHT_X}</strong></div>` +
+      `<div class="mt-gauge"><strong>Height ×${MESH_HEIGHT_X}</strong></div>` +
       `</div><div class="mt-legend"></div>`;
     const canvas = el.querySelector(".mt-gl");
     const gl = canvas.getContext("webgl", { antialias: true });
@@ -3501,7 +3501,10 @@ void main(){
     const btn = document.createElement("button");
     btn.id = "tiltbtn"; btn.type = "button";
     document.body.appendChild(btn);
-    const sync = () => { btn.textContent = (m.getPitch && m.getPitch() > 10) ? "Flat" : "Tilt"; };
+    const sync = () => {
+      const to = (m.getPitch && m.getPitch() > 10) ? "2D" : "3D"; // names the view a tap gives
+      btn.textContent = to; btn.setAttribute("aria-label", `Switch to ${to} map`);
+    };
     btn.onclick = () => {
       if (m.getPitch() > 10) m.easeTo({ pitch: 0, bearing: 0, duration: REDUCED ? 0 : 340, easing: spotEase });
       else m.easeTo({ pitch: HOME_CAM.pitch, bearing: HOME_CAM.bearing, duration: REDUCED ? 0 : 340, easing: spotEase });
@@ -4331,7 +4334,7 @@ void main(){
       <div class="ci-sub">${esc(d.spot.name)}</div>
       <div class="ci-call">${esc(callTxt)}</div>
       <div class="ci-q">How was it?</div>
-      <div class="ci-btns">${rateBtns}</div>
+      <div class="ci-btns ci-row3">${rateBtns}</div>
       <div class="ci-q">What size were most sets? <span class="ci-opt">optional</span></div>
       <div class="ci-btns ci-col">${sizeBtns}</div>
       <div class="ci-q">What did the water look like? <span class="ci-opt">optional</span></div>
