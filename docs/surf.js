@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v120 · shell v102";
+  const SURF_BUILD = "surf.js v121 · shell v103";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -335,6 +335,20 @@
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
+  }
+  // No rain reading, no green light (Kevin's call, Dec 24, 2026): with
+  // runoff unknown, "Good to go" drops to the top of the "Pick your
+  // window" band. Lower verdicts stand as they are. rawScore keeps the
+  // hours rankable, so the best window is still a real one.
+  // Mirrored in server/coast.py (apply_no_rain_cap).
+  const NO_RAIN_CAP_SCORE = 74;
+  function noRainCap(r, rs) {
+    if (!rs || rs.state !== "unknown" || r.verdict !== "Good to go") return r;
+    r.rawScore = r.score;
+    r.score = Math.min(r.score, NO_RAIN_CAP_SCORE);
+    r.verdict = "Pick your window"; r.cls = "ok";
+    r.why = ["No rain data.", ...r.why];
+    return r;
   }
   // ---------------- runoff outlook (fitted on the server) ----------
   // The server's per-break outlook (level, clearing window, reason)
@@ -816,6 +830,7 @@
       scored.verdict = "Skip it"; scored.cls = "bad";
       scored.why = [cap.reason, ...scored.why];
     }
+    noRainCap(scored, runoff);
     // ---- hourly series, today + 5 days of forecast. Index = hours since
     // today midnight local. The day timelines and the forecast scrubber
     // both read from this; hourly total height is the energy sum of
@@ -832,7 +847,7 @@
         ws: wx.hourly.wind_speed_10m[i], wd: wx.hourly.wind_direction_10m[i],
       });
     }
-    const timeline = dayTimeline({ series, cap, spot }, 0);
+    const timeline = dayTimeline({ series, cap, spot, runoff }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
     return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, buoyWtmp: (srv && srv.buoy && srv.buoy.wtmp_f != null) ? srv.buoy.wtmp_f : null, buoyStation: (srv && srv.buoy && srv.buoy.station) || null, ...scored };
   }
@@ -843,8 +858,8 @@
     let w = null;
     if (s.ws != null) { const c = windClass(s.wd, s.ws); w = { ...c, mph: s.ws, dir: s.wd }; }
     const r = { ...scoreSpot(tot, s.per, w, s.ww, s.sw), sw: s.sw, tot, ww: s.ww, per: s.per, sd: s.sd, wind: w, capped: false };
+    const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
     if (d.cap) {
-      const t = new Date(); t.setHours(0, 0, 0, 0); t.setTime(t.getTime() + idx * 3600000);
       if (t < d.cap.until) {
         r.score = Math.min(r.score, WATER_CAP_SCORE);
         r.verdict = "Skip it"; r.cls = "bad";
@@ -852,6 +867,8 @@
         r.capped = true;
       }
     }
+    // Same 72 h reach as the "No rain data" note (rainMissing).
+    if (t - Date.now() < 72 * 3600000) noRainCap(r, d.runoff);
     return r;
   }
   function sunTimes(date, lat, lon) {
@@ -905,7 +922,7 @@
       const s = scoreForHour(d, dayIdx * 24 + h); if (!s) return null;
       const mid = new Date(date); mid.setHours(h, 30, 0, 0);
       const night = sun ? (mid < sun.sunrise || mid > sun.sunset) : (h < 7 || h > 16);
-      tl.push({ h, score: s.score, cls: s.cls, night, capped: !!s.capped });
+      tl.push({ h, score: s.score, raw: s.rawScore ?? s.score, cls: s.cls, night, capped: !!s.capped });
     }
     return tl;
   }
@@ -921,7 +938,7 @@
       if (w.some(c => c.night)) continue;
       if (w.some(c => c.capped)) continue;
       if (isToday && w[2].h + 1 <= nowH) continue;
-      const a = (w[0].score + w[1].score + w[2].score) / 3;
+      const a = (w[0].raw + w[1].raw + w[2].raw) / 3;
       if (!best || a > best.avg) best = { start: w[0].h, end: w[2].h + 1, avg: a };
     }
     return best;
@@ -3316,7 +3333,7 @@ void main(){
     let card = $("#spotview-card");
     if (!card) { card = document.createElement("div"); card.id = "spotview-card"; document.body.appendChild(card); }
     const L = Math.round(1.56 * mo.tp_s * mo.tp_s);
-    const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : "";
+    const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : rainMissing(d, new Date()) ? " · No rain data" : "";
     card.innerHTML = `<div class="sv-k">${esc(spot.name)}</div>
       <div class="sv-v">${esc(d.verdict)}${capTxt}</div>
       <div class="sv-m">Model <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}°${mo.proxy ? " · proxy" : ""}${mo.t ? ` · ${ageTxt(mo.t)}` : ""}</div>
@@ -3458,9 +3475,9 @@ void main(){
   }
   // No usable rain reading for this spot: the feed failed, or its gauge
   // published no windows. The verdict then stands on waves and wind
-  // alone, so every place that prints it says so. Rain already fallen
-  // stops mattering 72 h out, so later forecast hours stay quiet.
-  // Display only: an unknown never caps or lifts the score.
+  // alone, so every place that prints it says so (and noRainCap keeps
+  // it off "Good to go"). Rain already fallen stops mattering 72 h
+  // out, so later forecast hours stay quiet.
   function rainMissing(x, when) {
     return !!(x.runoff && x.runoff.state === "unknown" && !capWord(x, when) && when - Date.now() < 72 * 3600000);
   }
@@ -4317,7 +4334,7 @@ void main(){
         const v = x && selIdx != null ? scoreForHour(x, selIdx) : null;
         const verdict = x ? (v ? v.verdict : x.verdict) : "";
         const sw = x ? (v ? v.tot : x.totalFt) : null;
-        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${sw != null ? ` · ${fmtFt(sw)} ft` : ""}</button>`;
+        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${x && rainMissing(x, selIdx == null ? new Date() : selDate()) ? " · No rain data" : ""}${sw != null ? ` · ${fmtFt(sw)} ft` : ""}</button>`;
       }).join("");
       if (rows) {
         msg.textContent = "Your favorites";
