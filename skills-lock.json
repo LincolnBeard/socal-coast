@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "court": {
+      "commit": "2abd32db25783720faf2589b456de944534f611d",
+      "computedHash": "ac9e2db710fa294b8cd3183b93954b1a0226ad7838ae0c9cca896f088c515d75",
+      "installMode": "copy",
+      "skillPath": "skills/court/SKILL.md",
+      "source": "alexyc9381/court-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

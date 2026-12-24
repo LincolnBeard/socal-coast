@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v118 · shell v100";
+  const SURF_BUILD = "surf.js v119 · shell v101";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -652,6 +652,11 @@
     };
     tile.raf = requestAnimationFrame(frame);
   }
+  // Which water rule is holding a cap, read from its reason sentence.
+  // Case-insensitive on purpose: the Dec 19 copy pass capitalized the
+  // reasons and lowercase checks then called a county posting "rain
+  // runoff".
+  function capIs(cap, word) { return !!(cap && cap.reason && cap.reason.toLowerCase().includes(word)); }
   function outlookLine(o, cap) {
     if (!o || o.level === "low") return "";
     const names = { high: "Likely dirty", elevated: "Possibly dirty" };
@@ -664,7 +669,7 @@
         // window (audit W-2): never print the earlier date. Name the
         // longer rule instead.
         const u = `${cap.until.toLocaleDateString([], { weekday: "short" })} ${cap.until.toLocaleTimeString([], { hour: "numeric" })}`;
-        w = cap.reason && cap.reason.includes("county")
+        w = capIs(cap, "county")
           ? ` County posting runs longer, past ${u}.`
           : ` 72 h rule runs longer, to ${u}.`;
       } else if (o.window) {
@@ -3440,12 +3445,15 @@ void main(){
       if (cic && cic.style.display !== "none" && !cic.classList.contains("cic-out")) lift = cic.offsetHeight + 8;
       el.style.bottom = (window.innerHeight - r.top + 18) + "px";
       el.style.setProperty("--hs-lift", lift + "px");
+      // Phones: the map credit and scale sit above the strip, not under it.
+      const hs = el.offsetHeight;
+      document.documentElement.style.setProperty("--ctl-bottom", (window.innerHeight - r.top + 18 + (hs ? hs + 6 : 0) + lift) + "px");
     }
   }
   function capWord(x, when) {
     if (!x.cap || !(when < x.cap.until)) return "";
-    if (x.cap.reason.includes("county")) return "county posted";
-    if (x.cap.reason.includes("dirty")) return "dirty water";
+    if (capIs(x.cap, "county")) return "county posted";
+    if (capIs(x.cap, "dirty")) return "dirty water";
     return "rain runoff";
   }
   function renderHomeStrip() {
@@ -3658,6 +3666,10 @@ void main(){
     const distTxt = userPos ? `<span><b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi</b>${isNearest ? " · nearest" : ""}</span>` : "";
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
+    // While the water rule holds the verdict, the water block moves to
+    // the top of the card and its reason is the headline, so a dirty
+    // day never reads as a big-wave "Skip it".
+    const waterLeads = !!(view.why.length && view.verdict !== "No data");
     let water = "";
     let fbRunoff = null;
     if (d.gauge && d.gauge.in) {
@@ -3671,7 +3683,7 @@ void main(){
         const when = `${rs.clears.toLocaleDateString([], { weekday: "short" })} ${rs.clears.toLocaleTimeString([], { hour: "numeric" })}`;
         line = outlet
           ? `Dirty water. Clock ends ${when}; county samples may run longer.`
-          : `Dirty water until ${when}.`;
+          : waterLeads && capIs(d.cap, "from rain") ? `Until ${when}.` : `Dirty water until ${when}.`;
       } else if (rs.state === "unknown") line = `Runoff unknown. <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
       else line = outlet ? "Past 72 h. County samples decide." : "";
       const r24 = d.gauge.in["24h"] != null ? d.gauge.in["24h"].toFixed(2) : "0.00";
@@ -3685,7 +3697,7 @@ void main(){
         : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">${esc(nwsCache.temp.replace(/ degrees/i, "°"))} water</div>` : "");
       const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking…</div>` : "";
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
-      water = `<div class="water"><div class="w-k">Water</div>${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
+      water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -3706,7 +3718,7 @@ void main(){
         // Every daylight hour is under the water cap (audit T-1): no
         // window exists, and the header says so instead of pointing
         // at the least bad capped hours.
-        const r = d.cap && d.cap.reason && d.cap.reason.includes("county") ? "county posting" : d.cap && d.cap.reason && d.cap.reason.includes("outlook") ? "dirty water outlook" : "dirty water";
+        const r = capIs(d.cap, "county") ? "county posting" : capIs(d.cap, "outlook") ? "dirty water outlook" : "dirty water";
         bestTxt = `No window: ${r}`;
       } else bestTxt = "Best was earlier";
       dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord}</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
@@ -3723,16 +3735,34 @@ void main(){
     }
     return `<div class="spot${fav ? " fav" : ""}">
       <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
+      ${waterLeads ? water : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
       ${mopLine(d.mop, selIdx != null)}
-      ${view.why.length ? `<div class="why">${esc(view.why[0])}</div>` : ""}
+      ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
       ${dayline}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
-      ${water}
+      ${waterLeads ? "" : water}
       ${sv}
       ${ci}
     </div>`;
+  }
+  // The sheet's headline. "Best" is only said when one spot is ahead
+  // and worth going to: spots on one buoy often tie, and naming the
+  // first of a tie would be sort order dressed up as advice.
+  // rows: [{ name, ft, per, score, verdict, word }], word = capWord.
+  function headline(rows) {
+    const top = Math.max(...rows.map(x => x.score));
+    const lead = rows.filter(x => x.score === top), n = rows.length;
+    const where = k => (k === n ? `all ${n} spots` : `${k} of ${n} spots`);
+    if (n > 1 && rows.every(x => x.verdict === "Skip it")) {
+      const wet = rows.filter(x => x.word), words = [...new Set(wet.map(x => x.word))];
+      const w = words.length === 1 ? words[0] : "water flagged";
+      return { t: `Skip it at ${where(n)}`, s: wet.length ? `${w.charAt(0).toUpperCase() + w.slice(1)}${wet.length < n ? ` at ${where(wet.length)}` : ""}` : "", one: null };
+    }
+    if (lead.length > 1) return { t: `${lead[0].verdict} at ${where(lead.length)}`, s: lead.length < n ? lead.map(x => x.name).join(", ") : "", one: null };
+    const b = lead[0];
+    return { t: `Best: ${b.name} · ${b.ft == null ? "—" : fmtFt(b.ft)} ft${b.per ? ` @ ${Math.round(b.per)}s` : ""} · ${b.verdict}`, s: "", one: b.name };
   }
   function paintSpots(all) {
     const box = $("#spots"); if (!box) return;
@@ -3759,19 +3789,22 @@ void main(){
     paintPins();
     const g = $("#glance");
     if (g && all.length && selIdx != null) {
-      let fb = null;
-      for (const d of all) { const fc = scoreForHour(d, selIdx); if (fc && (!fb || fc.score > fb.fc.score)) fb = { d, fc }; }
-      if (fb) {
-        const tl = dayTimeline(fb.d, Math.floor(selIdx / 24));
+      const when = selDate();
+      const rows = all.map(d => ({ d, fc: scoreForHour(d, selIdx) })).filter(x => x.fc)
+        .map(({ d, fc }) => ({ d, name: d.spot.name, ft: fc.tot, per: fc.per, score: fc.score, verdict: fc.verdict, word: capWord(d, when) }));
+      if (rows.length) {
+        const h = headline(rows), one = h.one && rows.find(x => x.name === h.one).d;
+        const tl = one ? dayTimeline(one, Math.floor(selIdx / 24)) : null;
         const bw2 = tl ? bestWinFor(tl, Math.floor(selIdx / 24) === 0) : null;
-        g.innerHTML = `<div class="glance-card"><div class="g-k">${esc(selLabel())}</div><div class="g-v">Best: ${esc(fb.d.spot.name)} · ${fb.fc.tot == null ? "—" : fmtFt(fb.fc.tot)} ft${fb.fc.per ? ` @ ${Math.round(fb.fc.per)}s` : ""} · ${esc(fb.fc.verdict)}</div>${bw2 ? `<div class="g-s">Best ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)} · ${esc(fb.d.spot.name)}</div>` : ""}</div>`;
+        g.innerHTML = `<div class="glance-card"><div class="g-k">${esc(selLabel())}</div><div class="g-v">${esc(h.t)}</div>${h.s ? `<div class="g-s">${esc(h.s)}</div>` : ""}${bw2 ? `<div class="g-s">Best ${hrLabel(bw2.start)} to ${hrLabel(bw2.end)}</div>` : ""}</div>`;
       }
     } else if (g && all.length) {
-      const best = [...all].sort((a, b) => b.score - a.score)[0];
+      const now = new Date();
+      const h = headline(all.map(d => ({ name: d.spot.name, ft: d.totalFt, per: d.period, score: d.score, verdict: d.verdict, word: capWord(d, now) })));
       const near = userPos ? [...all].sort((a, b) => distMi(userPos.lat, userPos.lon, a.spot.lat, a.spot.lon) - distMi(userPos.lat, userPos.lon, b.spot.lat, b.spot.lon))[0] : null;
-      const bw = [...all].filter(d => d.bestWin).sort((a, b) => b.bestWin.avg - a.bestWin.avg)[0];
-      const bwTxt = bw ? `<div class="g-s">Best ${hrLabel(bw.bestWin.start)} to ${hrLabel(bw.bestWin.end)} · ${esc(bw.spot.name)}</div>` : "";
-      g.innerHTML = `<div class="glance-card"><div class="g-v">Best: ${esc(best.spot.name)} · ${best.totalFt == null ? "—" : fmtFt(best.totalFt)} ft${best.period ? ` @ ${Math.round(best.period)}s` : ""} · ${esc(best.verdict)}</div>${near ? `<div class="g-s">Nearest: ${esc(near.spot.name)} · ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi</div>` : ""}${bwTxt}</div>`;
+      const one = h.one && all.find(d => d.spot.name === h.one);
+      const bwTxt = one && one.bestWin ? `<div class="g-s">Best ${hrLabel(one.bestWin.start)} to ${hrLabel(one.bestWin.end)}</div>` : "";
+      g.innerHTML = `<div class="glance-card"><div class="g-v">${esc(h.t)}</div>${h.s ? `<div class="g-s">${esc(h.s)}</div>` : ""}${near ? `<div class="g-s">Nearest: ${esc(near.spot.name)} · ${distMi(userPos.lat, userPos.lon, near.spot.lat, near.spot.lon).toFixed(1)} mi</div>` : ""}${bwTxt}</div>`;
     }
   }
   // Re-entrancy guard: a second loadSurf while one is running used to
@@ -4056,7 +4089,8 @@ void main(){
       const rows = [...lastAll].sort((a, b) => b.score - a.score).map(x => {
         const v = selIdx != null ? scoreForHour(x, selIdx) : null;
         const cls = v ? v.cls : x.cls, vd = v ? v.verdict : x.verdict, tot = v ? v.tot : x.totalFt;
-        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}</span><span class="a-v">${esc(vd)} · ${tot == null ? "—" : fmtFt(tot) + " ft"}</span></button>`;
+        const cw = capWord(x, selIdx == null ? new Date() : selDate());
+        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}</span><span class="a-v">${esc(vd)} · ${cw ? esc(cw) : tot == null ? "—" : fmtFt(tot) + " ft"}</span></button>`;
       }).join("");
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
