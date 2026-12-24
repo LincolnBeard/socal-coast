@@ -254,6 +254,23 @@ def apply_water_cap(scored, runoff):
     return out
 
 
+NO_RAIN_CAP_SCORE = 74
+
+
+def apply_no_rain_cap(scored, runoff):
+    """Mirror of noRainCap in docs/surf.js: with no rain reading the
+    runoff state is unknown, so the verdict may not be "Good to go".
+    It drops to the top of the "Pick your window" band; lower verdicts
+    stand as they are."""
+    if (runoff or {}).get("state") != "unknown" or scored.get("verdict") != "Good to go":
+        return scored
+    out = dict(scored)
+    out["score"] = min(out["score"], NO_RAIN_CAP_SCORE)
+    out["verdict"] = "Pick your window"
+    out["why"] = ["Water: no rain data."] + list(out.get("why") or [])
+    return out
+
+
 # ---------------- runoff outlook (fitted model, private parameters) --
 # Spec: research/outlook-model-spec.md. Per break, the fit gives the
 # probability a storm dirties the water, a Kaplan-Meier clearance
@@ -1313,7 +1330,8 @@ def build(now=None):
             pass
         gauge = pick_gauge(gauges, spot["lat"], spot["lon"]) if gauges else None
         runoff = runoff_status(gauge.get("in") if gauge else None, now)
-        scored = apply_water_cap(score_spot(buoy, wind), runoff)
+        scored = apply_no_rain_cap(
+            apply_water_cap(score_spot(buoy, wind), runoff), runoff)
         try:
             outlook = outlook_for(spot["name"], spot["lat"], spot["lon"],
                                   gauges, county, now)
