@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v123 · shell v105";
+  const SURF_BUILD = "surf.js v124 · shell v106";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -336,6 +336,8 @@
   // from there. It clears late, never early, on purpose. Same model as
   // server/coast_server.py.
   const RUNOFF_WINDOWS = [[1, "1h"], [3, "3h"], [6, "6h"], [12, "12h"], [24, "24h"], [48, "48h"], [72, "72h"], [96, "96h"]];
+  // The longest window stormTotal had to go on, for the line that quotes it.
+  const stormWindow = g => ["72h", "96h", "48h", "24h"].find(k => pres(g, k) != null).replace("h", " h");
   function runoffStatus(g) {
     if (!g) return { state: "unknown" };
     const g72 = stormTotal(g);
@@ -3782,7 +3784,10 @@ void main(){
           ? `Dirty water. Clock ends ${when}; county samples may run longer.`
           : waterLeads && capIs(d.cap, "from rain") ? `Until ${when}.` : `Dirty water until ${when}.`;
       } else if (rs.state === "unknown") line = `No rain data. Runoff unknown.${outlet ? "" : ` <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`}`;
-      else line = outlet ? "Past 72 h. County samples decide." : "";
+      else if (outlet) line = "Past 72 h. County samples decide.";
+      // Silent when the outlook or a cap does flag the water. Rounded
+      // down, so a total under the threshold never prints as 0.20.
+      else line = waterLeads || (d.outlook && d.outlook.level !== "low") ? "" : `No runoff flag. ${(Math.floor(rs.g72 * 100 + 1e-6) / 100).toFixed(2)} in of rain in ${stormWindow(d.gauge.in)}, under the 0.20 in threshold.`;
       // Water temperature: the buoy's own WTMP is the live source (the
       // NWS zone text carried it until Dec 2026, when the SRF dropped
       // the field; the NWS line stays as a fallback if it returns).

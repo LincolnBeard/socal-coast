@@ -79,6 +79,9 @@
     { display_name: "1400, East Oceanfront, Balboa Peninsula Point, Newport Beach, Orange County, California, 92661, United States", lat: "33.5975", lon: "-117.8975" },
   ];
   const posting = "Ocean and bay waters are posted with warning signs. Santa Ana River mouth, 300 feet upcoast to 300 feet downcoast. Doheny State Beach at San Juan Creek.";
+  // &rain=0.198: that much in 72 h at every gauge (&window=96h for another window). &outlook=elevated: a flagged outlook on a dry day.
+  if (Q.has("rain")) for (const g of gauges.gauges) g.in = { "1h": 0, "24h": 0, [Q.get("window") || "72h"]: +Q.get("rain") };
+  if (Q.has("outlook")) Object.assign(ol, { level: Q.get("outlook"), window: { from: day(now + 86400000), to: day(now + 86400000 * 3) } });
   const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json" } });
   const real = window.fetch.bind(window);
   window.__sent = [];
