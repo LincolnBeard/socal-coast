@@ -13,3 +13,6 @@ larain_pca.pdf
 
 # court skill working files
 .court/
+
+# layout shift reports and videos
+out/

@@ -84,7 +84,6 @@ body.panel-hidden #panel { transform: translateX(-370px); opacity: 0; pointer-ev
 .tiles { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
 .tile { background: var(--surface-2); border-radius: 10px; padding: 9px 10px; cursor: default; border: 1px solid transparent; min-width: 0; }
 .tile.click { cursor: pointer; }
-.tile.click:hover { border-color: var(--line); }
 .tile .k { font-size: 11px; color: var(--text-2); }
 .tile .v { font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; letter-spacing: -.3px; }
 .tile .v small { font-size: 12px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
@@ -103,7 +102,6 @@ body.panel-hidden #panel { transform: translateX(-370px); opacity: 0; pointer-ev
 
 .feed { list-style: none; margin: 0; padding: 0; }
 .feed li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; }
-.feed li:hover { background: var(--surface-2); }
 .feed .ic { font-size: 14px; line-height: 18px; text-align: center; }
 .feed .t { font-size: 12.5px; line-height: 1.35; }
 .feed .t small { display: block; color: var(--text-2); font-size: 11px; margin-top: 1px; }
@@ -121,7 +119,6 @@ body.panel-hidden #panel { transform: translateX(-370px); opacity: 0; pointer-ev
 .tbl td { padding: 5px 4px; border-bottom: 1px solid var(--line); }
 .tbl td.n, .tbl th.n { text-align: right; }
 .tbl tr.click { cursor: pointer; }
-.tbl tr.click:hover td { background: var(--surface-2); }
 .ok { color: #2ecc71; } .bad { color: var(--critical); }
 
 .tog { display: flex; align-items: baseline; gap: 8px; font-size: 13px; padding: 5px 0; cursor: pointer; }
@@ -242,4 +239,10 @@ body.tv #lever { width: min(760px, calc(100vw - 32px)); }
 /* GitHub link (bottom-right, next to the map credits) */
 .gh-link a { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
   color: var(--text-2); background: var(--surface); border: 1px solid var(--line); text-decoration: none; backdrop-filter: blur(6px); }
-.gh-link a:hover { color: var(--text); }
+/* Hover only where a pointer can hover: on touch it sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .tile.click:hover { border-color: var(--line); }
+  .feed li:hover { background: var(--surface-2); }
+  .tbl tr.click:hover td { background: var(--surface-2); }
+  .gh-link a:hover { color: var(--text); }
+}

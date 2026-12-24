@@ -84,9 +84,12 @@
   if (Q.has("outlook")) Object.assign(ol, { level: Q.get("outlook"), window: { from: day(now + 86400000), to: day(now + 86400000 * 3) } });
   const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json" } });
   const real = window.fetch.bind(window);
+  // &lag=1: feeds answer one after another, the way they do on a phone on Slow 4G.
+  const LAG = [["/api/spots", 1400], ["/api/county", 2300], ["/api/outlooks", 1100], ["/api/mop", 1300], ["/api/gauges", 900], ["api.weather.gov", 1900], ["tidesandcurrents", 1200], ["marine-api", 1600], ["api.open-meteo", 1000], ["nominatim", 1500]];
   window.__sent = [];
   window.fetch = async (input, init) => {
     const u = new URL(typeof input === "string" ? input : input.url, location.href), p = u.pathname, h = u.hostname;
+    if (Q.has("lag")) { const l = LAG.find(x => u.href.includes(x[0])); if (l) await new Promise(r => setTimeout(r, l[1])); }
     // Writes never leave the page: check-ins and counts here must not reach production.
     if (init && init.method === "POST") { window.__sent.push(p); return J({ ok: true }); }
     const ours = h.includes("socal-coast-api") || p.startsWith("/api/"), feed = ours || /open-meteo|weather\.gov|noaa\.gov|nominatim|larain/.test(h);

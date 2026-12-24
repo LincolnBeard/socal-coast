@@ -126,6 +126,10 @@
 .spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .grid b { color: var(--text); font-weight: 600; }
 .verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
+/* Room for the longest verdict, so a changed one never moves the star or
+   rewraps the name beside it. */
+.v-slot { min-width: 9.6rem; text-align: right; }
+.verdict.wait { background: rgba(140,150,170,.22); color: var(--text); }
 .verdict.good { background: var(--vp-good); }
 .verdict.ok { background: var(--vp-ok); }
 .verdict.bad { background: var(--vp-bad); }
@@ -194,7 +198,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
   #modes button { padding: 6px 14px; font-size: 0.78125rem; }
 
   .maplibregl-ctrl-top-right { top: 104px; right: 6px; }
-  .maplibregl-ctrl-bottom-right { bottom: var(--ctl-bottom, 178px); right: 6px; }
+  .maplibregl-ctrl-bottom-right { bottom: var(--ctl-bottom, 239px); right: 6px; }
   .maplibregl-ctrl-scale { display: none; } /* one scale cannot be right across a tilted map */
   .maplibregl-ctrl-attrib { font-size: 0.5625rem; max-width: 62vw; }
 
@@ -501,11 +505,22 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
    transition comes from the state being entered, so .open carries the
    entrance and the base rule the exit. The scrim follows the same split. */
 #sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
-.sheet-handle { width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 4px auto 8px; }
-.sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
-.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(140,150,170,.22); z-index: -1; }
+/* Stays put while the sheet scrolls, so close is always in reach, and
+   takes the drag (dragSheet in surf.js). */
+.sheet-head { position: sticky; top: -6px; z-index: 4; height: 16.5px; margin: 0 -14px; background: var(--matte, #10131a); touch-action: none; cursor: grab; }
+.sheet-head::before { content: ""; position: absolute; left: 0; right: 52px; top: -6px; height: 32px; }
+.sheet-handle { position: relative; top: 4px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 0 auto; }
+.sheet-x { position: absolute; top: -4px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
+.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: linear-gradient(rgba(140,150,170,.22), rgba(140,150,170,.22)), var(--matte, #10131a); z-index: -1; }
 #sheet-top { display: grid; gap: 10px; margin-bottom: 10px; }
 #sheet-top:empty { display: none; }
+/* Waiting for data: full height and the headline, forecast and card at
+   their final sizes. */
+#sheet.wait { min-height: 84dvh; }
+#sheet.wait #glance:empty { min-height: 21px; }
+#sheet.wait #nws:empty { display: block; min-height: 34px; }
+#sheet .spot.wait { min-height: 84dvh; }
+#sheet .spot.wait .skel { margin-top: 14px; }
 /* The headline is the sheet's title, not another card: no box, and clear
    of the close button. */
 #sheet-top .glance-card { background: none; border: 0; padding: 0 46px 0 2px; margin: 0; }
@@ -513,6 +528,7 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 .save-btn { width: 100%; padding: 12px; margin: 10px 0 2px; border: 0; border-radius: 13px; background: var(--accent, #2f7fe0); color: #fff; font: 600 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .all-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); margin: 14px 2px 6px; }
 .arow { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 10px; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 11px; background: transparent; color: var(--text); font: 500 0.84375rem -apple-system, system-ui, sans-serif; cursor: pointer; text-align: left; }
+.arow:active, .surf-layers .tog:active { background: rgba(140,150,170,.2); }
 .arow.on { background: rgba(140,150,170,.14); }
 .a-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8b93a3; }
 .a-dot.good { background: var(--v-good); } .a-dot.ok { background: var(--v-ok); } .a-dot.bad { background: var(--v-bad); }
@@ -561,11 +577,9 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
   width: min(620px, calc(100vw - 20px));
   transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
-body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, calc(18px - var(--hs-lift, 0px))); }
-/* --hs-lift: the strip's rise above the check-in card, a transform so it
-   glides (set by positionHomeStrip). The card enters and leaves with the
-   strip's language: 18px and a fade. */
-#homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
+/* The check-in card stacks above the strip (set by positionHomeStrip) and
+   enters and leaves with its language: 18px and a fade. */
 #cicard.cic-in { animation: cic-in var(--dur-2) var(--ease) backwards; }
 @keyframes cic-in { from { opacity: 0; transform: translate(-50%, 18px); } }
 #cicard.cic-out { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
@@ -584,6 +598,8 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-chip:only-child { flex: 1 1 auto; max-width: none; }
 .hs-l1 { width: 0; min-width: 100%; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-l2 { font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-room { height: 0; overflow: hidden; visibility: hidden; font-size: 0.8125rem; white-space: nowrap; margin-top: -2px; }
+div.hs-chip { cursor: default; }
 .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: var(--v-good); }
 .hs-dot.ok { background: var(--v-ok); }
@@ -608,16 +624,17 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: inherit;
   font: 600 0.78125rem -apple-system, system-ui, sans-serif;
 }
-.lv-slider { position: relative; flex: 1; min-width: 0; margin-top: 0; padding: 24px 2px 0; }
+.lv-slider { position: relative; flex: 1; min-width: 0; margin-top: 0; padding: 20px 2px 0; }
 #sc-label {
   position: absolute; top: 0; transform: translateX(-50%); z-index: 2;
   background: #0c0f16; color: #fff; font: 600 0.6875rem -apple-system, system-ui, sans-serif;
   padding: 3px 8px; border-radius: 7px; white-space: nowrap; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0,0,0,.4); text-decoration: none;
 }
-#sc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0; display: block; }
+/* Above the day labels, whose tap areas used to cover the knob. */
+#sc-range { position: relative; z-index: 1; touch-action: none; -webkit-appearance: none; appearance: none; width: 100%; height: 32px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0 0 -4px; display: block; }
 #sc-label::after { content: ""; position: absolute; inset: -11px -6px; }
-.lv-tick::after { content: ""; position: absolute; left: -4px; right: -4px; top: -13px; bottom: -13px; }
+.lv-tick::after { content: ""; position: absolute; left: -4px; right: -4px; top: 0; bottom: -13px; }
 #sc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
 #sc-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
 .lv-ticks { position: relative; height: 15px; margin-top: 1px; }
@@ -638,8 +655,10 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
    height), with no transition, so it and the tide dot move together. */
 .td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transform-origin: 50% 100%; transform: scaleY(.5); }
 .td-tick { position: absolute; left: -3px; right: -3px; height: 1px; background: rgba(255,255,255,.45); }
-.td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
-#td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; white-space: nowrap; }
+/* No tide yet: the gauge has no value, so it shows no marker. */
+.td-gauge:not(.on) > :not(.td-fillv) { visibility: hidden; }
+.td-side { width: 10.25rem; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+#td-text { min-height: 1.35em; font-variant-numeric: tabular-nums; font-size: 0.75rem; line-height: 1.35; opacity: .85; white-space: nowrap; }
 .lv-scale { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .lv-grad { position: relative; height: 9px; border-radius: 4px; margin-top: 5px; background: linear-gradient(90deg, rgba(35,104,196,.45) 0 18.75%, rgba(30,132,220,.60) 18.75% 37.5%, rgba(32,165,229,.74) 37.5% 56.25%, rgba(78,198,237,.86) 56.25% 81.25%, rgba(190,236,252,.95) 81.25% 100%); }
 #sw-marker { position: absolute; top: -3px; width: 3px; height: 15px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 1px 4px rgba(0,0,0,.45); transform: translateX(-50%); pointer-events: none; }
@@ -681,13 +700,15 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
    a lighter scale so their edges do not lurch. Pins: MapLibre owns the
    marker element's transform, so the press rides the standalone scale
    property on the dot (::before), never on the marker. */
-#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save { transition: transform var(--dur-1) var(--ease); }
-#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active { transform: scale(.94); }
-.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active { transform: scale(.97); }
+#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .sv-open, .save-btn, .lb-open, .as-open, #tiltbtn, #sc-now, .so-cancel { transition: transform var(--dur-1) var(--ease); }
+#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active, .sv-open:active, .lb-open:active, #tiltbtn:active, #sc-now:active, .so-cancel:active { transform: scale(.94); }
+.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active, .save-btn:active, .as-open:active { transform: scale(.97); }
+.dl-c:active::before { opacity: 1; }
+.lv-tick:active { opacity: 1; }
 .pin::before, .lpin::before { transition: scale var(--dur-1) var(--ease); }
 .pin:active::before, .lpin:active::before { scale: .8; }
 @media (prefers-reduced-motion: reduce) {
-  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .pin::before, .lpin::before { transition: none !important; }
+  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .sv-open, .save-btn, .lb-open, .as-open, #tiltbtn, #sc-now, .so-cancel, .pin::before, .lpin::before { transition: none !important; }
 }
 /* Reduce Motion, finished (motion audit finding 6): every surface
    fades in place and nothing slides. The drawer moves only while it is
@@ -700,7 +721,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   body:not(.panel-hidden) #panel { transition: opacity var(--dur-2) var(--ease), transform 0s !important; }
   #scrub, #homestrip, #cicard { transition: opacity var(--dur-2) var(--ease) !important; }
   body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
-  body.sheet-open #homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
+  body.sheet-open #homestrip { transform: translateX(-50%); }
   #cicard.cic-in { animation-name: so-fade; }
   #searchov.so-enter { animation-name: so-fade; }
   .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
@@ -883,8 +904,19 @@ input[type="text"], input[type="search"], input:not([type]), textarea, select { 
    markers and popups were ghosting under the swell model. */
 .maplibregl-marker { z-index: 3; }
 .maplibregl-popup { z-index: 6; }
-body { overscroll-behavior: none; }
-#sheet { overscroll-behavior: contain; }
+html, body { overscroll-behavior: none; }
+#sheet, .tab, .so-results, .maplibregl-popup-content { overscroll-behavior: contain; }
+.hs-row { overscroll-behavior-x: contain; }
+/* Touch: no browser flash on tap (every control has its own press state)
+   and no text selection or callout from holding a control. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, [role="button"], a, label.tog { touch-action: manipulation; }
+button, [role="button"], label.tog, .pin, .lpin, #scrub, .sheet-head { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.surf-layers .tog { min-height: 44px; box-sizing: border-box; }
+/* 44px targets around controls drawn smaller. */
+.hdr-buttons button, .star, #sc-now, .so-cancel { position: relative; }
+.hdr-buttons button::after, .star::after, #sc-now::after, .so-cancel::after { content: ""; position: absolute; inset: -4px -1.5px; }
+.star::after { inset: -4px; }
 
 /* --- pitched spot view (research/SPOT_VIEW_BRIEF.md) --- */
 /* Entry row in the sheet, same language as the check-in row. */

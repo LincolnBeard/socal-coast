@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v124 · shell v106";
+  const SURF_BUILD = "surf.js v126 · shell v108";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -103,17 +103,25 @@
   // live conditions. km is the snap distance (tight for library picks,
   // whose neighbours can be 500 m apart; loose for address results).
   let previewSeq = 0;
+  // A spot whose data is still on the way: the card's name, star and
+  // rows in their final places, then a gray block where the rest goes.
+  const loadingCard = spot => ({ spot, swellFt: null, totalFt: null, windwaveFt: null, buoyObs: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "wait", why: [] });
   function openFoundSpot(spot, km) {
     const near = allSpots().find(sp => Math.abs(sp.lat - spot.lat) * 111 + Math.abs(sp.lon - spot.lon) * 92 < km);
     if (near) { openSpotSheet(near.name); return; }
     // A slow preview load must not reopen over a sheet the user has
     // since opened for another spot; the sequence token decides.
     const seq = ++previewSeq;
-    openPreviewSheet({ spot, swellFt: null, totalFt: null, windwaveFt: null, buoyObs: null, period: null, swellDir: null, wind: null, tide: null, gauge: null, source: "Offshore model", series: null, timeline: null, bestWin: null, score: 0, verdict: "Loading", cls: "ok", why: [] });
+    openPreviewSheet(loadingCard(spot));
     loadSpot(spot).then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
   }
   const $ = (s, r) => (r || document).querySelector(s);
-  document.addEventListener("gesturestart", e => e.preventDefault());
+  // A pinch on the map zooms the map. Anywhere else it may zoom the page.
+  document.addEventListener("gesturestart", e => { if (e.target.closest && e.target.closest("#map")) e.preventDefault(); });
+  // The status bar follows the app's own theme button, not only the phone's.
+  const paintBar = () => { const c = document.documentElement.dataset.theme === "light" ? "#f2f3f0" : "#0c0c0c"; document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = c; }); };
+  paintBar();
+  new MutationObserver(paintBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   let snapping = false;
   const holdScroll = () => { if (!window.__probe && (window.scrollX || window.scrollY !== 1)) window.scrollTo(0, 1); };
   window.addEventListener("scroll", () => {
@@ -1178,10 +1186,11 @@
     }
     const when = selIdx == null ? new Date() : selDate();
     const td = tideAt(when);
-    if (!td || !tideRange) { txt.textContent = ""; if (dot) dot.style.display = "none"; return; }
+    const gauge = $(".td-gauge"); if (gauge) gauge.classList.toggle("on", !!(td && tideRange));
+    if (!td || !tideRange) { txt.textContent = ""; return; }
     const pct = Math.max(0, Math.min(100, ((td.ft - tideRange.lo) / (tideRange.hi - tideRange.lo)) * 100));
     if (fill) fill.style.transform = `scaleY(${pct / 100})`;
-    if (dot) { dot.style.display = ""; dot.style.bottom = pct + "%"; }
+    if (dot) dot.style.bottom = pct + "%";
     if (selIdx == null) {
       let nx = null;
       for (const p of tideCache) { const tt = new Date(p.ms); if (tt > when) { nx = { kind: p.type === "H" ? "High" : "Low", ft: parseFloat(p.v), when: tt }; break; } }
@@ -1412,8 +1421,8 @@
     wrap.id = "addspot";
     wrap.innerHTML = `<button class="as-open" type="button">+ Add spot</button>
       <div class="as-form" hidden>
-        <input class="as-addr" type="text" placeholder="Beach or place" autocomplete="off">
-        <input class="as-name" type="text" placeholder="Name (optional)" autocomplete="off">
+        <input class="as-addr" type="text" placeholder="Beach or place" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <input class="as-name" type="text" placeholder="Name (optional)" autocomplete="off" enterkeyhint="done">
         <div class="as-row"><button class="as-find" type="button">Find</button><button class="as-cancel" type="button">Cancel</button></div>
         <div class="as-msg"></div>
         <div class="as-results"></div>
@@ -3449,7 +3458,7 @@ void main(){
   function toggleFav(name) {
     favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
     try { localStorage.setItem("socal-favs", JSON.stringify(favs)); } catch (e) { }
-    if (lastAll) paintSpots(lastAll);
+    if (lastAll) paintSpots(lastAll); else { renderSheet(); renderHomeStrip(); }
   }
   // ---------------- home strip: the answer with no tap ---------------
   // A glass strip docked above the lever (persona panel fixes 3-4).
@@ -3525,20 +3534,21 @@ void main(){
     const el = $("#homestrip"), sc = $("#scrub");
     if (!el || !sc) return;
     hsWatchLever();
-    const r = sc.getBoundingClientRect();
-    if (r.height) {
-      // The strip docks above the lever; while the check-in card is up
-      // (and not on its way out) it rides above the card too. That lift
-      // is a transform offset (--hs-lift), not part of bottom, so it
-      // glides with the card instead of jumping (motion audit finding 11).
-      let lift = 0;
+    if (sc.offsetHeight) {
+      // offsetTop, not the drawn rect: the lever slides while the sheet
+      // is open and nothing docked to it should follow.
+      const base = window.innerHeight - sc.offsetTop + 18, hs = el.offsetHeight;
+      el.style.bottom = base + "px";
+      // The check-in card arrives late, so it stacks above the strip:
+      // the chips under the thumb never move for it.
+      let up = base + (hs ? hs + 6 : 0);
       const cic = $("#cicard");
-      if (cic && cic.style.display !== "none" && !cic.classList.contains("cic-out")) lift = cic.offsetHeight + 8;
-      el.style.bottom = (window.innerHeight - r.top + 18) + "px";
-      el.style.setProperty("--hs-lift", lift + "px");
-      // Phones: the map credit and scale sit above the strip, not under it.
-      const hs = el.offsetHeight;
-      document.documentElement.style.setProperty("--ctl-bottom", (window.innerHeight - r.top + 18 + (hs ? hs + 6 : 0) + lift) + "px");
+      if (cic && cic.style.display !== "none") {
+        cic.style.bottom = up + "px";
+        if (!cic.classList.contains("cic-out")) up += cic.offsetHeight + 8;
+      }
+      // Phones: the map credit and scale sit above the stack, not under it.
+      document.documentElement.style.setProperty("--ctl-bottom", up + "px");
     }
   }
   function capWord(x, when) {
@@ -3558,12 +3568,24 @@ void main(){
   function renderHomeStrip() {
     buildHomeStrip();
     const el = $("#homestrip"); if (!el) return;
-    if (!lastAll || !lastAll.length) { el.style.display = "none"; return; }
+    if (!lastAll || !lastAll.length) {
+      // Same chips, same height, before the first load lands, so the map
+      // credit above it settles once. A favorite opens its loading card.
+      const wait = "Loading…", known = favs.filter(n => allSpots().some(s => s.name === n));
+      el.innerHTML = `<div class="hs-row">${known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">${wait}</span></button>`).join("") || `<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`}</div>`;
+      el.style.display = "";
+      $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
+      positionHomeStrip();
+      return;
+    }
     const when = selIdx == null ? new Date() : selDate();
     const view = x => {
       const v = selIdx != null ? hourView(x, selIdx) : null;
       return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score };
     };
+    // Off Now the verdict changes hour by hour: an unseen copy of the
+    // longest line holds each chip's width so its neighbors stay put.
+    const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
     const chip = x => {
       const v = view(x);
       const cw = capWord(x, when);
@@ -3573,7 +3595,7 @@ void main(){
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
         : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${rainMissing(x, when) ? " · No rain data" : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${x.buoyWtmp == null || rainMissing(x, when) ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
-      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span></button>`;
+      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let html = "";
@@ -3832,8 +3854,9 @@ void main(){
       const exCi = ciTodayRec(d.spot.name);
       ci = `<div class="cirow">${exCi ? `<span class="ci-done">Checked in</span>` : ""}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button></div>`;
     }
-    return `<div class="spot${fav ? " fav" : ""}">
-      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span></div>
+    const wait = d.verdict === "Loading"; // nothing to check in against yet
+    return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
+      <div class="top"><span class="name">${esc(d.spot.name)}</span><span class="top-r"><span class="${d.spot.name.length > 28 ? "" : "v-slot"}"><span class="verdict ${view.cls}">${esc(view.verdict)}</span></span>${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
@@ -3844,7 +3867,7 @@ void main(){
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
       ${waterLeads ? "" : water}
       ${sv}
-      ${ci}
+      ${wait ? `<div class="skel"></div><div class="skel"></div>` : ci}
     </div>`;
   }
   // The sheet's headline. "Best" is only said when one spot is ahead
@@ -3946,8 +3969,7 @@ void main(){
         selIdx = +c.dataset.idx;
         const r = $("#sc-range"); if (r) r.value = selIdx;
         syncScrub();
-        if (lastAll) paintSpots(lastAll);
-        if (sheetName) renderSheet(sheetName);
+        holdHours(() => { if (lastAll) paintSpots(lastAll); });
       });
     }
     // Offline shell: register the service worker (progressive
@@ -3986,6 +4008,7 @@ void main(){
       } catch (e) { }
     }
     addSpotUI(); scrubUI();
+    if (!lastAll) renderHomeStrip();
     loadNWS().then(paintNWS);
     if (!serverTried) { serverTried = true; serverSpots = await loadServerSpots(); }
     await refreshCountyPosted();
@@ -4021,9 +4044,10 @@ void main(){
       document.body.appendChild(scrim);
       const el = document.createElement("section");
       el.id = "sheet";
-      el.innerHTML = `<div class="sheet-handle"></div><button class="sheet-x" type="button" aria-label="Close">×</button><div id="sheet-top"></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-all"></div>`;
+      el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-top"></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-all"></div>`;
       document.body.appendChild(el);
       $(".sheet-x", el).onclick = () => closeSheet();
+      dragSheet(el);
     }
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
@@ -4044,15 +4068,8 @@ void main(){
       chip.id = "bestchip"; chip.type = "button"; chip.hidden = true;
       document.body.appendChild(chip);
     }
-    const hdr = $(".hdr-buttons");
-    if (hdr && !$("#btn-search")) {
-      const b = document.createElement("button");
-      b.id = "btn-search"; b.type = "button"; b.title = "Find a spot"; b.setAttribute("aria-label", "Find a spot");
-      b.setAttribute("aria-label", "Find a spot");
-      b.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-      b.onclick = () => openSearch();
-      hdr.insertBefore(b, hdr.firstChild);
-    }
+    // In the page from the start, so the buttons beside it never slide.
+    const sb = $("#btn-search"); if (sb) sb.onclick = () => openSearch();
     if (!$("#searchov")) {
       const ov = document.createElement("div");
       ov.id = "searchov"; ov.hidden = true;
@@ -4064,7 +4081,7 @@ void main(){
       // the capsule into the field, results hang below it as a card.
       const wrap = document.createElement("div");
       wrap.id = "so-inwrap"; wrap.hidden = true;
-      wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach or place" autocomplete="off"><button class="so-cancel" type="button">Cancel</button>`;
+      wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach or place" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="so-cancel" type="button">Cancel</button>`;
       const brand = $("#brand"); if (brand) brand.appendChild(wrap);
       $(".so-cancel", wrap).onclick = () => closeSearch();
       $(".so-in", wrap).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
@@ -4147,6 +4164,34 @@ void main(){
     const y = Math.max(minY, sheetTop / 2);
     m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
   }
+  // The handle at the top drags the sheet down, one to one with the
+  // finger. A flick or a quarter of its height closes it; anything less
+  // springs back. Grabbing it mid-slide picks it up where it is.
+  function dragSheet(el) {
+    const head = $(".sheet-head", el); let g = null;
+    const put = y => { g.y = Math.max(0, y); el.style.transform = `translate(-50%, ${g.y}px)`; const s = $("#sheet-scrim"); if (s) s.style.opacity = 1 - g.y / el.offsetHeight; };
+    head.addEventListener("pointerdown", e => {
+      if (g || !e.isPrimary || e.button || e.target.closest(".sheet-x")) return;
+      const at = new DOMMatrix(getComputedStyle(el).transform).m42;
+      g = { id: e.pointerId, from: e.clientY - at, y: at, v: 0, py: e.clientY, pt: e.timeStamp };
+      head.setPointerCapture(e.pointerId);
+      el.style.transition = "none"; const s = $("#sheet-scrim"); if (s) s.style.transition = "none";
+      put(at);
+    });
+    head.addEventListener("pointermove", e => {
+      if (!g || e.pointerId !== g.id) return;
+      const dt = e.timeStamp - g.pt; if (dt > 0) { g.v = 0.6 * (e.clientY - g.py) / dt + 0.4 * g.v; g.py = e.clientY; g.pt = e.timeStamp; }
+      put(e.clientY - g.from);
+    });
+    const end = e => {
+      if (!g || e.pointerId !== g.id) return;
+      const still = e.timeStamp - g.pt > 80, v = still ? 0 : g.v;
+      const shut = e.type === "pointerup" && (v > 0.5 || (g.y > el.offsetHeight / 4 && v > -0.2)); g = null;
+      if (shut) closeSheet();
+      for (const n of [el, $("#sheet-scrim")]) if (n) { n.style.transition = ""; n.style.transform = ""; n.style.opacity = ""; }
+    };
+    head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+  }
   function closeSheet() {
     meshTileStop();
     if (spotCam) exitSpotView();
@@ -4161,7 +4206,21 @@ void main(){
   // while either is up, renderSheet stands down and the sheet's other
   // regions hide.
   let ciMode = false, lbMode = false;
+  // Tapping an hour rewrites the lines above the bars. Scroll the sheet by
+  // whatever they gained, so the next bar is still under the thumb; if
+  // they lost height with nothing left to scroll, keep the room on top.
+  function holdHours(draw) {
+    const sh = $("#sheet"), top = $("#sheet-top"), y = () => { const e = $("#sheet-card .dl-strip"); return e ? e.getBoundingClientRect().top : null; };
+    const y0 = y(); draw();
+    if (!sh || !top || y0 == null) return;
+    top.style.paddingBottom = "";
+    const y1 = y(); if (y1 == null) return;
+    const d = y1 - y0, short = -d - sh.scrollTop;
+    sh.scrollTop += d;
+    if (short > 0) top.style.paddingBottom = short + "px";
+  }
   function sheetRegions(show) {
+    const top = $("#sheet-top"); if (top) top.style.paddingBottom = "";
     for (const id of ["#sheet-top", "#sheet-save", "#sheet-all"]) { const n = $(id); if (n) n.style.display = show ? "" : "none"; }
   }
   function renderSheet() {
@@ -4173,7 +4232,12 @@ void main(){
     if (!d && lastAll) d = lastAll.find(x => x.spot.name === sheetName) || null;
     let nearest = null, nd = 1e9;
     if (userPos && lastAll) for (const x of lastAll) { const dd = distMi(userPos.lat, userPos.lon, x.spot.lat, x.spot.lon); if (dd < nd) { nd = dd; nearest = x.spot.name; } }
-    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : `<p class="muted" style="font-size:12.5px">Loading…</p>`;
+    if (!d) { const s = allSpots().find(x => x.name === sheetName); d = s ? loadingCard(s) : null; }
+    // While this card or the coast behind it still loads, the sheet is
+    // already full height, so data landing fills it in place instead of
+    // lifting everything under the thumb.
+    $("#sheet").classList.toggle("wait", !lastAll || !d || d.verdict === "Loading");
+    cardBox.innerHTML = d ? renderSpot(d, d.spot.name === nearest, spotView(d), true) : "";
     $$("[data-fav]", cardBox).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", cardBox).forEach(b => b.onclick = () => { const n = b.dataset.del; closeSheet(); removeCustomSpot(n); });
     fillCountyLines(cardBox);
@@ -4238,7 +4302,7 @@ void main(){
       <div class="ci-q">What did the water look like? <span class="ci-opt">optional</span></div>
       <div class="ci-btns">${waterBtns}</div>
       <button type="button" class="ci-save" data-ci-save${dr.rating ? "" : " disabled"}>Save</button>
-      ${dr.rating ? "" : `<div class="ci-hint">Pick how it was. Rest optional.</div>`}
+      <div class="ci-hint"${dr.rating ? ` style="visibility:hidden"` : ""}>Pick how it was. Rest optional.</div>
       <button type="button" class="ci-back" data-ci-back>Back</button>
     </div>`;
     $$("[data-ci-rate]", cardBox).forEach(b => b.onclick = () => { ciDraft.rating = b.dataset.ciRate; renderCheckin(); });
@@ -4349,17 +4413,9 @@ void main(){
     const el = document.createElement("div");
     el.id = "cicard"; el.style.display = "none";
     document.body.appendChild(el);
-    window.addEventListener("resize", positionCiCard);
   }
-  function positionCiCard() {
-    const el = $("#cicard"), sc = $("#scrub");
-    if (!el || !sc) return;
-    const r = sc.getBoundingClientRect();
-    if (r.height) el.style.bottom = (window.innerHeight - r.top + 10) + "px";
-    positionHomeStrip();
-  }
-  // The card leaves the way it came: it fades and drops 18px (.cic-out)
-  // while the strip glides down, then leaves the layout.
+  // The card leaves the way it came: it fades and drops 18px (.cic-out),
+  // then leaves the layout.
   function hideCiCard() {
     const el = $("#cicard");
     if (el && el.style.display !== "none") {
@@ -4387,7 +4443,7 @@ void main(){
     el.style.display = "";
     el.classList.add("cic-in"); // the strip's entrance language: rise 18px and fade in
     el.addEventListener("animationend", () => el.classList.remove("cic-in"), { once: true });
-    positionCiCard();
+    positionHomeStrip();
     $("[data-cic='log']", el).onclick = () => {
       ciCardSet("logged"); hideCiCard();
       const loaded = lastAll && lastAll.find(x => x.spot.name === best.name);
