@@ -62,6 +62,8 @@
   const gauges = { gauges: [["Newport Yacht Basin", 33.61, -117.92], ["San Juan Creek at Stonehill Drive, Dana Point", 33.47, -117.68], ["Huntington Beach Fire Station 46", 33.66, -118.0], ["San Clemente Pier Pedestrian Bridge", 33.42, -117.62]].map(([name, lat, lon]) => ({ name, lat, lon, in: worst ? { "15m": 0, "1h": 0, "3h": 0.01, "6h": 0.31, "12h": 1.2, "24h": 3.42, "48h": 6.18, "72h": 11.05 } : { "15m": 0, "1h": 0, "24h": 0, "48h": 0, "72h": 0 } })) };
   const buoy = (station, lat, lon) => worst
     ? { station, lat, lon, wtmp_f: station === "46224" ? null : 56.7, time_utc: iso(station === "46224" ? -26 : -0.6), wvht_ft: 17.1, swell_ft: 14.8, swell_period: 22.2, swell_dir: "WNW", windwave_ft: 9.5 }
+    : Q.has("buoyage") // &buoyage=H: a big reading H hours old over today's small surf
+    ? { station, lat, lon, wtmp_f: 63.1, time_utc: iso(-Q.get("buoyage")), wvht_ft: 9.2, swell_ft: 8.8, swell_period: 17, swell_dir: "W", windwave_ft: 1.3 }
     : { station, lat, lon, wtmp_f: 63.1, time_utc: iso(-0.6), wvht_ft: 3.0, swell_ft: 2.6, swell_period: 14, swell_dir: "W", windwave_ft: 1.3 };
   const ol = worst ? { level: "high", window: { from: day(now + 86400000 * 9), to: day(now + 86400000 * 16) }, reason: "Storm runoff." } : { level: "low", window: null, reason: "Typical for this break." };
   const mop = (point, dp) => worst ? { point, t: iso(-31), hs_m: 4.4, tp_s: 22.2, dp_deg: dp, proxy: true } : { point, t: iso(-2), hs_m: 0.6, tp_s: 13.4, dp_deg: dp, proxy: false };

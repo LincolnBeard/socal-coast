@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v122 · shell v104";
+  const SURF_BUILD = "surf.js v123 · shell v105";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -823,6 +823,15 @@
     } catch (e) { }
     return null;
   }
+  // An old buoy reading does not set the call (Kevin's call, Dec 24,
+  // 2026): past 3 hours the offshore model takes over, and the card
+  // says so. With no model height to switch to, the old reading stays,
+  // dimmed and dated. Mirrored in server/coast.py (buoy_too_old).
+  const BUOY_MAX_AGE_H = 3;
+  function buoyTooOld(iso, modelFt, now) {
+    const t = iso ? new Date(iso).getTime() : NaN;
+    return modelFt != null && now - t > BUOY_MAX_AGE_H * 3600000;
+  }
   async function loadSpot(spot) {
     const [marine, wx, gauge, tide] = await Promise.all([
       getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&current=wave_height,wave_direction,wave_period&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height&forecast_days=6&timezone=America%2FLos_Angeles`).catch(() => null),
@@ -842,10 +851,11 @@
     if (marine && marine.current && marine.current.wave_height != null) sizeFt = marine.current.wave_height * M2FT;
     if (sizeFt == null) sizeFt = swellFt;
     // Our server, when configured, replaces model swell with the measured
-    // buoy reading and labels it. The card always says where its number
+    // buoy reading and labels it, unless that reading is too old. The card always says where its number
     // came from.
     const srv = serverSpots && serverSpots[spot.name];
-    if (srv && srv.buoy && srv.buoy.swell_ft != null) {
+    const buoyOld = !!(srv && srv.buoy && srv.buoy.swell_ft != null && buoyTooOld(srv.buoy.time_utc, sizeFt, Date.now()));
+    if (srv && srv.buoy && srv.buoy.swell_ft != null && !buoyOld) {
       swellFt = srv.buoy.swell_ft;
       period = srv.buoy.swell_period;
       swellDir = null;
@@ -891,7 +901,7 @@
     }
     const timeline = dayTimeline({ series, cap, spot, runoff }, 0);
     const bestWin = timeline ? bestWinFor(timeline, true) : null;
-    return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, buoyWtmp: (srv && srv.buoy && srv.buoy.wtmp_f != null) ? srv.buoy.wtmp_f : null, buoyStation: (srv && srv.buoy && srv.buoy.station) || null, ...scored };
+    return { spot, swellFt, totalFt: sizeFt, windwaveFt, buoyOld, buoyObs: (srv && srv.buoy && srv.buoy.time_utc) || null, period, swellDir, swellDirLabel: typeof swellDirLabel !== "undefined" ? swellDirLabel : null, wind, tide, gauge, source, series, timeline, bestWin, runoff, cap, outlook, mop, buoyWvht: (srv && srv.buoy && srv.buoy.wvht_ft != null) ? srv.buoy.wvht_ft : null, buoyWtmp: (srv && srv.buoy && srv.buoy.wtmp_f != null) ? srv.buoy.wtmp_f : null, buoyStation: (srv && srv.buoy && srv.buoy.station) || null, ...scored };
   }
   function scoreForHour(d, idx) {
     const s = d.series && d.series[idx];
@@ -3683,8 +3693,9 @@ void main(){
   }
   function ciInstruments(d) {
     const inst = {};
-    if (d.buoyWvht != null) inst.buoy_ft = Math.round(d.buoyWvht * 100) / 100;
-    if (d.period != null) inst.buoy_period_s = Math.round(d.period);
+    // An old reading is not what the water was doing: leave the buoy out.
+    if (d.buoyWvht != null && !d.buoyOld) inst.buoy_ft = Math.round(d.buoyWvht * 100) / 100;
+    if (d.period != null && !d.buoyOld) inst.buoy_period_s = Math.round(d.period);
     if (d.mop && d.mop.hs_m != null) inst.mop_ft = Math.round(d.mop.hs_m * 3.28084 * 100) / 100;
     return Object.keys(inst).length ? inst : null;
   }
@@ -3708,7 +3719,8 @@ void main(){
     }
     return {
       big: d.totalFt, subSwell: d.swellFt, subWw: d.windwaveFt, per: d.period,
-      stale: !!(d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > 3 * 3600000),
+      buoyOld: d.buoyOld,
+      stale: !!(!d.buoyOld && d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > BUOY_MAX_AGE_H * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : "—",
@@ -3820,7 +3832,7 @@ void main(){
       ${waterLeads ? water : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
       <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
-      ${view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
+      ${view.buoyOld ? `<div class="src-line stale-buoy">Last buoy reading ${ageTxt(d.buoyObs)}. Using the offshore model.</div>` : view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
       ${mopLine(d.mop, selIdx != null)}
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
       ${dayline}

@@ -214,7 +214,7 @@ def score_spot(buoy, wind):
     else:
         score -= 65; why.append("Waves over 4.5 ft offshore, serious size.")
     if windwave_ft is not None and windwave_ft >= 3 and swell_ft is not None and windwave_ft > swell_ft:
-        why.append(f"Wind waves {windwave_ft} ft stacked on the swell, mixed up and rough.")
+        why.append(f"Wind waves {windwave_ft:.1f} ft stacked on the swell, mixed up and rough.")
     if period is not None:
         if period >= 11:
             why.append(f"Clean {round(period)}s period.")
@@ -1293,6 +1293,39 @@ def all_partitions():
                        for disp, label, _p in MOP_SPOTS]}
 
 
+BUOY_MAX_AGE_H = 3
+
+
+def buoy_too_old(time_utc, model_ft, now):
+    """Mirror of buoyTooOld in docs/surf.js: past 3 hours a buoy reading
+    no longer sets the call, provided the offshore model has a height to
+    take over with."""
+    t = _parse_iso(time_utc)
+    return (t is not None and model_ft is not None
+            and (now - t).total_seconds() > BUOY_MAX_AGE_H * 3600)
+
+
+def model_sea(lat, lon, now):
+    """The offshore model's sea state right now, in the buoy dict's
+    shape: the same fields, hour and fallbacks loadSpot reads in
+    docs/surf.js."""
+    doc = fetch_json("https://marine-api.open-meteo.com/v1/marine?latitude=%s&longitude=%s"
+                     "&current=wave_height&hourly=swell_wave_height,swell_wave_period,wind_wave_height"
+                     "&forecast_days=1&timezone=America%%2FLos_Angeles" % (lat, lon))
+    hourly, hour = doc.get("hourly") or {}, now.astimezone(PT).hour
+
+    def at(key):
+        vals = hourly.get(key) or []
+        return vals[min(hour, len(vals) - 1)] if vals else None
+
+    def feet(m):
+        return None if m is None else m * 3.28084
+    swell = feet(at("swell_wave_height"))
+    total = feet((doc.get("current") or {}).get("wave_height"))
+    return {"wvht_ft": swell if total is None else total, "swell_ft": swell,
+            "swell_period": at("swell_wave_period"), "windwave_ft": feet(at("wind_wave_height"))}
+
+
 def build(now=None):
     now = now or datetime.now().astimezone()
     buoys = {}
@@ -1331,8 +1364,17 @@ def build(now=None):
             pass
         gauge = pick_gauge(gauges, spot["lat"], spot["lon"]) if gauges else None
         runoff = runoff_status(gauge.get("in") if gauge else None, now)
+        # The model is only asked for when the reading is already old.
+        sea = None
+        if buoy_too_old(buoy.get("time_utc"), 0, now):
+            try:
+                sea = model_sea(spot["lat"], spot["lon"], now)
+            except Exception:
+                pass
+            if not sea or sea["wvht_ft"] is None:
+                sea = None
         scored = apply_no_rain_cap(
-            apply_water_cap(score_spot(buoy, wind), runoff), runoff)
+            apply_water_cap(score_spot(sea or buoy, wind), runoff), runoff)
         try:
             outlook = outlook_for(spot["name"], spot["lat"], spot["lon"],
                                   gauges, county, now)
@@ -1345,6 +1387,8 @@ def build(now=None):
         spots.append({
             "name": spot["name"], "lat": spot["lat"], "lon": spot["lon"],
             "buoy": buoy or None,
+            # Set only when the model, not the buoy, made the call.
+            "model_sea": sea,
             "wind": wind,
             "tide_next": tide,
             "gauge": ({"name": gauge.get("short") or gauge.get("name")} if gauge else None),
