@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v130 · shell v112";
+  const SURF_BUILD = "surf.js v132 · shell v114";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -4012,7 +4012,8 @@ void main(){
         if (e.key !== "Escape") return;
         const wrap = $("#so-inwrap");
         if (wrap && !wrap.hidden) { closeSearch(true); return; }
-        if (document.body.classList.contains("sheet-open")) closeSheet();
+        if (document.body.classList.contains("sheet-open")) { closeSheet(); return; }
+        if (drawerOpen()) { closeDrawer(); $("#btn-panel").focus({ preventScroll: true }); }
       });
       // Day-timeline cells are buttons: tapping an hour moves the lever
       // to it, so the card shows that hour's call (panel fix: the bars
@@ -4107,7 +4108,7 @@ void main(){
       el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><h2 class="sheet-t"></h2><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-top"></div><div id="sheet-all"></div>`;
       document.body.appendChild(el);
       $(".sheet-x", el).onclick = () => closeSheet();
-      dragSheet(el);
+      buildSheetSurface(el);
     }
     if (!$("#maplegend")) {
       const lg = document.createElement("div");
@@ -4219,7 +4220,7 @@ void main(){
     const m = window.__socalMap; if (!m) return;
     const box = m.getContainer().getBoundingClientRect();
     const sh = $("#sheet"), brand = $("#brand");
-    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight : 0) - box.top;
+    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight - UNDER : 0) - box.top;
     const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
     const y = Math.max(minY, sheetTop / 2);
     camEase(m, { center: [lon, lat], offset: [0, Math.round(y - box.height / 2)] });
@@ -4229,36 +4230,146 @@ void main(){
   // springs back. Pulled up, it gives a little and resists. A flick
   // leaves at the finger's speed, and grabbing it mid-slide picks it up
   // where it is.
-  function dragSheet(el) {
-    const head = $(".sheet-head", el); let g = null, rest = 0;
-    const put = y => { g.y = y >= 0 ? y : 48 * (90 / (90 - y) - 1); el.style.transform = `translate(-50%, ${g.y}px)`; const s = $("#sheet-scrim"); if (s) s.style.opacity = 1 - Math.max(0, g.y) / el.offsetHeight; };
-    head.addEventListener("pointerdown", e => {
-      if (g || !e.isPrimary || e.button || e.target.closest(".sheet-x")) return;
-      const at = new DOMMatrix(getComputedStyle(el).transform).m42;
-      g = { id: e.pointerId, from: e.clientY - at, y: at, v: 0, py: e.clientY, pt: e.timeStamp };
-      head.setPointerCapture(e.pointerId);
-      el.style.transition = "none"; const s = $("#sheet-scrim"); if (s) s.style.transition = "none";
-      put(at);
-    });
-    head.addEventListener("pointermove", e => {
-      if (!g || e.pointerId !== g.id) return;
-      const dt = e.timeStamp - g.pt; if (dt > 0) { g.v = 0.6 * (e.clientY - g.py) / dt + 0.4 * g.v; g.py = e.clientY; g.pt = e.timeStamp; }
-      put(e.clientY - g.from);
-    });
-    const end = e => {
-      if (!g || e.pointerId !== g.id) return;
-      const still = e.timeStamp - g.pt > 80, v = still ? 0 : g.v;
-      const shut = e.type === "pointerup" && (v > 0.5 || (g.y > el.offsetHeight / 4 && v > -0.2));
-      // --ease starts at 2.25 times its average speed, so this duration
-      // makes the first frame after release match the finger's last.
-      const ms = shut && v > 0.5 ? Math.round(Math.min(360, Math.max(160, 2.25 * (el.offsetHeight * 1.06 - g.y) / v))) : 0;
-      const scrim = $("#sheet-scrim"); g = null;
-      if (shut) closeSheet();
-      el.style.transition = ms ? `transform ${ms}ms var(--ease)` : ""; el.style.transform = "";
-      if (scrim) { scrim.style.transition = ms ? `opacity ${ms}ms var(--ease), visibility 0s linear ${ms}ms` : ""; scrim.style.opacity = ""; }
-      clearTimeout(rest); if (ms) rest = setTimeout(() => { if (!g) { el.style.transition = ""; if (scrim) scrim.style.transition = ""; } }, ms + 40);
+  // ---------------- surfaces: the sheet and the drawer ----------------
+  // Both ride a spring, not a timed curve (apple-design pass). Where a
+  // surface rests lives in CSS; this moves it there from wherever it is
+  // on screen, at whatever speed it already has, so a tap, a grab or a
+  // reversal halfway never jumps or stops dead. The spring is worked out
+  // up front and handed to the browser as keyframes, so it keeps going
+  // while the map is busy.
+  // x0: distance from the target in px, v0: px/s, z: damping ratio,
+  // r: response in seconds. Returns t => [distance, speed].
+  function spring(x0, v0, z, r) {
+    const w = 2 * Math.PI / r;
+    if (z >= 1) { const b = v0 + w * x0; return t => { const e = Math.exp(-w * t); return [(x0 + b * t) * e, (v0 - w * b * t) * e]; }; }
+    const d = w * Math.sqrt(1 - z * z), b = (v0 + z * w * x0) / d;
+    return t => { const e = Math.exp(-z * w * t), c = Math.cos(d * t), n = Math.sin(d * t); return [e * (x0 * c + b * n), e * ((b * d - z * w * x0) * c - (x0 * d + z * w * b) * n)]; };
+  }
+  const UNDER = 80; // --under in glass.css: surface kept below the screen edge
+  // How far a flick would coast, in px, from its speed in px/s.
+  const coast = v => v / 1000 * 0.998 / (1 - 0.998);
+  // Past its open edge a surface gives less the further it is pulled.
+  const rubber = (over, size) => over * size * 0.55 / (size + 0.55 * over);
+  function makeSurface(o) {
+    const el = o.el;
+    let run = null, held = null, was = o.open();
+    const shade = (y, far) => Math.min(1, Math.max(0, 1 - y / far));
+    // Position (px short of open) and speed on screen right now.
+    const live = () => {
+      if (held) return [held.y, 0];
+      if (!run) return [was ? 0 : o.far(), 0];
+      const [x, v] = run.at((run.a.currentTime || 0) / 1000); return [run.to + x, v];
     };
-    head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+    const drop = () => { if (run) { run.a.cancel(); if (run.s) run.s.cancel(); run = null; } };
+    function settle(v) {
+      const [y, v1] = live(), op = +getComputedStyle(el).opacity, far = o.far(), open = o.open(), to = open ? 0 : far, sc = o.scrim && o.scrim();
+      if (v == null) v = v1;
+      was = open; held = null; el.style.transform = ""; if (sc) sc.style.opacity = "";
+      const show = { visibility: "visible" };
+      if (REDUCED) { // fades in place, nothing slides
+        const from = run ? op : open ? (y < far ? 1 : 0) : 1, so = sc ? +getComputedStyle(sc).opacity : 0;
+        drop();
+        if (from === (open ? 1 : 0)) return;
+        const hold = o.move(open ? 0 : y), t = { duration: 200, easing: "ease" };
+        run = { to: 0, at: () => [0, 0], a: el.animate([{ ...show, transform: hold, opacity: from }, { ...show, transform: hold, opacity: open ? 1 : 0 }], t) };
+        if (sc) run.s = sc.animate([{ ...show, opacity: open ? 0 : Math.max(so, .5) }, { ...show, opacity: open ? 1 : 0 }], t);
+      } else {
+        if (Math.abs(y - to) < 0.5 && Math.abs(v) < 5) { drop(); return; }
+        // A little bounce only when a throw put it there; a tap lands flat.
+        const at = spring(y - to, v, open && Math.abs(v) > 300 && !v1 ? 0.8 : 1, open ? 0.34 : 0.28);
+        const pts = [];
+        for (let n = 0; n <= 90; n++) {
+          const [x, u] = at(n / 60);
+          if (n && ((Math.abs(x) < 0.5 && Math.abs(u) < 20) || (!open && x >= 0))) break; // off screen counts as arrived
+          pts.push(to + x);
+        }
+        pts.push(to);
+        const t = { duration: (pts.length - 1) * 1000 / 60 };
+        const a = el.animate(pts.map(q => ({ ...show, transform: o.move(q), ...(o.fades && o.fades() ? { opacity: shade(q, far) } : {}) })), t);
+        const b = sc ? sc.animate(pts.map(q => ({ ...show, opacity: shade(q, far) })), t) : null;
+        // Start on this frame, not the next: a reversal never holds still.
+        const now = document.timeline.currentTime; if (now != null) { a.startTime = now; if (b) b.startTime = now; }
+        drop();
+        run = { to, at, a, s: b };
+      }
+      const mine = run; run.a.onfinish = () => { if (run === mine) run = null; };
+    }
+    const sync = () => { if (o.open() !== was) settle(); };
+    // The finger: 1:1 from where it took hold, whatever was moving.
+    function grab(id, py, t) {
+      const [y] = live();
+      held = { id, y, from: py - y, log: [[py, t]] }; drop(); put(y);
+    }
+    function put(y) {
+      held.y = y >= 0 ? y : -rubber(-y, el.offsetHeight);
+      el.style.transform = o.move(held.y);
+      const sc = o.scrim && o.scrim(); if (sc) sc.style.opacity = shade(held.y, o.far());
+    }
+    function pull(py, t) { held.log.push([py, t]); while (held.log.length > 2 && t - held.log[0][1] > 80) held.log.shift(); put(py - held.from); }
+    function release(t, up) {
+      const l = held.log, a = l[0], b = l[l.length - 1];
+      const v = up && t - b[1] < 80 && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) * 1000 : 0;
+      // Where the throw would have carried it decides. A third of the way
+      // is enough, because half of a tall sheet is a long reach for a
+      // thumb, and so is any quick flick down.
+      if (up && (v > 500 || held.y + coast(v) > (el.offsetHeight - UNDER) / 3)) o.close();
+      settle(v);
+    }
+    // The title bar or grab strip takes any pointer.
+    const head = o.head;
+    head.addEventListener("pointerdown", e => {
+      if (held || !o.open() || !o.drags() || !e.isPrimary || e.button || e.target.closest("button")) return;
+      head.setPointerCapture(e.pointerId); grab(e.pointerId, e.clientY, e.timeStamp);
+    });
+    head.addEventListener("pointermove", e => { if (held && held.id === e.pointerId) pull(e.clientY, e.timeStamp); });
+    for (const k of ["pointerup", "pointercancel"]) head.addEventListener(k, e => { if (held && held.id === e.pointerId) release(e.timeStamp, k === "pointerup"); });
+    // Anywhere else, a finger pulling down on content already at its top
+    // takes the surface with it; every other move stays a scroll.
+    let tc = null;
+    el.addEventListener("touchstart", e => {
+      if (tc && tc.on) return;
+      const p = e.changedTouches[0];
+      tc = e.touches.length > 1 || held || !o.drags() || head.contains(e.target) || e.target.closest("input, textarea") ? null : { id: p.identifier, x: p.clientX, y: p.clientY, on: false };
+      for (let n = e.target; tc && n && n !== el.parentNode; n = n.parentNode) if (n.scrollTop > 0) tc = null;
+    }, { passive: true });
+    el.addEventListener("touchmove", e => {
+      const p = tc && [...e.changedTouches].find(q => q.identifier === tc.id); if (!p) return;
+      if (!tc.on) {
+        const dx = p.clientX - tc.x, dy = p.clientY - tc.y;
+        if (!e.cancelable || dy <= 0 || dy <= Math.abs(dx) || !o.open()) { if (dx || dy) tc = null; return; }
+        tc.on = true; grab("touch", p.clientY, e.timeStamp);
+      }
+      e.preventDefault(); if (held) pull(p.clientY, e.timeStamp);
+    }, { passive: false });
+    for (const k of ["touchend", "touchcancel"]) el.addEventListener(k, e => {
+      if (!tc || ![...e.changedTouches].some(q => q.identifier === tc.id)) return;
+      const on = tc.on; tc = null; if (on && held) release(e.timeStamp, k === "touchend");
+    });
+    // Every path that opens or closes a surface does it with a class.
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    if (o.own) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
+  function buildSheetSurface(el) {
+    const head = $(".sheet-head", el);
+    makeSurface({
+      el, head, own: true, scrim: () => $("#sheet-scrim"), drags: () => true,
+      open: () => el.classList.contains("open") && !document.body.classList.contains("spotview-on"),
+      far: () => el.offsetHeight * 1.06, move: y => `translate(-50%, ${y}px)`, close: () => closeSheet(),
+    });
+    // The title bar's lower edge softens only while something is under it.
+    el.addEventListener("scroll", () => head.classList.toggle("over", el.scrollTop > 6), { passive: true });
+  }
+  function buildDrawerSurface() {
+    const el = $("#panel"), phone = matchMedia("(max-width: 760px)");
+    const head = document.createElement("div");
+    head.className = "drawer-grab"; el.prepend(head);
+    makeSurface({
+      el, head, drags: () => phone.matches, fades: () => !phone.matches,
+      open: () => !document.body.classList.contains("panel-hidden"),
+      far: () => phone.matches ? el.offsetHeight * 1.02 : 370,
+      move: y => phone.matches ? `translateY(${y}px)` : `translateX(${-y}px)`,
+      close: () => document.body.classList.add("panel-hidden"),
+    });
   }
   function closeSheet() {
     meshTileStop();
@@ -4764,4 +4875,5 @@ void main(){
   // The drawer stays closed on load, on every screen. The hamburger
   // (#btn-panel, wired upstream) is what opens it.
   document.body.classList.add("panel-hidden");
+  buildDrawerSurface();
 })();

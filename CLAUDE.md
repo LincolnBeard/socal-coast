@@ -14,7 +14,7 @@ NAME (Dec 4, 2026): the product's display name is Waves (wordmark "Waaves" with 
 ## Key files
 - `docs/surf.js`: all surf logic (spots, scoring, flow field, lever, sheet, search, layers). A standalone IIFE layered over upstream app.js.
 - `docs/app.js` and `docs/style.css`: upstream LA Rain code with small, marked patches (map exposed as window.__socalMap, popupPoint and hoverReadout neutralized).
-- `docs/glass.css`: the SoCal design layer loaded after style.css. Liquid Glass only in the functional layer (capsules, lever, cards); content surfaces stay matte.
+- `docs/glass.css`: the SoCal design layer loaded after style.css. Liquid Glass in the functional layer (capsules, lever, cards) and, since Kevin's call on Dec 25, 2026, as a thicker material on the spot sheet and the Layers/Sources drawer (`--sheet-glass`). Cards and content on them stay matte and solid; never put glass on glass. Reduce Transparency and Increase Contrast turn both solid.
 - `docs/sw.js`: service worker. Navigations network-first, versioned statics cache-first, cross-origin never intercepted.
 
 ## Rules that matter

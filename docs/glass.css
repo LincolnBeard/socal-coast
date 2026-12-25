@@ -23,6 +23,15 @@
   --glass-border: var(--apple-separators-non-opaque);
   --glass-shadow: 0 8px 40px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.06);
   --matte: var(--apple-backgrounds-secondary);
+  /* The sheet and the drawer (apple-design pass, Kevin 2026-12-25): a
+     thick material, blurred well past the small capsules because the
+     surface is large. Cards on it stay solid: glass never sits on glass.
+     --under is how far both run past the screen's bottom edge, so a
+     pull up shows more material and not a gap. */
+  --sheet-glass: rgba(28,28,32,.78);
+  --sheet-blur: blur(30px) saturate(1.8);
+  --sheet-edge: inset 0 1px 0 rgba(255,255,255,.22);
+  --under: 80px;
   --matte-card: var(--apple-backgrounds-tertiary);
   --text: var(--apple-labels-primary);
   --text-2: var(--apple-labels-secondary);
@@ -47,6 +56,8 @@
   --glass-border: var(--apple-separators-non-opaque);
   --glass-shadow: 0 8px 40px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.25);
   --matte: var(--apple-backgrounds-primary);
+  --sheet-glass: rgba(250,250,252,.76);
+  --sheet-edge: inset 0 1px 0 rgba(255,255,255,.9);
   --matte-card: var(--apple-backgrounds-secondary);
 }
 
@@ -92,28 +103,26 @@
   box-shadow: 0 4px 14px rgba(51,140,237,.45), inset 0 1px 0 rgba(255,255,255,.35);
 }
 
-/* panel tabs become a glass segmented pill, floating on matte panel */
+/* panel tabs: a segmented control. A flat fill, since the panel under it
+   is already glass. */
 .tabs {
   margin: 10px 10px 2px; padding: 3px; border: 1px solid var(--glass-border);
   border-radius: 999px; border-bottom: 1px solid var(--glass-border);
-  background: var(--glass-bg), var(--glass-bg-solid);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
+  background: rgba(120,120,128,.24);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .tabs button { border-radius: 999px; padding: 6px 4px; }
 .tabs button.active { background: rgba(255,255,255,.16); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
 
-/* --- content layer: matte --- */
+/* --- drawer: thick glass; what sits on it is matte --- */
 #panel {
-  /* fully opaque: at 94% the bright map controls (attribution, scale,
-     GitHub button) ghosted through the mobile sheet into the cards */
   /* Above the map legend (z 24) and the home chrome: the drawer is
      the app's panel, map overlays slide under it. Still below the
      spot sheet (35) and the search overlay (60). */
   z-index: 30;
-  background: var(--surface-solid);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  border-radius: 22px;
+  background: var(--sheet-glass);
+  -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur);
+  border-radius: 22px; box-shadow: var(--sheet-edge), 0 12px 44px rgba(0,0,0,.35);
 }
 .tile, .spot { background: var(--matte-card); }
 
@@ -168,9 +177,11 @@
 .tab.active { animation: tabin var(--dur-2) var(--ease) both; }
 @keyframes tabin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .tabs button, .hdr-buttons button, #modes button { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
-/* the drawer is a surface like the sheet: opens at --dur-3, closes at --dur-2 */
-#panel { transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease); }
-body:not(.panel-hidden) #panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
+/* The drawer and the sheet move on springs (makeSurface in surf.js);
+   these rules only say where each rests. */
+#panel { transition: none; }
+body.panel-hidden #panel { visibility: hidden; }
+.drawer-grab { display: none; }
 .tabs button:active, .hdr-buttons button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) {
   .spot-wrap, .tab.active, .skel::after { animation: none; }
@@ -221,15 +232,17 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
        bottom landed wherever the document ended (in the emulator it
        sat entirely below the fold; in the iOS app a strip of map
        showed under the drawer). Fixed glues it to the viewport, and
-       the 100vh filler shadow extends the drawer's own surface past
-       its bottom edge in webviews whose frame outgrows the layout
-       viewport, so no map strip can show beneath it. */
+       --under runs its own surface past the bottom edge, for webviews
+       whose frame outgrows the layout viewport. */
     position: fixed;
-    top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 54dvh;
+    top: auto; bottom: calc(-1 * var(--under)); left: 0; right: 0; width: auto; height: calc(54dvh + var(--under));
     border-radius: 24px 24px 0 0; border-bottom: 0;
-    box-shadow: 0 100vh 0 0 var(--surface-solid);
+    box-shadow: var(--sheet-edge), 0 -12px 44px rgba(0,0,0,.35);
   }
-  body.panel-hidden #panel { transform: translateY(102%); }
+  body.panel-hidden #panel { transform: translateY(102%); opacity: 1; }
+  .drawer-grab { display: block; position: relative; flex: none; height: 18px; margin-bottom: -8px; touch-action: none; cursor: grab; }
+  .drawer-grab::before { content: ""; top: 6px; }
+  .drawer-grab::after { content: ""; position: absolute; inset: 0 0 -4px; }
   body:not(.panel-hidden) #lever { bottom: 8px; transform: translateY(135%); opacity: 0; pointer-events: none; }
   .tabs { margin: 8px 8px 0; }
   .tab { padding: 8px 12px 20px; }
@@ -385,7 +398,7 @@ body.sheet-open #cicard { opacity: 0; pointer-events: none; transform: translate
 
 /* card compass dial */
 .bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dial { width: 46px; height: 53px; flex: none; }
+.dial { width: 46px; height: 53px; flex: none; overflow: visible; }
 .dial-r { fill: none; stroke: var(--text-2); stroke-opacity: .6; stroke-width: 1; }
 .dial-n { fill: var(--text-2); font-size: 0.6875rem; font-weight: 700; text-anchor: middle; }
 .dial-c { fill: var(--text-2); }
@@ -435,7 +448,7 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 
 /* --- mobile pass: spots are the product, chrome gets out of the way --- */
 @media (max-width: 760px) {
-  #panel { height: 60dvh; }
+  #panel { height: calc(60dvh + var(--under)); }
   #tab-surf.active { display: flex; flex-direction: column; }
   #tab-surf > h3 { order: 0; }
   #tab-surf #glance { order: 1; }
@@ -446,7 +459,7 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
   #tab-surf .surf-note { order: 6; }
   #sc-now { display: none; }
   #sc-label { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-  .tab { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .tab { padding-bottom: calc(24px + env(safe-area-inset-bottom) + var(--under)); }
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group:first-child { display: none; }
   .glance-card, .nws-card { padding: 11px 13px; }
   .glance-card .g-v, .nws-card .n-v { font-size: 0.96875rem; }
@@ -495,37 +508,37 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 }
 
 #bestchip .bc-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-right: 2px; }
-#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-2) var(--ease), visibility 0s linear var(--dur-2); }
-#sheet-scrim.on { visibility: visible; transition: opacity var(--dur-3) var(--ease); }
-#sheet-scrim.on { opacity: 1; pointer-events: auto; }
+#sheet-scrim { position: fixed; inset: 0; z-index: 34; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; pointer-events: none; }
+#sheet-scrim.on { visibility: visible; opacity: 1; pointer-events: auto; }
 #sheet {
-  position: fixed; z-index: 35; bottom: 0; left: 50%;
-  width: min(600px, 100vw); max-height: 84dvh; overflow-y: auto;
-  transform: translate(-50%, 106%); transition: transform var(--dur-2) var(--ease);
-  background: var(--matte, #10131a); border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
-  padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
-  /* the second shadow is the sheet's own surface below its edge, for the
-     few pixels it gives when pulled up */
-  box-shadow: 0 -12px 44px rgba(0,0,0,.45), 0 60px 0 0 var(--matte, #10131a);
+  position: fixed; z-index: 35; bottom: calc(-1 * var(--under)); left: 50%;
+  width: min(600px, 100vw); max-height: calc(84dvh + var(--under)); overflow-y: auto;
+  transform: translate(-50%, 106%); visibility: hidden;
+  background: var(--sheet-glass); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur);
+  border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
+  padding: 6px 14px calc(18px + env(safe-area-inset-bottom) + var(--under));
+  box-shadow: var(--sheet-edge), 0 -12px 44px rgba(0,0,0,.45);
 }
 /* On its way out it lets taps through to the map and the chips. */
 #sheet:not(.open), body.spotview-on #sheet { pointer-events: none; }
-/* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
-   transition comes from the state being entered, so .open carries the
-   entrance and the base rule the exit. The scrim follows the same split. */
-#sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
+#sheet.open { transform: translate(-50%, 0); visibility: visible; }
 /* Stays put while the sheet scrolls, so close is always in reach, and
-   takes the drag (dragSheet in surf.js). */
-.sheet-head { position: sticky; top: -6px; z-index: 4; min-height: 48px; box-sizing: border-box; padding: 4px 54px 8px 16px; margin: 0 -14px; background: var(--matte, #10131a); touch-action: none; cursor: grab; }
-.sheet-handle { position: absolute; top: 4px; left: 50%; margin-left: -20px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); }
+   takes the drag. Its lower edge fades out over content passing under it. */
+.sheet-head { position: sticky; top: -6px; z-index: 4; min-height: 48px; box-sizing: border-box; padding: 4px 54px 8px 16px; margin: 0 -14px; touch-action: none; cursor: grab; }
+.sheet-head::after { content: ""; position: absolute; inset: 0 0 -16px; z-index: -1; background: var(--sheet-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); opacity: 0; transition: opacity var(--dur-1) linear; pointer-events: none; }
+.sheet-head.over::after { opacity: 1; }
+.sheet-handle, .drawer-grab::before { position: absolute; top: 4px; left: 50%; margin-left: -20px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); }
 .sheet-t { margin: 12px 0 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
-.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: linear-gradient(rgba(140,150,170,.22), rgba(140,150,170,.22)), var(--matte, #10131a); z-index: -1; }
+.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(120,120,128,.32); z-index: -1; }
 #sheet-top { margin-top: 14px; }
 #sheet-top:empty { display: none; }
+/* Labels straight on the glass carry more weight than on a card. */
+#panel, #sheet-top, #sheet-all, .sheet-head { --text-2: rgba(235,235,245,.82); }
+:root[data-theme="light"] :is(#panel, #sheet-top, #sheet-all, .sheet-head) { --text-2: rgba(40,40,46,.82); }
 /* Waiting for data: full height, with the forecast line and the card at
    their final sizes. */
-#sheet.wait { min-height: 84dvh; }
+#sheet.wait { min-height: calc(84dvh + var(--under)); }
 #sheet.wait .nws-slot #nws:empty { min-height: 53px; }
 #sheet .spot.wait { min-height: 84dvh; }
 #sheet .spot.wait .skel { margin-top: 14px; }
@@ -703,7 +716,7 @@ div.hs-chip { cursor: default; }
 #map.z-low .lpin::before { width: 7px; height: 7px; opacity: .55; }
 .surf-layers .tog { padding: 11px 0; }
 @media (prefers-reduced-motion: reduce) {
-  #sheet, #scrub, #bestchip { transition: none !important; }
+  #scrub, #bestchip { transition: none !important; }
   .star { transition: none !important; }
 }
 /* Press feedback (motion audit finding 8): the app's press pattern, a
@@ -723,14 +736,12 @@ div.hs-chip { cursor: default; }
   #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .sv-open, .save-btn, .lb-open, .as-open, #tiltbtn, #sc-now, .so-cancel, .pin::before, .lpin::before { transition: none !important; }
 }
 /* Reduce Motion, finished (motion audit finding 6): every surface
-   fades in place and nothing slides. The drawer moves only while it is
-   invisible (instantly on open, after its fade on close); the lever,
+   fades in place and nothing slides. The sheet and the drawer do it in
+   makeSurface (surf.js); the lever,
    home strip and check-in card fade together without the 18px drop;
    the search overlay fades without its drop; presses snap instead of
-   tweening. The sheet and the chip keep their instant switch (above). */
+   tweening. The chip keeps its instant switch (above). */
 @media (prefers-reduced-motion: reduce) {
-  #panel { transition: opacity var(--dur-2) var(--ease), transform 0s linear var(--dur-2) !important; }
-  body:not(.panel-hidden) #panel { transition: opacity var(--dur-2) var(--ease), transform 0s !important; }
   #scrub, #homestrip, #cicard { transition: opacity var(--dur-2) var(--ease) !important; }
   body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
   body.sheet-open #homestrip { transform: translateX(-50%); }
@@ -738,12 +749,23 @@ div.hs-chip { cursor: default; }
   .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
 }
 @keyframes so-fade { from { opacity: 0; } }
+/* Reduce Transparency: every glass surface turns solid, no blur. */
 @media (prefers-reduced-transparency: reduce) {
-  #brand, .tabs, #scrub, #bestchip, .maplibregl-ctrl-group, .maplibregl-popup-content { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-  #scrub { background: #232c42; }
-  html[data-theme="light"] #scrub { background: #edf1f7; }
+  :root, :root[data-theme="light"] { --sheet-glass: var(--matte); --sheet-blur: none; }
+  :root { --glass-bg-solid: #1a1d25; }
+  :root[data-theme="light"] { --glass-bg-solid: #f7f8fa; }
+  #brand, .tabs, #scrub, #homestrip .hs-chip, #cicard, #searchov, #searchfield, #tiltbtn, #bestchip, .maplibregl-ctrl-group, .maplibregl-popup-content { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   #bestchip { background: rgba(16,20,30,.94); }
   html[data-theme="light"] #bestchip { background: rgba(255,255,255,.96); }
+}
+/* Increase Contrast: near-solid surfaces, plain edges, and secondary
+   text most of the way to primary. */
+@media (prefers-contrast: more) {
+  :root, :root[data-theme="light"] { --sheet-glass: var(--matte); --sheet-blur: none; }
+  :root { --glass-bg-solid: #0b0d12; --glass-border: rgba(255,255,255,.6); --line: rgba(255,255,255,.5); --text-2: #dfe3ea; }
+  :root[data-theme="light"] { --glass-bg-solid: #fff; --glass-border: rgba(0,0,0,.6); --line: rgba(0,0,0,.5); --text-2: #2c3036; }
+  :root[data-theme="light"] .hs-l2 { color: #2c3036; }
+  .spot, #sheet { border-color: var(--line); }
 }
 
 /* Wave size renderer switcher (Layers) */
@@ -937,8 +959,8 @@ button, [role="button"], label.tog, .pin, .lpin, #scrub, .sheet-head { -webkit-u
    planning chrome hides, and the matte info card carries the break.
    Attribution (bottom right) stays uncovered: the card is left-set
    and lifted clear of the attribution line. */
-body.spotview-on #sheet { transform: translate(-50%, 106%); transition: transform var(--dur-3) var(--ease); }
-body.spotview-on #sheet-scrim { opacity: 0; pointer-events: none; }
+body.spotview-on #sheet { transform: translate(-50%, 106%); visibility: hidden; }
+body.spotview-on #sheet-scrim { opacity: 0; visibility: hidden; pointer-events: none; }
 body.spotview-on #brand, body.spotview-on #bestchip, body.spotview-on #homestrip,
 body.spotview-on #scrub, body.spotview-on #maplegend, body.spotview-on #searchfield,
 body.spotview-on #cicard { opacity: 0; pointer-events: none; }
@@ -1032,4 +1054,8 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
 }
 @media (prefers-reduced-motion: reduce) {
   .buoy-splash { display: none; }
+}
+/* No blur in this browser: a see-through sheet would be unreadable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme="light"] { --sheet-glass: var(--matte); }
 }
