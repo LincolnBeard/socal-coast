@@ -101,6 +101,8 @@
     if (h.includes("nominatim")) return J(geo(u.searchParams.get("q") || ""));
     if (p === "/api/gauges") return J(gauges);
     if (p === "/api/spots") return J(spots);
+    // &wind=1: a full wind and swell field, so the arrows on the map run.
+    if (p === "/api/grid" && Q.has("wind")) { const n = 200, H = 144, f = v => Array(H).fill(v); return J({ mar: Array.from({ length: n }, () => ({ hourly: { wave_height: f(1.1), swell_wave_height: f(0.9), swell_wave_period: f(13), swell_wave_direction: f(260) } })), wx: Array.from({ length: n }, () => ({ hourly: { wind_speed_10m: f(9), wind_direction_10m: f(290) } })) }); }
     if (p === "/api/county") return J({ ok: true, postings: worst || posted ? posting : "" });
     if (p === "/api/outlooks") return J({ breaks: worst ? [["River Jetties", 33.629, -117.957], ["Lower Trestles", 33.3853, -117.5937]].map(([name, a, b]) => ({ name, pin: [a, b], outlook: ol })) : [] });
     if (p === "/api/mop") return J({ breaks: [{ name: "River Jetties", mop: mop("OC463", 268) }] });

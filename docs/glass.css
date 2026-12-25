@@ -121,8 +121,8 @@
 .spot { border-radius: 16px; padding: 12px 13px; margin-bottom: 10px; border: 1px solid var(--line); }
 .spot .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .spot .name { font-size: 0.90625rem; font-weight: 700; letter-spacing: -.01em; }
-.spot .big { font-size: 1.625rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
-.spot .big small { font-size: 0.8125rem; font-weight: 550; color: var(--text-2); }
+.spot .big { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.spot .big small { display: block; font-size: 0.8125rem; font-weight: 550; letter-spacing: 0; line-height: 1.4; color: var(--text-2); text-wrap: balance; }
 .spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .grid b { color: var(--text); font-weight: 600; }
 .verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
@@ -147,7 +147,7 @@
   font-size: 1.0625rem; line-height: 1; padding: 2px; transition: transform var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
   min-width: 36px; min-height: 36px; margin: -8px -6px; display: inline-grid; place-items: center;
 }
-.star:active { transform: scale(1.35); }
+.star:active { transform: scale(.94); }
 .star.on { color: #fbb315; }
 .glance-card {
   background: var(--matte-card); border: 1px solid var(--line); border-radius: 16px;
@@ -256,19 +256,21 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 /* day timeline: one bar per hour, height and color from the hour's score.
    The best window runs at full strength; the rest of the day recedes.
    The dot marks the current hour. */
-.dayline { margin-top: 10px; }
+.dayline { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .dl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.6875rem; color: var(--text-2); }
 .dl-best { color: var(--text); font-weight: 650; text-align: right; }
-.dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 10px; }
+/* The bars are 32px tall; each hour takes a tap from 10px above its bar
+   down through its time label. */
+.dl-strip { display: flex; align-items: flex-end; gap: 0; height: 64px; }
 .dl-c { flex: 1; height: 100%; background: transparent; position: relative; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
-.dl-c::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
+.dl-c::before { content: ""; position: absolute; left: 1px; right: 1px; bottom: 22px; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
 .dl-c.good::before { background: var(--v-good); }
 .dl-c.ok::before { background: var(--v-ok); }
 .dl-c.bad::before { background: var(--v-bad); }
 .dl-c.win::before { opacity: 1; }
 .dl-c.night::before { opacity: .25; }
-.dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
-.dl-hours { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-2); margin-top: 3px; }
+.dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.dl-hours { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-2); margin-top: -19px; position: relative; pointer-events: none; }
 
 /* add your own spot */
 #addspot { margin-bottom: 10px; }
@@ -317,6 +319,9 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .fb-note { font-size: 0.75rem; color: var(--text-2); }
 .cirow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .ci-done { font-size: 0.8125rem; font-weight: 650; }
+.rm-spot { margin-left: auto; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.rm-spot:active { opacity: .6; }
+.w-stay { color: var(--text); }
 .ci-open { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .ci-form { padding: 4px 2px 8px; }
 .ci-h { font-size: 1.0625rem; font-weight: 700; }
@@ -380,7 +385,7 @@ body.sheet-open #cicard { opacity: 0; pointer-events: none; transform: translate
 
 /* card compass dial */
 .bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dial { width: 46px; height: 46px; flex: none; }
+.dial { width: 46px; height: 53px; flex: none; }
 .dial-r { fill: none; stroke: var(--text-2); stroke-opacity: .6; stroke-width: 1; }
 .dial-n { fill: var(--text-2); font-size: 0.6875rem; font-weight: 700; text-anchor: middle; }
 .dial-c { fill: var(--text-2); }
@@ -503,6 +508,8 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
      few pixels it gives when pulled up */
   box-shadow: 0 -12px 44px rgba(0,0,0,.45), 0 60px 0 0 var(--matte, #10131a);
 }
+/* On its way out it lets taps through to the map and the chips. */
+#sheet:not(.open), body.spotview-on #sheet { pointer-events: none; }
 /* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
    transition comes from the state being entered, so .open carries the
    entrance and the base rule the exit. The scrim follows the same split. */
@@ -586,8 +593,6 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
 body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 /* The check-in card stacks above the strip (set by positionHomeStrip) and
    enters and leaves with its language: 18px and a fade. */
-#cicard.cic-in { animation: cic-in var(--dur-2) var(--ease) backwards; }
-@keyframes cic-in { from { opacity: 0; transform: translate(-50%, 18px); } }
 #cicard.cic-out { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 @media (max-width: 760px) { body:not(.panel-hidden) #homestrip { opacity: 0; pointer-events: none; } }
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
@@ -605,6 +610,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-l1 { width: 0; min-width: 100%; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-l2 { font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-room { height: 0; overflow: hidden; visibility: hidden; font-size: 0.8125rem; white-space: nowrap; margin-top: -2px; }
+.hs-chip.fit .hs-l1 { width: auto; }
 div.hs-chip { cursor: default; }
 .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: var(--v-good); }
@@ -728,7 +734,6 @@ div.hs-chip { cursor: default; }
   #scrub, #homestrip, #cicard { transition: opacity var(--dur-2) var(--ease) !important; }
   body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
   body.sheet-open #homestrip { transform: translateX(-50%); }
-  #cicard.cic-in { animation-name: so-fade; }
   #searchov.so-enter { animation-name: so-fade; }
   .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
 }
@@ -925,8 +930,7 @@ button, [role="button"], label.tog, .pin, .lpin, #scrub, .sheet-head { -webkit-u
 .star::after { inset: -4px; }
 
 /* --- pitched spot view (research/SPOT_VIEW_BRIEF.md) --- */
-/* Entry row in the sheet, same language as the check-in row. */
-.svrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+/* Entry button in the sheet, beside the check-in. */
 .sv-open { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .sv-hint { font-size: 0.75rem; color: var(--text-2); }
 /* In the mode the sheet slides away with its state untouched, the

@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v129 · shell v111";
+  const SURF_BUILD = "surf.js v130 · shell v112";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -697,7 +697,10 @@
     const frame = () => {
       tile.raf = 0;
       if (!tile.el.isConnected || !document.body.classList.contains("sheet-open") || spotCam) return;
-      if (tile.visible) meshTileDraw(tile, (performance.now() - tile.t0) / 1000);
+      // About 30 fps, like the flow field: swell this slow looks the same
+      // and the phone draws half as much.
+      const now = performance.now();
+      if (tile.visible && !(now - tile.last < 30)) { tile.last = now; meshTileDraw(tile, (now - tile.t0) / 1000); }
       tile.raf = requestAnimationFrame(frame);
     };
     tile.raf = requestAnimationFrame(frame);
@@ -759,7 +762,12 @@
       .sort((a, b) => rank(a) - rank(b));
   }
   // Title case for reading, with clock and zone letters left as capitals.
-  const alertCase = a => a.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Am|Pm|Pst|Pdt)\b/g, w => w.toUpperCase());
+  // The feed shouts; this reads as a sentence. Days, months and local
+  // place names keep their capital.
+  const alertCase = a => a.toLowerCase()
+    .replace(/\b(am|pm|pst|pdt|nws)\b/g, w => w.toUpperCase())
+    .replace(/\b((mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may(?= \d)|june|july|august|september|october|november|december|orange|county|san|diego|santa|ana|clemente|newport|huntington|laguna|dana point|beach(?=es of)|pacific|california)\b/g, w => w.replace(/\b\w/g, c => c.toUpperCase()))
+    .replace(/^\W*\w/, c => c.toUpperCase());
   async function loadNWS() {
     if (nwsCache) return nwsCache;
     try {
@@ -3370,12 +3378,38 @@ void main(){
       }
     }
   }
+  // Every camera move a tap starts goes through camEase, which remembers
+  // where the move is heading. A tap mid-move then acts on the
+  // destination, not on wherever the map happens to be that frame, and
+  // a new move carries on any tilt, turn or zoom it cuts short.
+  let camGoal = null, camHooked = false;
+  function camEase(m, o, instant) {
+    if (!camHooked) {
+      camHooked = true;
+      m.on("moveend", () => { camGoal = null; });
+      m.on("movestart", e => { if (e.originalEvent) camGoal = null; });
+    }
+    const keep = {};
+    if (camGoal && m.isEasing()) for (const k of ["zoom", "pitch", "bearing"]) if (camGoal[k] != null) keep[k] = camGoal[k];
+    const go = { ...keep, ...o };
+    m.easeTo({ ...go, duration: instant || REDUCED ? 0 : 340, easing: spotEase }); // ends the old move first, which clears camGoal
+    camGoal = m.isEasing() ? go : null;
+  }
+  // The camera once the move in progress has landed.
+  function camLanding(m) {
+    const read = () => { const c = m.getCenter(); return { center: [c.lng, c.lat], zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() }; };
+    const now = read();
+    if (!camGoal || !m.isEasing()) return now;
+    m.easeTo({ ...camGoal, duration: 0 }); // no frame is drawn between these three lines
+    const end = read();
+    m.jumpTo(now);
+    return end;
+  }
   function enterSpotView(d) {
     const m = window.__socalMap;
     if (!m || spotCam || !d || !d.mop || d.mop.hs_m == null || !(d.mop.tp_s > 0) || d.mop.dp_deg == null) return;
     meshTileStop();
     const spot = d.spot, mo = d.mop;
-    const c = m.getCenter();
     const coastSegs = [];
     for (let i = 0; i + 1 < COAST.length; i++) {
       const mx = (COAST[i][0] + COAST[i + 1][0]) / 2, my = (COAST[i][1] + COAST[i + 1][1]) / 2;
@@ -3384,7 +3418,7 @@ void main(){
     }
     spotCam = {
       name: spot.name, lat: spot.lat, lon: spot.lon, mop: mo, t0: performance.now(),
-      saved: { center: [c.lng, c.lat], zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() },
+      saved: camLanding(m),
       coastSegs: coastSegs.length ? coastSegs : COAST.slice(0, -1).map((p, i) => [p[0], p[1], COAST[i + 1][0], COAST[i + 1][1]]),
       labels: [],
     };
@@ -3439,11 +3473,10 @@ void main(){
       spot.lon + 750 * Math.sin(offR) / (111320 * cosLat),
       spot.lat + 750 * Math.cos(offR) / 111320,
     ];
-    m.easeTo({
+    camEase(m, {
       center, zoom: 13.2, pitch: 55,
       bearing: spotBearing(spot.lon, spot.lat),
       offset: [0, Math.round(H / 10)],
-      duration: REDUCED ? 0 : 340, easing: spotEase,
     });
     flowPaused = false;
     startFlow();
@@ -3457,7 +3490,7 @@ void main(){
     document.body.classList.remove("spotview-on");
     const card = $("#spotview-card"); if (card) card.hidden = true;
     if (flowCtx && flowCanvas) flowCtx.clearRect(0, 0, flowCanvas.width, flowCanvas.height);
-    if (m) m.easeTo({ center: saved.center, zoom: saved.zoom, bearing: saved.bearing, pitch: saved.pitch, offset: [0, 0], duration: (instant || REDUCED) ? 0 : 340, easing: spotEase });
+    if (m) camEase(m, { ...saved, offset: [0, 0] }, instant);
     if (sheetName || previewData) document.body.classList.add("sheet-open");
     syncFlow();
   }
@@ -3501,13 +3534,15 @@ void main(){
     const btn = document.createElement("button");
     btn.id = "tiltbtn"; btn.type = "button";
     document.body.appendChild(btn);
+    // Mid-move, the tilt it is heading for: a second tap turns it back.
+    const pitched = () => (camGoal && camGoal.pitch != null ? camGoal.pitch : m.getPitch()) > 10;
     const sync = () => {
-      const to = (m.getPitch && m.getPitch() > 10) ? "2D" : "3D"; // names the view a tap gives
+      const to = pitched() ? "2D" : "3D"; // names the view a tap gives
       btn.textContent = to; btn.setAttribute("aria-label", `Switch to ${to} map`);
     };
     btn.onclick = () => {
-      if (m.getPitch() > 10) m.easeTo({ pitch: 0, bearing: 0, duration: REDUCED ? 0 : 340, easing: spotEase });
-      else m.easeTo({ pitch: HOME_CAM.pitch, bearing: HOME_CAM.bearing, duration: REDUCED ? 0 : 340, easing: spotEase });
+      camEase(m, pitched() ? { pitch: 0, bearing: 0 } : { pitch: HOME_CAM.pitch, bearing: HOME_CAM.bearing });
+      sync();
     };
     m.on("pitchend", sync); m.on("moveend", sync);
     sync();
@@ -3577,6 +3612,11 @@ void main(){
   function rainMissing(x, when) {
     return !!(x.runoff && x.runoff.state === "unknown" && !capWord(x, when) && when - Date.now() < 72 * 3600000);
   }
+  // A chip has room for one name: "Blackies / Newport Pier" goes by its
+  // first, the card has both. Names up to 20 letters widen the chip
+  // rather than lose their end; longer ones still shorten.
+  const chipName = n => n.split(" / ")[0];
+  const fit = n => chipName(n).length <= 20 ? " fit" : "";
   function renderHomeStrip() {
     buildHomeStrip();
     const el = $("#homestrip"); if (!el) return;
@@ -3584,7 +3624,7 @@ void main(){
       // Same chips, same height, before the first load lands, so the map
       // credit above it settles once. A favorite opens its loading card.
       const wait = "Loading…", known = favs.filter(n => allSpots().some(s => s.name === n));
-      el.innerHTML = `<div class="hs-row">${known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">${wait}</span></button>`).join("") || `<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`}</div>`;
+      el.innerHTML = `<div class="hs-row">${known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">${wait}</span></button>`).join("") || `<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`}</div>`;
       el.style.display = "";
       $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
       positionHomeStrip();
@@ -3595,9 +3635,12 @@ void main(){
       const v = selIdx != null ? hourView(x, selIdx) : null;
       return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score };
     };
+    // Three or more: the water temperature stays on the cards, so the
+    // third chip shows its edge instead of hiding past the screen's.
+    const many = favs.length > 2;
     // Off Now the verdict changes hour by hour: an unseen copy of the
     // longest line holds each chip's width so its neighbors stay put.
-    const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
+    const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${many || x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
     const chip = x => {
       const v = view(x);
       const cw = capWord(x, when);
@@ -3606,15 +3649,15 @@ void main(){
       // part the ellipsis cut.
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
-        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${rainMissing(x, when) ? " · No rain data" : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${x.buoyWtmp == null || rainMissing(x, when) ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
-      return `<button type="button" class="hs-chip" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(x.spot.name)}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
+        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${rainMissing(x, when) ? " · No rain data" : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${many || x.buoyWtmp == null || rainMissing(x, when) ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
+      return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let html = "";
     // Just saved, its data still on the way.
     const waiting = favs.filter(n => !lastAll.some(x => x.spot.name === n) && allSpots().some(s => s.name === n));
     if (favData.length || waiting.length) {
-      html = favData.map(chip).join("") + waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(n)}</span><span class="hs-l2">Loading…</span></button>`).join("");
+      html = favData.map(chip).join("") + waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span></button>`).join("");
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
       html = chip(best);
@@ -3778,7 +3821,7 @@ void main(){
     const s = view.dialS ? { deg: view.dialS.deg, len: 6 + Math.min(view.dialS.ft || 0, 12) * 0.95 } : null;
     const wdash = !view.dialW ? "" : view.dialW.label === "Onshore" ? "3.5 2.5" : view.dialW.label === "Cross-shore" ? "1.5 2.4" : "";
     const w = view.dialW ? { deg: view.dialW.deg, len: 6 + view.dialW.mph * 0.5 } : null;
-    return `<svg class="dial" viewBox="0 0 46 46" role="img" aria-label="Swell and wind directions. Arrows show where each is heading. Wind: solid line offshore, dashed onshore, dotted cross-shore."><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="13" class="dial-n">N</text>${arrow(w, "var(--text-2)", 15, wdash)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
+    return `<svg class="dial" viewBox="0 -7 46 53" role="img" aria-label="Swell and wind directions. Arrows show where each is heading. Wind: solid line offshore, dashed onshore, dotted cross-shore."><circle cx="23" cy="23" r="20.5" class="dial-r"/><text x="23" y="0" class="dial-n">N</text>${arrow(w, "var(--text-2)", 15, wdash)}${arrow(s, "#4db2ff", 17)}<circle cx="23" cy="23" r="1.8" class="dial-c"/></svg>`;
   }
   function renderSpot(d, isNearest, view, inSheet) {
     // The headline is the scored number: total height at the break
@@ -3789,7 +3832,7 @@ void main(){
     if (view.subSwell != null) subBits.push(`${fmtFt(view.subSwell)} ft swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}`);
     else if (view.per) subBits.push(`@ ${Math.round(view.per)}s${view.dirTxt}`);
     if (view.subWw != null && view.subWw >= 0.5) subBits.push(`${fmtFt(view.subWw)} ft wind waves`);
-    const subLine = subBits.length ? ` <small>${subBits.join(" · ")}</small>` : "";
+    const subLine = subBits.length ? ` <small>${subBits.join("&nbsp;· ")}</small>` : "";
     const tideTxt = view.tideTxt;
     const windTxt = view.windTxt;
     const distTxt = userPos ? `<span><b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi</b>${isNearest ? " · nearest" : ""}</span>` : "";
@@ -3855,16 +3898,19 @@ void main(){
     const fav = favs.includes(d.spot.name);
     let sv = "";
     if (inSheet && d.mop && d.mop.hs_m != null && d.mop.tp_s > 0 && d.mop.dp_deg != null) {
-      sv = `<div class="svrow"><button type="button" class="sv-open" data-spotview="${esc(d.spot.name)}">Spot view</button></div>`;
+      sv = `<button type="button" class="sv-open" data-spotview="${esc(d.spot.name)}">Spot view</button>`;
     }
     let ci = "";
     if (inSheet) {
       const exCi = ciTodayRec(d.spot.name);
-      ci = `<div class="cirow">${exCi ? `<span class="ci-done">Checked in</span>` : ""}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button></div>`;
+      // One row of actions. Remove sits at the far end, named, instead of
+      // a bare × beside the star.
+      const del = d.spot.custom ? `<button type="button" class="rm-spot" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}">Remove</button>` : "";
+      ci = `<div class="cirow">${sv}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button>${exCi ? `<span class="ci-done">Checked in</span>` : ""}${del}</div>`;
     }
     const wait = d.verdict === "Loading"; // nothing to check in against yet
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
-      <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span><span class="top-r">${d.spot.custom ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
+      <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span><span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
       ${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
@@ -3876,7 +3922,6 @@ void main(){
       ${dayline}
       ${waterLeads ? "" : water}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
-      ${sv}
       ${wait ? `<div class="skel"></div><div class="skel"></div>` : ci}
     </div>`;
   }
@@ -3966,7 +4011,7 @@ void main(){
       document.addEventListener("keydown", e => {
         if (e.key !== "Escape") return;
         const wrap = $("#so-inwrap");
-        if (wrap && !wrap.hidden) { closeSearch(); return; }
+        if (wrap && !wrap.hidden) { closeSearch(true); return; }
         if (document.body.classList.contains("sheet-open")) closeSheet();
       });
       // Day-timeline cells are buttons: tapping an hour moves the lever
@@ -4098,7 +4143,7 @@ void main(){
       wrap.id = "so-inwrap"; wrap.hidden = true;
       wrap.innerHTML = `<input class="so-in" type="text" placeholder="Beach or place" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="so-cancel" type="button">Cancel</button>`;
       const brand = $("#brand"); if (brand) brand.appendChild(wrap);
-      $(".so-cancel", wrap).onclick = () => closeSearch();
+      $(".so-cancel", wrap).onclick = () => closeSearch(true);
       $(".so-in", wrap).addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
     }
     moveTop();
@@ -4177,7 +4222,7 @@ void main(){
     const sheetTop = window.innerHeight - (sh ? sh.offsetHeight : 0) - box.top;
     const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
     const y = Math.max(minY, sheetTop / 2);
-    m.easeTo({ center: [lon, lat], offset: [0, Math.round(y - box.height / 2)], duration: 340 });
+    camEase(m, { center: [lon, lat], offset: [0, Math.round(y - box.height / 2)] });
   }
   // The handle at the top drags the sheet down, one to one with the
   // finger. A flick or a quarter of its height closes it; anything less
@@ -4459,7 +4504,6 @@ void main(){
   function hideCiCard() {
     const el = $("#cicard");
     if (el && el.style.display !== "none") {
-      el.classList.remove("cic-in");
       el.classList.add("cic-out");
       setTimeout(() => { if (el.classList.contains("cic-out")) { el.style.display = "none"; el.classList.remove("cic-out"); } }, 300);
     }
@@ -4479,10 +4523,12 @@ void main(){
     buildCiCard();
     const el = $("#cicard"); if (!el) return;
     el.innerHTML = `<span class="cic-q">Log today at ${esc(best.name)}?</span><span class="cic-btns"><button type="button" class="cic-b go" data-cic="log">Log it</button><button type="button" class="cic-b" data-cic="elsewhere">Somewhere else</button><button type="button" class="cic-b" data-cic="nosurf">Didn't surf</button></span>`;
-    el.classList.remove("cic-out");
+    // The strip's entrance language: rise 18px and fade in. A transition
+    // out of .cic-out, so a tap halfway turns it back from where it is.
+    el.classList.add("cic-out");
     el.style.display = "";
-    el.classList.add("cic-in"); // the strip's entrance language: rise 18px and fade in
-    el.addEventListener("animationend", () => el.classList.remove("cic-in"), { once: true });
+    void el.offsetWidth;
+    el.classList.remove("cic-out");
     positionHomeStrip();
     $("[data-cic='log']", el).onclick = () => {
       ciCardSet("logged"); hideCiCard();
@@ -4526,11 +4572,13 @@ void main(){
     syncSearchCard();
     setTimeout(() => inp.focus({ preventScroll: true }), 60);
   }
-  function closeSearch() {
+  function closeSearch(cancelled) {
     const ov = $("#searchov"), wrap = $("#so-inwrap");
     const brand = $("#brand"); if (brand) brand.classList.remove("searching");
     if (wrap) { wrap.hidden = true; const inp = $(".so-in", wrap); if (inp) inp.blur(); }
     if (ov) { ov.hidden = true; ov.classList.remove("so-enter"); }
+    // Nothing chosen: the keyboard goes back to the button that opened it.
+    if (cancelled) { const b = [$("#btn-search"), $("#searchfield")].find(x => x && x.offsetWidth); if (b) b.focus({ preventScroll: true }); }
   }
   function syncSearchCard() {
     const ov = $("#searchov"); if (!ov) return;
