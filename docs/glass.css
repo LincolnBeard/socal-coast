@@ -121,11 +121,12 @@
 .spot { border-radius: 16px; padding: 12px 13px; margin-bottom: 10px; border: 1px solid var(--line); }
 .spot .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .spot .name { font-size: 0.90625rem; font-weight: 700; letter-spacing: -.01em; }
-.spot .big { font-size: 1.625rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
-.spot .big small { font-size: 0.8125rem; font-weight: 550; color: var(--text-2); }
+.spot .big { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.spot .big small { display: block; font-size: 0.8125rem; font-weight: 550; letter-spacing: 0; line-height: 1.4; color: var(--text-2); text-wrap: balance; }
 .spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .grid b { color: var(--text); font-weight: 600; }
 .verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
+.verdict.wait { background: rgba(140,150,170,.22); color: var(--text); }
 .verdict.good { background: var(--vp-good); }
 .verdict.ok { background: var(--vp-ok); }
 .verdict.bad { background: var(--vp-bad); }
@@ -133,6 +134,7 @@
 .spot .src-line { font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .src-line b { font-weight: 600; }
 .spot .big.stale { opacity: .55; }
+.spot .stale-buoy { color: var(--text); }
 .spot .src-line a, .spot .w-line a { color: var(--link); }
 .spot .runoff { font-size: 0.71875rem; margin-top: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(251,179,21,.10); border: 1px solid rgba(251,179,21,.30); line-height: 1.45; display: none; }
 .spot .runoff.show { display: block; }
@@ -145,9 +147,8 @@
   font-size: 1.0625rem; line-height: 1; padding: 2px; transition: transform var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
   min-width: 36px; min-height: 36px; margin: -8px -6px; display: inline-grid; place-items: center;
 }
-.star:active { transform: scale(1.35); }
+.star:active { transform: scale(.94); }
 .star.on { color: #fbb315; }
-.spot.fav { border-color: rgba(251,179,21,.45); }
 .glance-card {
   background: var(--matte-card); border: 1px solid var(--line); border-radius: 16px;
   padding: 11px 13px; margin-bottom: 10px;
@@ -157,20 +158,22 @@
 .glance-card .g-s { font-size: 0.75rem; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
 .skel {
   height: 104px; border-radius: 16px; margin-bottom: 10px;
-  background: linear-gradient(100deg, var(--matte-card) 40%, rgba(255,255,255,.10) 50%, var(--matte-card) 60%);
-  background-size: 200% 100%; animation: shimmer 1.2s infinite linear;
+  position: relative; overflow: hidden; background: rgba(140,150,170,.10);
 }
-@keyframes shimmer { from { background-position: 180% 0; } to { background-position: -20% 0; } }
+/* The highlight slides on the GPU, so it stays smooth while data loads. */
+.skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(140,150,170,.16) 50%, transparent 70%); transform: translateX(-100%); animation: shimmer 1.2s infinite linear; }
+@keyframes shimmer { to { transform: translateX(100%); } }
 .spot-wrap { animation: rise var(--dur-3) var(--ease) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 .tab.active { animation: tabin var(--dur-2) var(--ease) both; }
 @keyframes tabin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .tabs button, .hdr-buttons button, #modes button { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
-/* the drawer is a surface: --dur-3 on the shared curve (style.css had .25s ease) */
-#panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
+/* the drawer is a surface like the sheet: opens at --dur-3, closes at --dur-2 */
+#panel { transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease); }
+body:not(.panel-hidden) #panel { transition: transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease); }
 .tabs button:active, .hdr-buttons button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) {
-  .spot-wrap, .tab.active, .skel { animation: none; }
+  .spot-wrap, .tab.active, .skel::after { animation: none; }
 }
 
 /* zoomed out: landmark pills shrink back, they are reference, not content.
@@ -193,7 +196,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
   #modes button { padding: 6px 14px; font-size: 0.78125rem; }
 
   .maplibregl-ctrl-top-right { top: 104px; right: 6px; }
-  .maplibregl-ctrl-bottom-right { bottom: var(--ctl-bottom, 178px); right: 6px; }
+  .maplibregl-ctrl-bottom-right { bottom: var(--ctl-bottom, 239px); right: 6px; }
   .maplibregl-ctrl-scale { display: none; } /* one scale cannot be right across a tilted map */
   .maplibregl-ctrl-attrib { font-size: 0.5625rem; max-width: 62vw; }
 
@@ -253,19 +256,21 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 /* day timeline: one bar per hour, height and color from the hour's score.
    The best window runs at full strength; the rest of the day recedes.
    The dot marks the current hour. */
-.dayline { margin-top: 10px; }
+.dayline { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .dl-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.6875rem; color: var(--text-2); }
 .dl-best { color: var(--text); font-weight: 650; text-align: right; }
-.dl-strip { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin-top: 6px; }
+/* The bars are 32px tall; each hour takes a tap from 10px above its bar
+   down through its time label. */
+.dl-strip { display: flex; align-items: flex-end; gap: 0; height: 64px; }
 .dl-c { flex: 1; height: 100%; background: transparent; position: relative; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
-.dl-c::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
+.dl-c::before { content: ""; position: absolute; left: 1px; right: 1px; bottom: 22px; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
 .dl-c.good::before { background: var(--v-good); }
 .dl-c.ok::before { background: var(--v-ok); }
 .dl-c.bad::before { background: var(--v-bad); }
 .dl-c.win::before { opacity: 1; }
 .dl-c.night::before { opacity: .25; }
-.dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
-.dl-hours { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-2); margin-top: 3px; }
+.dl-c.now::after, .dl-c.sel::after { content: ""; position: absolute; left: 50%; top: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.dl-hours { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-2); margin-top: -19px; position: relative; pointer-events: none; }
 
 /* add your own spot */
 #addspot { margin-bottom: 10px; }
@@ -314,6 +319,9 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .fb-note { font-size: 0.75rem; color: var(--text-2); }
 .cirow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .ci-done { font-size: 0.8125rem; font-weight: 650; }
+.rm-spot { margin-left: auto; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.rm-spot:active { opacity: .6; }
+.w-stay { color: var(--text); }
 .ci-open { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .ci-form { padding: 4px 2px 8px; }
 .ci-h { font-size: 1.0625rem; font-weight: 700; }
@@ -322,6 +330,8 @@ body.surf-on #lever { opacity: 0; pointer-events: none; }
 .ci-q { font-size: 0.8125rem; font-weight: 650; margin-top: 14px; }
 .ci-opt { font-weight: 400; color: var(--text-2); }
 .ci-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ci-row3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ci-row3 .ci-b { padding: 7px 4px; text-align: center; line-height: 1.25; }
 .ci-btns.ci-col { flex-direction: column; align-items: stretch; }
 .ci-b { min-height: 44px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 550; cursor: pointer; text-align: left; }
 .ci-b.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
@@ -375,7 +385,7 @@ body.sheet-open #cicard { opacity: 0; pointer-events: none; transform: translate
 
 /* card compass dial */
 .bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dial { width: 46px; height: 46px; flex: none; }
+.dial { width: 46px; height: 53px; flex: none; }
 .dial-r { fill: none; stroke: var(--text-2); stroke-opacity: .6; stroke-width: 1; }
 .dial-n { fill: var(--text-2); font-size: 0.6875rem; font-weight: 700; text-anchor: middle; }
 .dial-c { fill: var(--text-2); }
@@ -494,24 +504,44 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
   transform: translate(-50%, 106%); transition: transform var(--dur-2) var(--ease);
   background: var(--matte, #10131a); border-radius: calc(var(--apple-sheet-i-phone-top-radius) * 1px) calc(var(--apple-sheet-i-phone-top-radius) * 1px) 0 0;
   padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
-  box-shadow: 0 -12px 44px rgba(0,0,0,.45);
+  /* the second shadow is the sheet's own surface below its edge, for the
+     few pixels it gives when pulled up */
+  box-shadow: 0 -12px 44px rgba(0,0,0,.45), 0 60px 0 0 var(--matte, #10131a);
 }
+/* On its way out it lets taps through to the map and the chips. */
+#sheet:not(.open), body.spotview-on #sheet { pointer-events: none; }
 /* Opens at --dur-3, closes at --dur-2 (motion audit finding 13): the
    transition comes from the state being entered, so .open carries the
    entrance and the base rule the exit. The scrim follows the same split. */
 #sheet.open { transform: translate(-50%, 0); transition: transform var(--dur-3) var(--ease); }
-.sheet-handle { width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); margin: 4px auto 8px; }
+/* Stays put while the sheet scrolls, so close is always in reach, and
+   takes the drag (dragSheet in surf.js). */
+.sheet-head { position: sticky; top: -6px; z-index: 4; min-height: 48px; box-sizing: border-box; padding: 4px 54px 8px 16px; margin: 0 -14px; background: var(--matte, #10131a); touch-action: none; cursor: grab; }
+.sheet-handle { position: absolute; top: 4px; left: 50%; margin-left: -20px; width: 40px; height: 4.5px; border-radius: 3px; background: rgba(140,150,170,.5); }
+.sheet-t { margin: 12px 0 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sheet-x { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.0625rem; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; }
-.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(140,150,170,.22); z-index: -1; }
-#sheet-top { display: grid; gap: 10px; margin-bottom: 10px; }
+.sheet-x::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: linear-gradient(rgba(140,150,170,.22), rgba(140,150,170,.22)), var(--matte, #10131a); z-index: -1; }
+#sheet-top { margin-top: 14px; }
 #sheet-top:empty { display: none; }
-/* The headline is the sheet's title, not another card: no box, and clear
-   of the close button. */
-#sheet-top .glance-card { background: none; border: 0; padding: 0 46px 0 2px; margin: 0; }
-#sheet-top #nws:empty { display: none; }
+/* Waiting for data: full height, with the forecast line and the card at
+   their final sizes. */
+#sheet.wait { min-height: 84dvh; }
+#sheet.wait .nws-slot #nws:empty { min-height: 53px; }
+#sheet .spot.wait { min-height: 84dvh; }
+#sheet .spot.wait .skel { margin-top: 14px; }
+/* The coast-wide headline opens the All spots section: plain text, no box.
+   The list's own label carries the hour. */
+#sheet-top .glance-card { background: none; border: 0; padding: 0 2px; margin: 0; }
+#sheet-top .g-k, #sheet-top #nws { display: none; }
+/* NWS inside the spot's card: one more ruled section. */
+#sheet .nws-slot .glance-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; margin: 10px 0 0; }
+#sheet .spot .top { align-items: center; }
+#sheet .spot .top-r { margin-left: auto; }
+.spot .from { font-size: 0.6875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin-top: 8px; }
 .save-btn { width: 100%; padding: 12px; margin: 10px 0 2px; border: 0; border-radius: 13px; background: var(--accent, #2f7fe0); color: #fff; font: 600 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .all-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); margin: 14px 2px 6px; }
 .arow { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 10px; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 11px; background: transparent; color: var(--text); font: 500 0.84375rem -apple-system, system-ui, sans-serif; cursor: pointer; text-align: left; }
+.arow:active, .surf-layers .tog:active { background: rgba(140,150,170,.2); }
 .arow.on { background: rgba(140,150,170,.14); }
 .a-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8b93a3; }
 .a-dot.good { background: var(--v-good); } .a-dot.ok { background: var(--v-ok); } .a-dot.bad { background: var(--v-bad); }
@@ -560,19 +590,16 @@ body.sheet-open #scrub { opacity: 0; pointer-events: none; transform: translate(
   width: min(620px, calc(100vw - 20px));
   transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease);
 }
-body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, calc(18px - var(--hs-lift, 0px))); }
-/* --hs-lift: the strip's rise above the check-in card, a transform so it
-   glides (set by positionHomeStrip). The card enters and leaves with the
-   strip's language: 18px and a fade. */
-#homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
-#cicard.cic-in { animation: cic-in var(--dur-2) var(--ease) backwards; }
-@keyframes cic-in { from { opacity: 0; transform: translate(-50%, 18px); } }
+body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
+/* The check-in card stacks above the strip (set by positionHomeStrip) and
+   enters and leaves with its language: 18px and a fade. */
 #cicard.cic-out { opacity: 0; pointer-events: none; transform: translate(-50%, 18px); }
 @media (max-width: 760px) { body:not(.panel-hidden) #homestrip { opacity: 0; pointer-events: none; } }
 .hs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .hs-row::-webkit-scrollbar { display: none; }
 .hs-chip {
-  flex: 1 1 0; min-width: 150px; min-height: 52px; text-align: left;
+  /* as wide as the verdict line needs: only the name may shorten */
+  flex: 1 0 auto; min-width: 150px; max-width: 100%; box-sizing: border-box; min-height: 52px; text-align: left;
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
   padding: 8px 14px; border-radius: 16px; cursor: pointer; font: inherit;
   background: var(--glass-bg), var(--glass-bg-solid);
@@ -580,8 +607,11 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); color: var(--text);
 }
 .hs-chip:only-child { flex: 1 1 auto; max-width: none; }
-.hs-l1 { font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-l1 { width: 0; min-width: 100%; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-l2 { font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-room { height: 0; overflow: hidden; visibility: hidden; font-size: 0.8125rem; white-space: nowrap; margin-top: -2px; }
+.hs-chip.fit .hs-l1 { width: auto; }
+div.hs-chip { cursor: default; }
 .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: var(--v-good); }
 .hs-dot.ok { background: var(--v-ok); }
@@ -606,16 +636,17 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: inherit;
   font: 600 0.78125rem -apple-system, system-ui, sans-serif;
 }
-.lv-slider { position: relative; flex: 1; min-width: 0; margin-top: 0; padding: 24px 2px 0; }
+.lv-slider { position: relative; flex: 1; min-width: 0; margin-top: 0; padding: 20px 2px 0; }
 #sc-label {
   position: absolute; top: 0; transform: translateX(-50%); z-index: 2;
   background: #0c0f16; color: #fff; font: 600 0.6875rem -apple-system, system-ui, sans-serif;
   padding: 3px 8px; border-radius: 7px; white-space: nowrap; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0,0,0,.4); text-decoration: none;
 }
-#sc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0; display: block; }
+/* Above the day labels, whose tap areas used to cover the knob. */
+#sc-range { position: relative; z-index: 1; touch-action: none; -webkit-appearance: none; appearance: none; width: 100%; height: 32px; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 5px; outline: none; margin: 0 0 -4px; display: block; }
 #sc-label::after { content: ""; position: absolute; inset: -11px -6px; }
-.lv-tick::after { content: ""; position: absolute; left: -4px; right: -4px; top: -13px; bottom: -13px; }
+.lv-tick::after { content: ""; position: absolute; left: -4px; right: -4px; top: 0; bottom: -13px; }
 #sc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
 #sc-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; box-shadow: 0 2px 10px rgba(0,0,0,.45); cursor: pointer; }
 .lv-ticks { position: relative; height: 15px; margin-top: 1px; }
@@ -636,8 +667,10 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
    height), with no transition, so it and the tide dot move together. */
 .td-fillv { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 6px; background: linear-gradient(180deg, #6db3ff, #2f7fe0); transform-origin: 50% 100%; transform: scaleY(.5); }
 .td-tick { position: absolute; left: -3px; right: -3px; height: 1px; background: rgba(255,255,255,.45); }
-.td-side { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
-#td-text { font-size: 0.75rem; line-height: 1.35; opacity: .85; white-space: nowrap; }
+/* No tide yet: the gauge has no value, so it shows no marker. */
+.td-gauge:not(.on) > :not(.td-fillv) { visibility: hidden; }
+.td-side { width: 10.25rem; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+#td-text { min-height: 1.35em; font-variant-numeric: tabular-nums; font-size: 0.75rem; line-height: 1.35; opacity: .85; white-space: nowrap; }
 .lv-scale { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .lv-grad { position: relative; height: 9px; border-radius: 4px; margin-top: 5px; background: linear-gradient(90deg, rgba(35,104,196,.45) 0 18.75%, rgba(30,132,220,.60) 18.75% 37.5%, rgba(32,165,229,.74) 37.5% 56.25%, rgba(78,198,237,.86) 56.25% 81.25%, rgba(190,236,252,.95) 81.25% 100%); }
 #sw-marker { position: absolute; top: -3px; width: 3px; height: 15px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 1px 4px rgba(0,0,0,.45); transform: translateX(-50%); pointer-events: none; }
@@ -679,13 +712,15 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
    a lighter scale so their edges do not lurch. Pins: MapLibre owns the
    marker element's transform, so the press rides the standalone scale
    property on the dot (::before), never on the marker. */
-#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save { transition: transform var(--dur-1) var(--ease); }
-#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active { transform: scale(.94); }
-.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active { transform: scale(.97); }
+#scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .sv-open, .save-btn, .lb-open, .as-open, #tiltbtn, #sc-now, .so-cancel { transition: transform var(--dur-1) var(--ease); }
+#scrub #sc-play:active, .sheet-x:active, .cic-b:active, .ci-b:active, .ci-open:active, .ci-back:active, .sv-open:active, .lb-open:active, #tiltbtn:active, #sc-now:active, .so-cancel:active { transform: scale(.94); }
+.hs-chip:active, .so-results button:active, .ci-save:not([disabled]):active, .save-btn:active, .as-open:active { transform: scale(.97); }
+.dl-c:active::before { opacity: 1; }
+.lv-tick:active { opacity: 1; }
 .pin::before, .lpin::before { transition: scale var(--dur-1) var(--ease); }
 .pin:active::before, .lpin:active::before { scale: .8; }
 @media (prefers-reduced-motion: reduce) {
-  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .pin::before, .lpin::before { transition: none !important; }
+  #scrub #sc-play, .sheet-x, .cic-b, .ci-b, .ci-open, .ci-back, .hs-chip, .so-results button, .ci-save, .sv-open, .save-btn, .lb-open, .as-open, #tiltbtn, #sc-now, .so-cancel, .pin::before, .lpin::before { transition: none !important; }
 }
 /* Reduce Motion, finished (motion audit finding 6): every surface
    fades in place and nothing slides. The drawer moves only while it is
@@ -698,8 +733,7 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
   body:not(.panel-hidden) #panel { transition: opacity var(--dur-2) var(--ease), transform 0s !important; }
   #scrub, #homestrip, #cicard { transition: opacity var(--dur-2) var(--ease) !important; }
   body.sheet-open #scrub, body.sheet-open #cicard, #cicard.cic-out { transform: translateX(-50%); }
-  body.sheet-open #homestrip { transform: translate(-50%, calc(-1 * var(--hs-lift, 0px))); }
-  #cicard.cic-in { animation-name: so-fade; }
+  body.sheet-open #homestrip { transform: translateX(-50%); }
   #searchov.so-enter { animation-name: so-fade; }
   .tabs button, .hdr-buttons button, #modes button { transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease) !important; }
 }
@@ -721,8 +755,8 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 #td-dot { position: absolute; left: 50%; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #3b9eff; transform: translate(-50%, 50%); pointer-events: none; box-sizing: border-box; z-index: 2; }
 
 /* Header icon centering, map legend, desktop search field, chip baseline */
-#btn-search { display: grid; place-items: center; }
-#btn-search svg { display: block; }
+#btn-search, #btn-theme, #btn-panel { display: grid; place-items: center; }
+.hdr-buttons svg { display: block; }
 /* Compact matte legend (Batch D item 1, Kevin 2026-12-18): one
    line per layer, smaller type, same words. Matte content
    surface; Liquid Glass stays on functional chrome only. */
@@ -881,12 +915,22 @@ input[type="text"], input[type="search"], input:not([type]), textarea, select { 
    markers and popups were ghosting under the swell model. */
 .maplibregl-marker { z-index: 3; }
 .maplibregl-popup { z-index: 6; }
-body { overscroll-behavior: none; }
-#sheet { overscroll-behavior: contain; }
+html, body { overscroll-behavior: none; }
+#sheet, .tab, .so-results, .maplibregl-popup-content { overscroll-behavior: contain; }
+.hs-row { overscroll-behavior-x: contain; }
+/* Touch: no browser flash on tap (every control has its own press state)
+   and no text selection or callout from holding a control. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, [role="button"], a, label.tog { touch-action: manipulation; }
+button, [role="button"], label.tog, .pin, .lpin, #scrub, .sheet-head { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.surf-layers .tog { min-height: 44px; box-sizing: border-box; }
+/* 44px targets around controls drawn smaller. */
+.hdr-buttons button, .star, #sc-now, .so-cancel { position: relative; }
+.hdr-buttons button::after, .star::after, #sc-now::after, .so-cancel::after { content: ""; position: absolute; inset: -4px -1.5px; }
+.star::after { inset: -4px; }
 
 /* --- pitched spot view (research/SPOT_VIEW_BRIEF.md) --- */
-/* Entry row in the sheet, same language as the check-in row. */
-.svrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+/* Entry button in the sheet, beside the check-in. */
 .sv-open { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .sv-hint { font-size: 0.75rem; color: var(--text-2); }
 /* In the mode the sheet slides away with its state untouched, the
@@ -934,8 +978,12 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
 /* --- wave mesh tile (research/PARTITION_TILE_BRIEF.md) --- */
 /* Matte content surface in the sheet, no glass. Tray stage with
    gauge and shore labels over the canvas; legend below. */
-.meshtile { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--matte, #10131a); }
-.mt-stage { position: relative; background: radial-gradient(120% 90% at 50% 0%, #16202b, #0b0f14 70%); }
+.meshtile { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--matte, #10131a); }
+/* The stage rounds its own backdrop and the see-through canvas is left
+   unclipped: a rounded clip on it left unpainted slivers beside the
+   sheet's corners during a drag in Chrome. */
+.mt-stage { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.mt-stage { position: relative; background: #0b0f14; }
 .mt-gl { display: block; width: 100%; aspect-ratio: 780 / 430; }
 .mt-gauge { position: absolute; top: 8px; right: 8px; background: rgba(10,15,20,.82); border: 1px solid rgba(140,150,170,.35); border-radius: 8px; padding: 5px 8px; font-size: 0.6875rem; line-height: 1.35; text-align: right; color: #cfe3f2; }
 .mt-shore { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.625rem; letter-spacing: .18em; color: #cfe3f2; text-shadow: 0 1px 4px #000; pointer-events: none; }
