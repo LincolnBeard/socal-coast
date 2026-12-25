@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v131 · shell v113";
+  const SURF_BUILD = "surf.js v132 · shell v114";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -4220,7 +4220,7 @@ void main(){
     const m = window.__socalMap; if (!m) return;
     const box = m.getContainer().getBoundingClientRect();
     const sh = $("#sheet"), brand = $("#brand");
-    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight : 0) - box.top;
+    const sheetTop = window.innerHeight - (sh ? sh.offsetHeight - UNDER : 0) - box.top;
     const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
     const y = Math.max(minY, sheetTop / 2);
     camEase(m, { center: [lon, lat], offset: [0, Math.round(y - box.height / 2)] });
@@ -4245,6 +4245,7 @@ void main(){
     const d = w * Math.sqrt(1 - z * z), b = (v0 + z * w * x0) / d;
     return t => { const e = Math.exp(-z * w * t), c = Math.cos(d * t), n = Math.sin(d * t); return [e * (x0 * c + b * n), e * ((b * d - z * w * x0) * c - (x0 * d + z * w * b) * n)]; };
   }
+  const UNDER = 80; // --under in glass.css: surface kept below the screen edge
   // How far a flick would coast, in px, from its speed in px/s.
   const coast = v => v / 1000 * 0.998 / (1 - 0.998);
   // Past its open edge a surface gives less the further it is pulled.
@@ -4311,7 +4312,7 @@ void main(){
       // Where the throw would have carried it decides. A third of the way
       // is enough, because half of a tall sheet is a long reach for a
       // thumb, and so is any quick flick down.
-      if (up && (v > 500 || held.y + coast(v) > o.far() / 3)) o.close();
+      if (up && (v > 500 || held.y + coast(v) > (el.offsetHeight - UNDER) / 3)) o.close();
       settle(v);
     }
     // The title bar or grab strip takes any pointer.
