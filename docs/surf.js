@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v132 · shell v114";
+  const SURF_BUILD = "surf.js v133 · shell v115";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -319,19 +319,31 @@
     if (pres(g, "72h") == null && pres(g, "96h") != null) vs.push(pres(g, "96h"));
     return vs.length ? Math.max(...vs) : null;
   }
+  // Of the three nearest working gauges, the wettest reports for the
+  // spot. Strictly-nearest is fragile in this feed, and conservative is
+  // the right bias for a runoff call. A gauge that publishes no usable
+  // total never takes one of the three places: on Dec 29, 2026 the feed
+  // added 209 stations with only a "today" total, and they crowded the
+  // working gauges out. Neither does a dead one: exactly zero for the
+  // season while a gauge around it has had an inch or more (Newport Yacht
+  // Basin is a water-level station that always reports zeros). With no
+  // working gauge in reach, a station with no total comes back and the
+  // runoff reads unknown. Mirrored in server/coast.py (pick_gauge).
+  const GAUGE_MAX_KM = 50, DEAD_SEASON_IN = 1.0;
+  const deadGauge = (g, near) => pres(g.in, "season") === 0 && stormTotal(g.in) === 0
+    && near.some(x => (pres(x.in, "season") || 0) >= DEAD_SEASON_IN);
+  function nearGauge(gauges, lat, lon) {
+    const by = gauges.map(g => ({ g, d: (g.lat - lat) ** 2 + (g.lon - lon) ** 2 })).sort((a, b) => a.d - b.d).map(x => x.g);
+    const km = g => Math.sqrt(((g.lat - lat) * 111) ** 2 + ((g.lon - lon) * 92) ** 2);
+    const usable = by.filter(g => km(g) <= GAUGE_MAX_KM && stormTotal(g.in) != null), around = usable.slice(0, 8);
+    const near = usable.filter(g => !deadGauge(g, around)).slice(0, 3);
+    if (near.length) return near.reduce((a, b) => (stormTotal(b.in) > stormTotal(a.in) ? b : a));
+    return by.find(g => stormTotal(g.in) == null) || null;
+  }
   async function pickGauge(lat, lon) {
-    // Of the three nearest gauges, the wettest reports for the spot.
-    // Strictly-nearest is fragile in this feed: the closest gauge to
-    // Newport reads all zeros (a water-level station), and several
-    // networks omit windows. Wettest-of-near is robust, and conservative
-    // is the right bias for a runoff call.
     try {
       if (!gaugesCache) gaugesCache = (await getJSON(API + "/api/gauges")).gauges || [];
-      const near = gaugesCache
-        .map(g => ({ g, d: (g.lat - lat) ** 2 + (g.lon - lon) ** 2 }))
-        .sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.g);
-      if (!near.length) return null;
-      return near.reduce((a, b) => ((stormTotal(b.in || {}) ?? -1) > (stormTotal(a.in || {}) ?? -1) ? b : a));
+      return nearGauge(gaugesCache, lat, lon);
     } catch (e) { return null; }
   }
   // ---------------- runoff engine (ours) ----------------
