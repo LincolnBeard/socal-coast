@@ -27,6 +27,8 @@ import statistics
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import county_ledger
+
 PT = ZoneInfo("America/Los_Angeles")
 
 EXPECTED_SECTIONS_V7 = ("ours", "nws_srf", "openmeteo", "ndbc",
@@ -97,7 +99,7 @@ def _deep_ok(day, name):
         lib = sec.get("library_outlooks") or {}
         return bool(lib.get("breaks"))
     if name == "ochca":
-        return bool(sec.get("sections"))
+        return county_ledger.sections_readable(sec.get("sections"))
     if name == "cdip_mop":
         pts = sec.get("points") or {}
         if not pts or not any(p.get("forecast") for p in pts.values()):
@@ -250,7 +252,8 @@ def provenance_assertions(day):
         f"{hash_missing} break(s) without a 64-hex model version hash"))
 
     oc = day.get("ochca") or {}
-    county_fresh = oc.get("status") == "ok" and bool(oc.get("sections"))
+    county_readable = county_ledger.county_readable(day)
+    county_fresh = county_readable
     cap = (oc.get("capture") or {}).get("completed_at") \
         or meta.get("captured_at")
     if county_fresh and cap and meta.get("date"):
@@ -262,7 +265,8 @@ def provenance_assertions(day):
             county_fresh = False
     out.append(_assertion(
         "county_fresh", county_fresh,
-        f"ochca status={oc.get('status')!r}, captured {cap}"))
+        f"ochca status={oc.get('status')!r}, "
+        f"page readable={county_readable}, captured {cap}"))
 
     diag = ours.get("provenance_diagnostics") or {}
     gauges_fresh = bool(diag.get("gauge_feed_ok")) or \

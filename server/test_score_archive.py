@@ -179,7 +179,10 @@ class V3Tests(unittest.TestCase):
         with open(os.path.join(ROOT, "data", "archive", "scores.json"),
                   encoding="utf-8") as f:
             s = json.load(f)
-        self.assertEqual(s["rules_version"], "v3 (2026-12-17)")
+        # The committed file keeps the version it was computed under
+        # until the next run.
+        self.assertIn(s["rules_version"],
+                      ("v3 (2026-12-17)", sa.RULES_VERSION))
         # climatology retired vs T1, kept at MOP-point truth
         for bins in s["rule1_openmeteo_vs_buoy_ft"]["pooled"].values():
             self.assertNotIn("climatology", bins)

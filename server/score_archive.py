@@ -39,7 +39,7 @@ import county_ledger  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 M2FT = 3.28084
-RULES_VERSION = "v3 (2026-12-17)"
+RULES_VERSION = "v3.1 (2026-12-29)"
 MIN_DAYS = 30
 BOOT_SEED = 20261205
 BOOT_N = 2000
@@ -886,8 +886,11 @@ def rule3_water(days):
     # per archive date: canonical break -> {flag, stratum}
     core_rows, library_rows = {}, {}
     postings_by_date, unmatched = {}, []
+    no_county = set()  # days whose county page was not read (v3.1)
     for d in days:
         date_s = d["meta"]["date"]
+        if not county_ledger.county_readable(d):
+            no_county.add(date_s)
         entries = parse_postings(d)
         matched_breaks = {}
         for e in entries:
@@ -934,6 +937,12 @@ def rule3_water(days):
             j = i + posting_offset_days
             if j >= len(dates):
                 continue
+            if dates[j] in no_county:
+                for name in rows_by_date.get(date_s, {}):
+                    counts["no_county_data"] += 1
+                    per_break.setdefault(
+                        name, Counter())["no_county_data"] += 1
+                continue
             posted = postings_by_date.get(dates[j], {})
             for name, flag in rows_by_date.get(date_s, {}).items():
                 is_posted = name in posted
@@ -946,7 +955,8 @@ def rule3_water(days):
                 counts[k] += 1
                 per_break.setdefault(name, Counter())[k] += 1
         keys = ("flagged_posted", "flagged_not", "not_posted", "neither",
-                "unknown_posted", "unknown_not_posted")
+                "unknown_posted", "unknown_not_posted",
+                "no_county_data")
         return ({k: counts.get(k, 0) for k in keys},
                 {nm: {k: c.get(k, 0) for k in keys}
                  for nm, c in sorted(per_break.items())})
@@ -993,6 +1003,7 @@ def rule3_water(days):
         "strata": {"core": core_counts, "library": lib_counts},
         "next_day_posting_sensitivity": next_day_counts,
         "per_break": per_break,
+        "no_county_data_days": sorted(no_county),
         "library_outlook_days": sum(1 for v in library_rows.values() if v),
         "unmatched_postings": unmatched,
         "county_ledger_audit": county_ledger.silent_miss_audit(days),
@@ -1890,7 +1901,8 @@ def main():
     print(f"- Flagged and posted: {c['flagged_posted']}. Flagged, not "
           f"posted: {c['flagged_not']}. Not flagged, posted: "
           f"{c['not_posted']}. Neither: {c['neither']}. Unknown: "
-          f"{c['unknown_posted'] + c['unknown_not_posted']}.")
+          f"{c['unknown_posted'] + c['unknown_not_posted']}. No county "
+          f"data: {c['no_county_data']}.")
     print(f"- Library-break outlooks are archived on "
           f"{r3['library_outlook_days']} day(s) so far.")
     print("\n## Verdict calibration (morning verdict vs that day's "

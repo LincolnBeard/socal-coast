@@ -951,3 +951,31 @@ does not describe the episode as suppression. No publishable figure
 is retracted by this restatement, because no cell had reached its
 minimum. The withdrawn v1 figure (minus 1.257) stays withdrawn and
 does not reappear.
+
+## Rules v3.1 (2026-12-29): days without county data
+
+This changes one thing in v3 clause 8 (Rule 3). Everything else in v3
+stands.
+
+**What happened.** On 2026-12-19, 2026-12-25 and 2026-12-28 the county
+site answered HTTP 202 with an empty page. The collector accepted it and
+the archive files say `ok` with no text under any heading. Under v3 those
+days would have been counted as "not posted" at every break. For
+2026-12-25 that is very likely false: the Dec 24 and Dec 26 pages both
+carry the San Juan Creek and Aliso Creek postings dated 12/23/2026.
+
+**The rule.** A day has county data only if its county section is `ok`
+and closures, warnings and advisories were all found with text. The page
+prints a sentence under every heading even when nothing is posted, so
+empty text means the page was not read. On a day without county data,
+every break-day counts as `no_county_data`, a separate reported category.
+It is never "not posted" and it never enters the 2x2. The next-day
+sensitivity applies the same test to the next day's page. The dates are
+listed in `no_county_data_days`.
+
+The archive files for those days are not edited. The ledger audit still
+lists them as heading misses.
+
+**Restatement.** No published number changes. The committed `scores.json`
+covers 2026-12-03 to 2026-12-18, and every one of those days has a
+readable county page. The new category is zero throughout.
