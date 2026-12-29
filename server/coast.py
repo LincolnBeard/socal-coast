@@ -18,7 +18,7 @@ five spots the frontend ranks. Sources, all public, no keys:
 
 The runoff engine is the original piece. Rule, from standard OC Health
 guidance: avoid ocean contact for 72 hours after rain. A spot is dirty
-when the wettest of its three nearest gauges recorded >= 0.20 in in
+when the wettest of its three nearest working gauges recorded >= 0.20 in in
 72 hours (the OC Health rain advisory threshold). The gauge feed
 gives cumulative window totals (1h..7d), not an hourly series, so the
 engine bounds the rain end time: the longest window that is already
@@ -918,22 +918,46 @@ def parse_srf():
 
 # ---------------- assembly ----------------
 
+GAUGE_MAX_KM = 50        # farther than this a gauge says nothing about the break
+DEAD_SEASON_IN = 1.0     # rain nearby that a working gauge could not have missed
+
+
+def _dead_gauge(g, near):
+    """A gauge at exactly zero for the season while one of the gauges
+    around it has had an inch or more is broken, not dry (Newport Yacht
+    Basin is a water-level station that always reports zeros)."""
+    gin = g.get("in") or {}
+    return (_present(gin, "season") == 0 and storm_total(gin) == 0
+            and any((_present(x.get("in") or {}, "season") or 0) >= DEAD_SEASON_IN
+                    for x in near))
+
+
 def pick_gauge(gauges, lat, lon):
-    """The reporting gauge for a spot: of the three nearest gauges, the
-    one with the highest storm total. Strictly-nearest is fragile in
-    this feed: the closest gauge to Newport reports all zeros (it is a
-    water-level station), and several networks omit windows. Picking
-    the wettest of the near gauges is robust and conservative, which
-    is the right bias for a runoff call."""
-    near = sorted(gauges, key=lambda g: (g["lat"] - lat) ** 2 + (g["lon"] - lon) ** 2)[:3]
-    if not near:
-        return None
+    """The reporting gauge for a spot: of the three nearest working
+    gauges, the one with the highest storm total. Strictly-nearest is
+    fragile in this feed, and picking the wettest of the near gauges is
+    robust and conservative, which is the right bias for a runoff call.
 
-    def wetness(g):
-        t = storm_total(g.get("in") or {})
-        return t if t is not None else -1  # a gauge with data beats one with none
+    A gauge that publishes no usable total never takes one of the three
+    places: on Dec 29, 2026 the feed added 209 stations with only a
+    "today" total, and they crowded the working gauges out. Neither does
+    a dead one (_dead_gauge). With no working gauge in reach the nearest
+    station is returned as it is, and one with no total reads unknown.
+    Mirrored in docs/surf.js (nearGauge)."""
+    def d2(g):
+        return (g["lat"] - lat) ** 2 + (g["lon"] - lon) ** 2
 
-    return max(near, key=wetness)
+    def km(g):
+        return (((g["lat"] - lat) * 111) ** 2 + ((g["lon"] - lon) * 92) ** 2) ** 0.5
+
+    by = sorted(gauges, key=d2)
+    usable = [g for g in by
+              if km(g) <= GAUGE_MAX_KM and storm_total(g.get("in") or {}) is not None]
+    near = [g for g in usable if not _dead_gauge(g, usable[:8])][:3]
+    if near:
+        return max(near, key=lambda g: storm_total(g["in"]))
+    # Nothing to go on: a station with no total, so the call is unknown.
+    return next((g for g in by if storm_total(g.get("in") or {}) is None), None)
 
 
 def next_tide():
