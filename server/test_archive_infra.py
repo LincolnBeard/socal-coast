@@ -54,8 +54,9 @@ def synthetic_day(date_s="2026-12-19", outlook_breaks=1,
         "coops": {"status": "ok"},
         "usgs": {"status": "ok"},
         "ochca": {"status": "ok", "sections": {
-            "warnings": {"text": "", "heading_found": True,
-                         "text_len": 0, "truncated": False}}},
+            name: {"text": f"No ocean {name} are currently in effect.",
+                   "heading_found": True, "truncated": False}
+            for name in ("closures", "warnings", "advisories")}},
         "cdip_mop": {"status": "ok", "scale_gap_diagnostic": {},
                      "points": {"OC337": point}},
         "nwps": {"status": "ok", "complete": True, "stations": {

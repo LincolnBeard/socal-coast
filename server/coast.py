@@ -1432,7 +1432,12 @@ def county_status():
     """Live OC Health beach postings from ocbeachinfo.com, parsed the
     same way the verification archive collector parses them. postings
     concatenates the section texts that are in effect, so clients can
-    match beach names against what the county actually posted."""
+    match beach names against what the county actually posted.
+
+    Raises when any section has no text. The page prints a sentence
+    under every heading even when nothing is posted, so an empty one
+    means we could not read it, and the app must say the status is
+    unavailable rather than "Not county-posted"."""
     req = urllib.request.Request("https://ocbeachinfo.com/", headers=UA)
     with urllib.request.urlopen(req, timeout=20) as r:
         html_doc = r.read().decode("utf-8", "replace")
@@ -1448,6 +1453,10 @@ def county_status():
             "none_in_effect": ("currently in effect" in seg and seg.lower().startswith(("ocean", "no ocean"))) or "No ocean" in seg,
             "text": seg[:1500],
         }
+    missing = [name for name, p in parts.items() if not p["text"]]
+    if missing:
+        raise ValueError("county page unreadable: no text for "
+                         + ", ".join(missing))
     postings = " ".join(p["text"] for p in parts.values() if not p["none_in_effect"])
     return {"ok": True, "fetched_at": datetime.now(timezone.utc).isoformat(),
             "source": "https://ocbeachinfo.com/", "sections": parts,

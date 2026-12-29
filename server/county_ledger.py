@@ -99,6 +99,31 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
+COUNTY_SECTIONS = ("closures", "warnings", "advisories")
+
+
+def sections_readable(sections):
+    """True only when closures, warnings and advisories were all
+    found with text. The county page always prints a sentence under
+    each heading, "No ocean ... currently in effect" on a quiet day
+    included, so empty text means the page was not read. It never
+    means nothing was posted."""
+    for name in COUNTY_SECTIONS:
+        sdoc = (sections or {}).get(name) or {}
+        if sdoc.get("heading_found") is False \
+                or not (sdoc.get("text") or "").strip():
+            return False
+    return True
+
+
+def county_readable(day_doc):
+    """Whether an archive day holds a county page we could read. The
+    Dec 19, 25 and 28 2026 files say status ok over an empty page."""
+    oc = day_doc.get("ochca") or {}
+    return oc.get("status") == "ok" and sections_readable(
+        oc.get("sections"))
+
+
 def parse_postings(day_doc):
     """Parsed county posting entries: [{text, posted_on, section}].
     Boilerplate sentences are stripped; entries are split on the

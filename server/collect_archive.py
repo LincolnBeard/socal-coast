@@ -699,8 +699,8 @@ def usgs(day):
             "day_local": start.strftime("%Y-%m-%d"), "gauges": out}
 
 
-def ochca(day=None):
-    html_doc = get("https://ocbeachinfo.com/")
+def _parse_county(html_doc):
+    """County page to (plain text, sections)."""
     t = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html_doc)
     t = re.sub(r"<[^>]+>", " ", t)
     t = re.sub(r"\s+", " ", t.replace("&nbsp;", " ")).strip()
@@ -720,6 +720,29 @@ def ochca(day=None):
             "heading_found": m is not None,
             "truncated": False,
         }
+    return t, parts
+
+
+# Waits between tries when the county page comes back unreadable.
+OCHCA_RETRY_WAITS = (5, 20, 60)
+
+
+def ochca(day=None):
+    # The county site sometimes answers HTTP 202 with an empty body
+    # (Dec 19, 25 and 28, 2026). get_bytes takes any 2xx, so the page
+    # itself is checked here: try again, then record an error. An
+    # unread page is never archived as "nothing posted".
+    for wait in OCHCA_RETRY_WAITS + (None,):
+        t, parts = _parse_county(get("https://ocbeachinfo.com/"))
+        if county_ledger.sections_readable(parts):
+            break
+        if wait is None or not _sleep_within_deadline(
+                wait * random.uniform(0.8, 1.2)):
+            missing = [k for k in county_ledger.COUNTY_SECTIONS
+                       if not parts[k]["text"]]
+            raise ValueError(
+                f"county page unreadable: no text for "
+                f"{', '.join(missing)} ({len(t)} characters)")
     out = {"source": "https://ocbeachinfo.com/", "sections": parts,
            "raw_text_sha256": hashlib.sha256(t.encode()).hexdigest(),
            "raw_text_len": len(t),
