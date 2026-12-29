@@ -73,3 +73,15 @@ public networks directly is the next step; the constant is marked in
 Once it is deployed, set `window.SOCAL_API` to its base URL in the
 frontend config and the Surf tab will prefer buoy data from this
 server, labeled by source on each card.
+
+## Deployment: do not connect this project to Git
+
+The Vercel project `socal-coast-api` is deployed manually from this
+`server/` directory (Root Directory set to `server`). It must not be
+connected to the GitHub repo: check-ins, storm ledger saves, and
+archive pushes commit to `main` routinely, and each one would trigger
+a production deploy. That happened on 2026-12-29, when a merge
+auto-deployed the repo root and every `/api/*` path returned 404
+until rollback. Runoff outlook parameters live only in the
+`SOCAL_OUTLOOK_PARAMS` environment variable; never deploy an
+`outlook_params.json` file.
