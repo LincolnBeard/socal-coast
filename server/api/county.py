@@ -1,8 +1,9 @@
 """Vercel serverless function: GET /api/county.
 
 Live OC Health beach postings (closures, warnings, advisories) from
-ocbeachinfo.com, parsed by coast.county_status. The frontend matches
-its creek and river-mouth spots against the postings text. Cached 30
+ocbeachinfo.com, parsed by coast.county_status. "breaks" maps each
+posted break to the county's own words; the frontend also checks its
+creek and river-mouth spots against the postings text. Cached 30
 minutes in memory and at the edge; county postings change slowly.
 When the county page fails, the last good copy stands in for up to
 MAX_STALE seconds, then the answer is a 502 and the app says the

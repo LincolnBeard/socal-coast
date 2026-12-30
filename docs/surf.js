@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v133 · shell v115";
+  const SURF_BUILD = "surf.js v134 · shell v116";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -373,13 +373,13 @@
   // actively washing it in, or the county has the beach posted, no
   // score may call the spot good. Returns {until, reason} or null.
   // Mirrored in server/coast.py (apply_water_cap).
-  const WATER_CAP_SCORE = 20;
+  const WATER_CAP_SCORE = 20, COUNTY_REASON = "County posting in effect.";
   function waterCap(rs, posted) {
     if (!rs) return null;
     const cands = [];
     if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Dirty water from rain." });
     if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Rain washing runoff in." });
-    if (posted) { cands.push({ until: ptEndOf(ptYmd(Date.now())), reason: "County posting in effect." }); }
+    if (posted) { cands.push({ until: ptEndOf(ptYmd(Date.now())), reason: COUNTY_REASON }); }
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
@@ -899,11 +899,15 @@
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
     const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
     const runoff = gauge ? runoffStatus(gauge.in || {}) : { state: "unknown" };
-    const flatCap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
+    const posted = !!countyWords(countyDoc, spot);
+    const flatCap = waterCap(runoff, posted);
     const outlook = (srv && srv.outlook) || outlookForSpot(spot);
     const mop = (srv && srv.mop) || mopForSpot(spot);
-    const oc = outlookCap(spot, outlook, flatCap);
-    const cap = oc && (!flatCap || oc.until > flatCap.until) ? oc : flatCap;
+    // Away from the creeks a posted outlook holds for 72 h, past the
+    // county cap's midnight. It keeps that reach and names the county.
+    const oc = outlookCap(spot, outlook, OUTLETS[spot.name] ? flatCap : waterCap(runoff, false));
+    const cap = oc && (!flatCap || oc.until > flatCap.until)
+      ? (posted && !OUTLETS[spot.name] && !outlook.window ? { ...oc, reason: COUNTY_REASON } : oc) : flatCap;
     if (cap && Date.now() < cap.until.getTime()) {
       scored.score = Math.min(scored.score, WATER_CAP_SCORE);
       scored.verdict = "Skip it"; scored.cls = "bad";
@@ -3680,40 +3684,53 @@ void main(){
     positionHomeStrip();
     maybeShowCiCard();
   }
-  // County status (OC Health postings) for creek and river-mouth
-  // spots, from our own server's /api/county.
-  let countyPromise = null;
-  let countyPosted = new Set();
+  // County status (OC Health postings) for every break, from our own
+  // server's /api/county. The server matches each posting to its breaks
+  // (_county_breaks in coast.py) and sends the county's own words; the
+  // OUTLETS names are a second check on the page text. Creek and
+  // river-mouth spots always show a county line. The others show one
+  // when they are posted or when the page could not be read.
+  let countyPromise = null, countyDoc = null;
   function fetchCounty() {
     if (!window.SOCAL_API) return Promise.resolve(null);
     if (!countyPromise) countyPromise = fetch(window.SOCAL_API + "/api/county").then(r => (r.ok ? r.json() : null)).catch(() => null);
     return countyPromise;
+  }
+  // The postings at a spot: null when there are none, else a list of the
+  // county's words (empty when only the page text named the place). A
+  // spot the user dropped takes the break it sits on.
+  function countyWords(c, spot) {
+    if (!c || !c.ok) return null;
+    const all = c.breaks || {}, o = OUTLETS[spot.name];
+    if (all[spot.name]) return all[spot.name];
+    if (o) return o.match.some(m => (c.postings || "").toLowerCase().includes(m)) ? [] : null;
+    if (SPOT_LIBRARY.some(b => b.name === spot.name)) return null;
+    const km = b => Math.hypot((b.lat - spot.lat) * 111, (b.lon - spot.lon) * 92);
+    const near = SPOT_LIBRARY.filter(b => km(b) < 0.6).sort((a, b) => km(a) - km(b))[0];
+    return (near && all[near.name]) || null;
   }
   function fillCountyLines(root) {
     const els = $$("[data-county]", root || document);
     if (!els.length) return;
     fetchCounty().then(c => {
       for (const el of els) {
-        const o = OUTLETS[el.dataset.county]; if (!o) continue;
+        const spot = { name: el.dataset.county, lat: +el.dataset.lat, lon: +el.dataset.lon };
         const link = ` <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
-        if (!c || !c.ok) { el.innerHTML = `County status unavailable.${link}`; continue; }
-        const hit = o.match.some(m => (c.postings || "").toLowerCase().includes(m));
-        if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posted.</b>${link}`; }
-        else el.innerHTML = `Not county-posted.${link}`;
+        const words = countyWords(c, spot);
+        el.hidden = !!(c && c.ok) && !words && !OUTLETS[spot.name];
+        if (!c || !c.ok) el.innerHTML = `County status unavailable.${link}`;
+        else if (words) {
+          el.classList.add("posted");
+          el.innerHTML = `<b>County posted.</b>${words.map(w => ` ${esc(w)}.`).join("")}${link}`;
+        } else el.innerHTML = `Not county-posted.${link}`;
       }
     });
   }
   async function refreshCountyPosted() {
-    // Which outlet spots the county currently has posted, for the
-    // verdict cap. Bounded wait: a slow county endpoint never blocks
-    // the app; the cap just falls back to the runoff state alone.
-    const c = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
-    const set = new Set();
-    if (c && c.ok) {
-      const hay = (c.postings || "").toLowerCase();
-      for (const name of Object.keys(OUTLETS)) if (OUTLETS[name].match.some(m => hay.includes(m))) set.add(name);
-    }
-    countyPosted = set;
+    // What the county has posted, for the verdict cap. Bounded wait: a
+    // slow county endpoint never blocks the app; the cap just falls
+    // back to the runoff state alone.
+    countyDoc = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
   }
   // Verdict feedback: one tap per spot per hour the verdict describes.
   // Kept on the device (localStorage "socal-feedback") in the exact
@@ -3879,7 +3896,7 @@ void main(){
       const temp = d.buoyWtmp != null
         ? `<div class="w-line">${Math.round(d.buoyWtmp)}° water</div>`
         : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">${esc(nwsCache.temp.replace(/ degrees/i, "°"))} water</div>` : "");
-      const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking…</div>` : "";
+      const county = `<div class="w-line county" data-county="${esc(d.spot.name)}" data-lat="${+d.spot.lat}" data-lon="${+d.spot.lon}"${outlet ? "" : " hidden"}>County: checking…</div>`;
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
       water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
     }
@@ -4091,7 +4108,7 @@ void main(){
       surfLoaded = false;
     }
   }
-  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; mopPromise = null; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; countyPromise = null; mopPromise = null; loadSurf(); } }, 30 * 60 * 1000);
 
   // ---------------- map-first chrome: chip, spot sheet, search -------
   // The map is the product now. Dots open a spot sheet with the full

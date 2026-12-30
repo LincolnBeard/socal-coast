@@ -979,3 +979,19 @@ lists them as heading misses.
 **Restatement.** No published number changes. The committed `scores.json`
 covers 2026-12-03 to 2026-12-18, and every one of those days has a
 readable county page. The new category is zero throughout.
+
+## System change note (2026-12-30): not a rule change
+
+No scoring rule, matcher or published number changes here. The system
+being scored does, from the first archive day after this code is
+deployed:
+
+- A county posting forces the outlook to "high". The live matcher now
+  also reads Seal Beach postings and Newport's numbered streets. At those
+  breaks Rule 3 will show "flagged" on posted days by construction. Read
+  any rise in agreement as our copy of the county's page getting better,
+  never as skill. `county_posted` in the archive marks those rows.
+- The outlook remembers storms at all three nearby gauges. Expect more
+  flagged days after rain.
+- The frozen v3 matcher still misses "between 15 th and 16 th Streets".
+  Changing it needs a new dated version, so it stays as it is.

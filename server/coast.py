@@ -236,19 +236,20 @@ def score_spot(buoy, wind):
 WATER_CAP_SCORE = 20
 
 
-def apply_water_cap(scored, runoff):
-    """Mirror of waterCap in docs/surf.js: while the water is dirty, or
-    rain is actively washing runoff in, the verdict may not call the
-    spot good. The water reason leads the why list. (The client also
-    caps on a live county posting for outlet spots; the server's five
-    core spots are not outlets, so that branch has no server twin.)"""
-    if not runoff or runoff.get("state") not in ("dirty", "raining"):
+def apply_water_cap(scored, runoff, posted=False):
+    """Mirror of waterCap in docs/surf.js: while the water is dirty,
+    rain is actively washing runoff in, or the county has the beach
+    posted, the verdict may not call the spot good. The water reason
+    leads the why list."""
+    state = (runoff or {}).get("state")
+    if state not in ("dirty", "raining") and not posted:
         return scored
     out = dict(scored)
     out["score"] = min(out["score"], WATER_CAP_SCORE)
     out["verdict"] = "Skip it"
-    reason = ("Water: dirty from rain." if runoff["state"] == "dirty"
-              else "Water: rain is washing runoff in.")
+    reason = ("Water: dirty from rain." if state == "dirty"
+              else "Water: rain is washing runoff in." if state == "raining"
+              else "Water: county posting in effect.")
     out["why"] = [reason] + [w for w in out.get("why") or []
                              if not w.startswith("Water:")]
     return out
@@ -404,14 +405,20 @@ def _ledger_load():
     return _ledger
 
 
-def _ledger_observe(gid, storm_in, runoff, now):
+def _ledger_observe(gid, storm_in, runoff, now, pos=None):
     """Fold one live gauge observation into the ledger. Only an
     observation at or over the advisory threshold counts as a storm.
     Marks the ledger dirty only on a material change, so writes stay
-    rare: a new storm, a size that grew, or an end bound that moved."""
+    rare: a new storm, a size that grew, or an end bound that moved.
+    pos is the gauge's (lat, lon), kept with its storm so the memory
+    still counts on a day the feed leaves that gauge out."""
     global _ledger_dirty
     if not gid:
         return
+    known = _ledger_load()["gauges"].get(gid)
+    if known and pos and known.get("lat") is None:
+        known.update(lat=pos[0], lon=pos[1])
+        _ledger_dirty = True
     state = (runoff or {}).get("state")
     if state not in ("raining", "dirty"):
         return
@@ -433,6 +440,8 @@ def _ledger_observe(gid, storm_in, runoff, now):
     led["gauges"][gid] = {"size_in": round(size, 3),
                           "end_latest": end_latest.isoformat(),
                           "last_obs": now.isoformat()}
+    if pos:
+        led["gauges"][gid].update(lat=pos[0], lon=pos[1])
 
 
 def _ledger_storm(gid, now):
@@ -451,6 +460,23 @@ def _ledger_storm(gid, now):
     if age_h < -24 or age_h > OUTLOOK_HORIZON_DAYS * 24:
         return None
     return size, max(0, int(age_h // 24))
+
+
+def _remembered_storms(near, working_ids, lat, lon, now):
+    """Remembered storms around a break: [(size_in, age_days, gauge id)].
+    The near gauges count, and so does a gauge missing from today's feed
+    when it would be one of the three nearest: gauges drop in and out of
+    the feed, and their storms must not go with them."""
+    ids = [g.get("id") for g in near if g.get("id")]
+    gone = [(_km(e, lat, lon), gid)
+            for gid, e in _ledger_load()["gauges"].items()
+            if gid not in working_ids and e.get("lat") is not None
+            and _km(e, lat, lon) <= GAUGE_MAX_KM]
+    ranked = sorted(gone + [(_km(g, lat, lon), g.get("id")) for g in near],
+                    key=lambda x: x[0])[:GAUGES_NEAR]
+    ids += [gid for km, gid in ranked if gid and gid not in ids]
+    return [(*got, gid) for gid in ids
+            for got in [_ledger_storm(gid, now)] if got]
 
 
 def _ledger_save(now, force=False):
@@ -558,8 +584,125 @@ def _outlook_entry(name, lat, lon):
     return best
 
 
-# Posting text mentions beaches and drain creeks; either counts. This
-# mirrors the client OUTLETS matching in docs/surf.js.
+# Which breaks a county posting is about. keys are whole words looked
+# for in one posting entry; streets are the numbered streets a break
+# stands for, counted only under a Newport Beach heading. The county
+# writes "Newport Beach: 300 feet between 15 th and 16 th Streets", so
+# neither the break's name nor "15th street" is ever in the text.
+# Any Seal Beach posting counts for the pier: it is the only break there.
+COUNTY_BREAKS = {
+    "Seal Beach Pier": {"keys": ["seal beach"]},
+    "Bolsa Chica": {"keys": ["bolsa chica"]},
+    "Huntington Cliffs": {"keys": ["huntington cliffs"]},
+    "Huntington Beach Pier": {"keys": ["huntington beach pier", "huntington pier"]},
+    "Huntington Pier": {"keys": ["huntington beach pier", "huntington pier"]},
+    "Magnolia Street": {"keys": ["magnolia"]},
+    "River Jetties": {"keys": ["river jetties", "santa ana river", "huntington state beach"]},
+    "56th Street": {"streets": (56, 56)},
+    "54th Street": {"streets": (54, 54)},
+    "40th Street": {"streets": (40, 40)},
+    "36th Street": {"streets": (36, 36)},
+    "Newport, low 30s": {"streets": (30, 34)},
+    "Blackies": {"keys": ["blackies", "newport pier"], "streets": (20, 26)},
+    "Newport Pier": {"keys": ["blackies", "newport pier"], "streets": (20, 26)},
+    "Blackies / Newport Pier": {"keys": ["blackies", "newport pier"], "streets": (20, 26)},
+    "15th Street": {"streets": (15, 15)},
+    "The Wedge": {"keys": ["wedge"]},
+    "Corona del Mar": {"keys": ["corona del mar"]},
+    "Crystal Cove": {"keys": ["crystal cove"]},
+    "Crescent Bay": {"keys": ["crescent bay"]},
+    "Rockpile": {"keys": ["rockpile"]},
+    "Thalia Street": {"keys": ["thalia"]},
+    "Agate Street": {"keys": ["agate"]},
+    "Brooks Street": {"keys": ["brooks"]},
+    "Aliso Beach": {"keys": ["aliso"]},
+    "Salt Creek": {"keys": ["salt creek"]},
+    "Doheny State Beach": {"keys": ["doheny", "san juan creek"]},
+    "Poche Beach": {"keys": ["poche"]},
+    "204s": {"keys": ["204s"]},
+    "San Clemente Pier": {"keys": ["san clemente pier"]},
+    "T-Street": {"keys": ["t street"]},
+    "San Clemente State Beach": {"keys": ["san clemente state beach"]},
+    "San Onofre": {"keys": ["san onofre"]},
+    "Cottons": {"keys": ["cottons", "san mateo", "trestles"]},
+    "Upper Trestles": {"keys": ["san mateo", "trestles"]},
+    "Middles": {"keys": ["san mateo", "trestles"]},
+    "Lower Trestles": {"keys": ["san mateo", "trestles"]},
+    "Church": {"keys": ["church", "san mateo", "trestles"]},
+}
+
+# The page names a place once and lets the entries after it inherit it.
+_COUNTY_PLACES = ("seal beach", "surfside", "sunset beach", "huntington harbour",
+                  "huntington harbor", "huntington beach", "newport bay",
+                  "newport beach", "laguna beach", "dana point",
+                  "capistrano beach", "san clemente")
+_COUNTY_BOILERPLATE = ("ocean and bay waters are", "ocean or bay water advisories are",
+                       "no ocean", "click a")
+_POSTED_ON = r"\((?:posted|updated) on [^)]*\)"
+
+
+def _county_entries(text):
+    """One county section split into its postings: [(place, words)].
+    Words the parser cannot date still come back as an entry."""
+    kept = " ".join(p for p in re.split(r"(?<=[.)])\s+", text or "")
+                    if not p.lower().startswith(_COUNTY_BOILERPLATE)
+                    and "currently in effect" not in p.lower())
+    kept = re.sub(r"(\d)\s+(st|nd|rd|th)\b", r"\1\2", kept)
+    out, place = [], None
+    for m in re.finditer(r"(.+?)(" + _POSTED_ON + r"|$)", kept):
+        words = m.group(0).strip()
+        if not m.group(1).strip(" ."):
+            continue
+        low = m.group(1).lower()
+        heads = re.findall(r"\b(" + "|".join(_COUNTY_PLACES) + r")\s*(?::|\s[\u2013\u2014-]\s)", low)
+        named = re.match(r"\s*([a-z\u2019' ]{3,40}):", low)
+        if heads:
+            place = heads[-1]
+        elif named:
+            place = named.group(1).strip()
+        said = [p for p in _COUNTY_PLACES if p in low]
+        out.append((place if heads or named or not said else said[-1], words))
+    return out
+
+
+def _county_streets(hay):
+    """Numbered streets in a normalized entry, as (first, last) pairs."""
+    if not re.search(r"\b(streets?|sts?)\b", hay):
+        return []
+    n = r"(\d{1,3})(?:st|nd|rd|th)"
+    spans = [(int(a), int(a)) for a in re.findall(r"\b" + n + r"\b", hay)]
+    street = r"(?: streets?| st)?"
+    for pat in (r"\bbetween (\d{1,3})(?:st|nd|rd|th)?" + street + r" and " + n + r"\b",
+                r"\b" + n + street + r" (?:to|through|thru) " + n + r"\b"):
+        for a, b in re.findall(pat, hay):
+            spans.append((min(int(a), int(b)), max(int(a), int(b))))
+    return spans
+
+
+def _entry_matches(want, place, words):
+    hay = _norm_name(re.sub(_POSTED_ON, "", words))
+    if any(re.search(r"\b" + re.escape(k) + r"\b", hay)
+           for k in want.get("keys") or []):
+        return True
+    if not want.get("streets") or place != "newport beach":
+        return False
+    lo, hi = want["streets"]
+    return any(a <= hi and b >= lo for a, b in _county_streets(hay))
+
+
+def _county_breaks(sections):
+    """{break: [the county's own words]} for every break now posted."""
+    entries = [e for text in sections for e in _county_entries(text)]
+    out = {}
+    for name, want in COUNTY_BREAKS.items():
+        words = [w for place, w in entries if _entry_matches(want, place, w)]
+        if words:
+            out[name] = words
+    return out
+
+
+# The older whole-page search, kept beside the entry matcher so that a
+# page laid out in a new way cannot drop a posting it used to find.
 _OUTLET_POSTING_KEYS = {
     "river jetties": ["river jetties", "santa ana river"],
     "aliso beach": ["aliso"],
@@ -578,10 +721,13 @@ _OUTLET_POSTING_KEYS = {
 def _county_posted(name, county):
     if not county:
         return False
+    want = _norm_name(name)
+    if any(_norm_name(b) == want for b in county.get("breaks") or {}):
+        return True
     postings = (county.get("postings") or "").lower()
     if not postings:
         return False
-    keys = _OUTLET_POSTING_KEYS.get(_norm_name(name)) or [_norm_name(name)]
+    keys = _OUTLET_POSTING_KEYS.get(want) or [want]
     return any(k and k in postings for k in keys)
 
 
@@ -692,6 +838,7 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
     if status.startswith("insufficient"):
         return None
     partial = status.startswith("partial")
+    near, working_ids = near_gauges(gauges, lat, lon)
     gauge = pick_gauge(gauges, lat, lon) if gauges else None
     gin = gauge.get("in") if gauge else None
     runoff = runoff_status(gin, now)
@@ -699,42 +846,39 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
     posted = _county_posted(name, county)
     base = (entry.get("dry_baseline") or {}).get("rate") or 0.0
     gid = gauge.get("id") if gauge else None
-    if gid:
-        _ledger_observe(gid, storm_in, runoff, now)
+    for g in near:
+        _ledger_observe(g.get("id"), storm_total(g["in"]),
+                        runoff_status(g["in"], now), now, (g["lat"], g["lon"]))
     live = (runoff.get("state") in ("raining", "dirty")
             and storm_in is not None and storm_in >= RAIN_THRESHOLD_IN)
-    # Provenance: where the storm size/age came from. "live_gauge"
-    # is the gauge feed's trailing windows; "storm_ledger" is the
-    # remembered storm after the windows forgot it; "none" is no
-    # storm at/over threshold from either. Recorded for the
-    # archive; it does not change the level computation.
-    storm_source = ("live_gauge" if storm_in is not None
-                    and storm_in >= RAIN_THRESHOLD_IN else "none")
-    if runoff.get("state") == "raining":
-        t_now = 0
-    elif runoff.get("state") == "dirty":
+    if runoff.get("state") == "dirty":
         dry_h = ADVISORY_HOURS - (runoff.get("hours_left") or 0)
         t_now = max(0, int(dry_h // 24))
     else:
         t_now = 0
-    if not live and not partial:
-        # The gauge windows have forgotten the storm (or this gauge
-        # never published one). The ledger remembers it for the
-        # curve's full horizon. Partial breaks keep riding the flat
-        # engine alone, as the spec has them.
-        remembered = _ledger_storm(gid, now)
-        if remembered:
-            storm_in, t_now = remembered
-            storm_source = "storm_ledger"
-        elif runoff.get("state") == "unknown":
-            _ledger_save(now)
-            return None
-    elif runoff.get("state") == "unknown":
-        _ledger_save(now)
-        return None
+    # Every storm that could still be dirtying this break: the one the
+    # reporting gauge sees now, and the ones remembered at the gauges
+    # around it for the curve's full horizon. The riskiest one makes the
+    # call each day. Not the largest: a newer, smaller storm can score
+    # higher, and one wet gauge must not hide its neighbor's storm.
+    # Partial breaks keep riding the flat engine alone, as the spec has
+    # them. storm_source and storm_gauge_id are archive provenance.
+    storms = [(storm_in, t_now, "live_gauge", gid)] if live else []
+    if not partial:
+        storms += [(size, age, "storm_ledger", g)
+                   for size, age, g in _remembered_storms(
+                       near, working_ids, lat, lon, now)]
     _ledger_save(now)
-    levels = [_outlook_level(_outlook_risk(entry, storm_in, t_now + d, partial, runoff), base)
-              for d in range(OUTLOOK_HORIZON_DAYS + 1)]
+    if not storms:
+        if runoff.get("state") == "unknown" and not posted:
+            return None
+        storms = [(storm_in, 0, "none", None)]
+    by_storm = [[_outlook_risk(entry, size, age + d, partial, runoff)
+                 for d in range(OUTLOOK_HORIZON_DAYS + 1)]
+                for size, age, _, _ in storms]
+    lead = max(range(len(storms)), key=lambda i: by_storm[i][0])
+    storm_in, t_now, storm_source, storm_gid = storms[lead]
+    levels = [_outlook_level(max(day), base) for day in zip(*by_storm)]
     level = "high" if posted else levels[0]
     window = None
     if not partial and levels[0] != "low":
@@ -744,15 +888,18 @@ def _outlook_compute(name, lat, lon, gauges, county, now):
         frm = today + timedelta(days=start if start is not None else OUTLOOK_HORIZON_DAYS)
         window = {"from": max(frm, today).isoformat(),
                   "to": (today + timedelta(days=end)).isoformat() if end is not None else None}
-    r_now = _outlook_risk(entry, storm_in, t_now, partial, runoff)
-    return {"outlook": {"level": level, "window": window,
-                        "reason": _outlook_reason(
-                            entry, level, posted,
-                            storm=storm_in is not None
-                            and storm_in >= RAIN_THRESHOLD_IN)},
-            "r": r_now, "level_pre_county": levels[0],
-            "county_posted": bool(posted), "storm_in": storm_in,
+    reason = _outlook_reason(entry, level, posted,
+                             storm=storm_in is not None
+                             and storm_in >= RAIN_THRESHOLD_IN)
+    if county is None and level == "low":
+        # Only the rain part of the call is known.
+        reason = "County status unavailable. This covers rain only."
+    return {"outlook": {"level": level, "window": window, "reason": reason},
+            "r": by_storm[lead][0], "level_pre_county": levels[0],
+            "county_posted": bool(posted), "county_known": county is not None,
+            "storm_in": storm_in,
             "storm_day_t": t_now, "storm_source": storm_source,
+            "storm_gauge_id": storm_gid,
             "model_version_hash": outlook_model_version_hash(),
             "runoff_state": (runoff or {}).get("state"),
             "gauge_id": gid, "status": status, "partial": partial}
@@ -777,10 +924,7 @@ def all_outlook_risks(now=None):
         gauges = fetch_json(GAUGES_API).get("gauges") or []
     except Exception:
         gauges = []
-    try:
-        county = county_status()
-    except Exception:
-        county = None
+    county = county_latest()
     out = []
     for name, entry in sorted(breaks.items()):
         pin = entry.get("pin")
@@ -825,11 +969,8 @@ def all_outlooks_with_provenance(now=None):
         diag["gauge_feed_ok"] = bool(gauges)
     except Exception:
         gauges = []
-    try:
-        county = county_status()
-        diag["county_feed_ok"] = bool(county)
-    except Exception:
-        county = None
+    county = county_latest()
+    diag["county_feed_ok"] = bool(county)
     out = []
     for name, entry in sorted(breaks.items()):
         pin = entry.get("pin")
@@ -844,7 +985,9 @@ def all_outlooks_with_provenance(now=None):
                     "storm_age_days": got["storm_day_t"],
                     "gauge_id": got["gauge_id"],
                     "storm_source": got["storm_source"],
+                    "storm_gauge_id": got["storm_gauge_id"],
                     "county_posted": got["county_posted"],
+                    "county_known": got["county_known"],
                     "model_version_hash": got["model_version_hash"],
                     "partial": got["partial"],
                     "runoff_state": got["runoff_state"],
@@ -919,6 +1062,7 @@ def parse_srf():
 # ---------------- assembly ----------------
 
 GAUGE_MAX_KM = 50        # farther than this a gauge says nothing about the break
+GAUGES_NEAR = 3          # how many working gauges speak for a break
 DEAD_SEASON_IN = 1.0     # rain nearby that a working gauge could not have missed
 
 
@@ -930,6 +1074,20 @@ def _dead_gauge(g, near):
     return (_present(gin, "season") == 0 and storm_total(gin) == 0
             and any((_present(x.get("in") or {}, "season") or 0) >= DEAD_SEASON_IN
                     for x in near))
+
+
+def _km(g, lat, lon):
+    return (((g["lat"] - lat) * 111) ** 2 + ((g["lon"] - lon) * 92) ** 2) ** 0.5
+
+
+def near_gauges(gauges, lat, lon):
+    """The three nearest working gauges, nearest first, and the ids of
+    every working gauge in reach. See pick_gauge for what counts."""
+    by = sorted(gauges or [], key=lambda g: (g["lat"] - lat) ** 2 + (g["lon"] - lon) ** 2)
+    usable = [g for g in by if _km(g, lat, lon) <= GAUGE_MAX_KM
+              and storm_total(g.get("in") or {}) is not None]
+    working = [g for g in usable if not _dead_gauge(g, usable[:8])]
+    return working[:GAUGES_NEAR], {g.get("id") for g in working}
 
 
 def pick_gauge(gauges, lat, lon):
@@ -944,19 +1102,11 @@ def pick_gauge(gauges, lat, lon):
     a dead one (_dead_gauge). With no working gauge in reach the nearest
     station is returned as it is, and one with no total reads unknown.
     Mirrored in docs/surf.js (nearGauge)."""
-    def d2(g):
-        return (g["lat"] - lat) ** 2 + (g["lon"] - lon) ** 2
-
-    def km(g):
-        return (((g["lat"] - lat) * 111) ** 2 + ((g["lon"] - lon) * 92) ** 2) ** 0.5
-
-    by = sorted(gauges, key=d2)
-    usable = [g for g in by
-              if km(g) <= GAUGE_MAX_KM and storm_total(g.get("in") or {}) is not None]
-    near = [g for g in usable if not _dead_gauge(g, usable[:8])][:3]
+    near, _ = near_gauges(gauges, lat, lon)
     if near:
         return max(near, key=lambda g: storm_total(g["in"]))
     # Nothing to go on: a station with no total, so the call is unknown.
+    by = sorted(gauges, key=lambda g: (g["lat"] - lat) ** 2 + (g["lon"] - lon) ** 2)
     return next((g for g in by if storm_total(g.get("in") or {}) is None), None)
 
 
@@ -1370,10 +1520,7 @@ def build(now=None):
         nws = parse_srf()
     except Exception:
         nws = None
-    try:
-        county = county_status()
-    except Exception:
-        county = None
+    county = county_latest()
     spots = []
     for spot in SPOTS:
         buoy = buoys.get(spot["buoy"]) or {}
@@ -1398,7 +1545,8 @@ def build(now=None):
             if not sea or sea["wvht_ft"] is None:
                 sea = None
         scored = apply_no_rain_cap(
-            apply_water_cap(score_spot(sea or buoy, wind), runoff), runoff)
+            apply_water_cap(score_spot(sea or buoy, wind), runoff,
+                            _county_posted(spot["name"], county)), runoff)
         try:
             outlook = outlook_for(spot["name"], spot["lat"], spot["lon"],
                                   gauges, county, now)
@@ -1449,15 +1597,34 @@ def county_status():
                       ("advisories", "The Environmental Health staff advises")):
         m = re.search(re.escape(name.upper()) + r"[:\s]([\s\S]*?)" + re.escape(nxt), t)
         seg = m.group(1).strip() if m else ""
+        # Never cut: on a stormy day the last postings would be lost.
         parts[name] = {
             "none_in_effect": ("currently in effect" in seg and seg.lower().startswith(("ocean", "no ocean"))) or "No ocean" in seg,
-            "text": seg[:1500],
+            "text": seg,
         }
     missing = [name for name, p in parts.items() if not p["text"]]
     if missing:
         raise ValueError("county page unreadable: no text for "
                          + ", ".join(missing))
-    postings = " ".join(p["text"] for p in parts.values() if not p["none_in_effect"])
+    live = [p["text"] for p in parts.values() if not p["none_in_effect"]]
     return {"ok": True, "fetched_at": datetime.now(timezone.utc).isoformat(),
             "source": "https://ocbeachinfo.com/", "sections": parts,
-            "postings": postings}
+            "postings": " ".join(live), "breaks": _county_breaks(live)}
+
+
+COUNTY_MAX_STALE_S = 6 * 3600   # same reach as /api/county
+_county_good = {"doc": None, "at": 0.0}
+
+
+def county_latest():
+    """The county page for the outlooks: a fresh read, else the last
+    good one for up to six hours, else None. None means we do not know,
+    never that nothing is posted."""
+    try:
+        doc = county_status()
+        _county_good.update(doc=doc, at=time.time())
+        return doc
+    except Exception:
+        if _county_good["doc"] and time.time() - _county_good["at"] < COUNTY_MAX_STALE_S:
+            return _county_good["doc"]
+        return None
