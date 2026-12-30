@@ -200,6 +200,23 @@ class CountyLedgerTests(unittest.TestCase):
         self.assertEqual(audit["unmatched_rows_logged"], 1)
         self.assertEqual(audit["silent_misses"], 0)
 
+    def test_30_day_count_skips_unread_days(self):
+        def day(n, text="No ocean warnings are currently in effect."):
+            one = {"heading_found": True, "text": text}
+            d = datetime(2026, 12, 30) + timedelta(days=n)
+            return {"meta": {"date": d.date().isoformat()}, "ochca": {
+                "status": "ok", "sections": {
+                    k: dict(one) for k in cl.COUNTY_SECTIONS}}}
+        before, unread = day(-1), day(3, "")
+        days = [before] + [day(i) for i in range(30) if i != 3]
+        audit = cl.silent_miss_audit(sorted(
+            days + [unread], key=lambda d: d["meta"]["date"]))
+        self.assertEqual(audit["future_days_since_adoption"], 29)
+        self.assertEqual(audit["no_county_data_days"], ["2027-01-02"])
+        self.assertFalse(audit["pass_30_future_days"])
+        self.assertTrue(cl.silent_miss_audit(
+            days + [unread, day(30)])["pass_30_future_days"])
+
     def test_matcher_version_present(self):
         self.assertTrue(cl.MATCHER_VERSION.startswith("county-matcher-"))
 

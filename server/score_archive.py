@@ -39,7 +39,7 @@ import county_ledger  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 M2FT = 3.28084
-RULES_VERSION = "v3.1 (2026-12-29)"
+RULES_VERSION = "v3.2 (2026-12-30)"
 MIN_DAYS = 30
 BOOT_SEED = 20261205
 BOOT_N = 2000

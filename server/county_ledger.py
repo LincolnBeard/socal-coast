@@ -28,7 +28,9 @@ MATCHER_VERSION = "county-matcher-v3-2026-12-17"
 # First archive day the ledger mechanism is expected to run daily.
 # The 30-future-day pass clock counts archive days on/after this
 # date with zero silent misses; it is calendar-bound by design.
-LEDGER_ADOPTION_DATE = "2026-12-19"
+# Restarted by rules v3.2: the count that began 2026-12-19 held days
+# whose county page was never read. Unreadable days do not count.
+LEDGER_ADOPTION_DATE = "2026-12-30"
 LEDGER_PASS_FUTURE_DAYS = 30
 
 # Frozen county matcher (scoring-rules.md v3 clause 8). Keys are
@@ -296,7 +298,29 @@ def silent_miss_audit(days):
     1500-character collector cap (suspected truncation), a county
     section that is missing/error (a hole, listed, not read as
     "no postings"), or a section whose heading was not found.
+    The 30-day pass (rules v3.2) counts only days on or after
+    LEDGER_ADOPTION_DATE with a readable county page. The others are
+    listed as no-county-data days: neither a pass day nor a miss.
     Unmatched and no-break entries are explicit, not silent."""
+    since = [d for d in days
+             if d["meta"]["date"] >= LEDGER_ADOPTION_DATE]
+    no_data = [d["meta"]["date"] for d in days if not county_readable(d)]
+    out = _miss_counts(days)
+    counted = [d for d in since if county_readable(d)]
+    clean = _miss_counts(counted)["silent_misses"] == 0
+    out.update({
+        "count_started": LEDGER_ADOPTION_DATE,
+        "no_county_data_days": no_data,
+        "future_days_since_adoption": len(counted),
+        "future_days_needed_for_pass": max(
+            0, LEDGER_PASS_FUTURE_DAYS - len(counted)),
+        "pass_30_future_days": (clean and len(counted)
+                                >= LEDGER_PASS_FUTURE_DAYS),
+        "label": "agreement ledger audit; never accuracy"})
+    return out
+
+
+def _miss_counts(days):
     ledger = build_ledger(days)
     parsed = sum(len(parse_postings(d)) for d in days)
     holes, truncation_suspects, heading_misses = [], [], []
@@ -320,8 +344,6 @@ def silent_miss_audit(days):
     unmatched = [r for r in ledger["rows"]
                  if r["disposition"] == "unmatched"]
     multi = [r for r in ledger["rows"] if len(r["matched_breaks"]) > 1]
-    future_days = [d["meta"]["date"] for d in days
-                   if d["meta"]["date"] >= LEDGER_ADOPTION_DATE]
     silent = (parsed - len(ledger["rows"])) + len(truncation_suspects) \
         + len(heading_misses)
     return {
@@ -340,14 +362,7 @@ def silent_miss_audit(days):
         "truncation_suspects": truncation_suspects,
         "heading_misses": heading_misses,
         "silent_misses": silent,
-        "future_days_since_adoption": len(future_days),
-        "future_days_needed_for_pass": max(
-            0, LEDGER_PASS_FUTURE_DAYS - len(future_days)),
         "pass_archived_days": silent == 0,
-        "pass_30_future_days": (silent == 0
-                                and len(future_days)
-                                >= LEDGER_PASS_FUTURE_DAYS),
-        "label": "agreement ledger audit; never accuracy",
     }
 
 
