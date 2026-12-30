@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v133 · shell v115";
+  const SURF_BUILD = "surf.js v134 · shell v116";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -283,7 +283,7 @@
   function scoreSpot(sizeFt, period, wind, windwaveFt, swellFt) {
     // Size is scored on total height (swell plus wind waves, what a surfer
     // actually meets), not the swell component alone.
-    let score = 100; const why = [];
+    let score = 100; const why = [], size = sizeFt > 4.5 ? 65 : sizeFt < 0.7 ? 35 : 0;
     if (sizeFt == null) return { score: 0, verdict: "No data", cls: "bad", why: ["Swell feed unavailable right now."] };
     if (sizeFt < 0.7) { score -= 35; why.push("Waves under 1 ft, likely too small to catch much."); }
     else if (sizeFt <= 3) why.push("Waves are in the 1 to 3 ft sweet spot.");
@@ -299,10 +299,14 @@
       else if (wind.good < 0) { score -= wind.good === -2 ? 30 : 15; why.push(`${wind.label} wind at ${Math.round(wind.mph)} mph will rough it up.`); }
       if (wind.mph > 22) { score -= 20; why.push("Strong wind overall."); }
     }
+    // The one word a "Skip it" carries (skipWord): whatever cost the most.
+    // Sizes from 3 to 4.5 ft never sink a call alone, so there it is wind.
+    const windCost = wind ? (wind.good < 0 ? (wind.good === -2 ? 30 : 15) : 0) + (wind.mph > 22 ? 20 : 0) : 0;
+    const skip = size > windCost ? (sizeFt > 4.5 ? "Big" : "Small") : "Windy";
     score = Math.max(0, Math.min(100, score));
     if (score >= 75) return { score, verdict: "Good to go", cls: "good", why };
     if (score >= 45) return { score, verdict: "Pick your window", cls: "ok", why };
-    return { score, verdict: "Skip it", cls: "bad", why };
+    return { score, verdict: "Skip it", cls: "bad", why, skip };
   }
   let gaugesCache = null;
   const pres = (g, k) => (g && typeof g[k] === "number" ? g[k] : null);
@@ -379,7 +383,9 @@
     const cands = [];
     if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Dirty water from rain." });
     if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Rain washing runoff in." });
-    if (posted) { cands.push({ until: ptEndOf(ptYmd(Date.now())), reason: "County posting in effect." }); }
+    // 72 h at every break (Kevin's call, Dec 30): the county lifts a
+    // posting on a passing sample, so tomorrow is not clear by default.
+    if (posted) cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "County posting in effect." });
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
@@ -502,7 +508,7 @@
   function mopLine(m, fc) {
     if (!m || m.hs_m == null) return "";
     const age = m.t ? ageTxt(m.t) : "";
-    return `<div class="src-line">Model <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""}${m.proxy ? " · proxy" : ""}${age ? ` · ${age}` : ""}${mopShape(m)}</div>`;
+    return `<div class="src-line">Nearshore wave model <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""}${m.proxy ? " · proxy" : ""}${age ? ` · ${age}` : ""}${mopShape(m)}</div>`;
   }
   // ---------------- wave mesh tile (brief: research/PARTITION_TILE_BRIEF.md)
   // Superposition surface in the spot sheet: the served /api/partitions
@@ -899,7 +905,8 @@
     if (wx && wx.current) { const c = windClass(wx.current.wind_direction_10m, wx.current.wind_speed_10m); wind = { ...c, mph: wx.current.wind_speed_10m, dir: wx.current.wind_direction_10m }; }
     const scored = scoreSpot(sizeFt, period, wind, windwaveFt, swellFt);
     const runoff = gauge ? runoffStatus(gauge.in || {}) : { state: "unknown" };
-    const flatCap = waterCap(runoff, !!(OUTLETS[spot.name] && countyPosted.has(spot.name)));
+    const posted = !!countyWords(countyDoc, spot);
+    const flatCap = waterCap(runoff, posted);
     const outlook = (srv && srv.outlook) || outlookForSpot(spot);
     const mop = (srv && srv.mop) || mopForSpot(spot);
     const oc = outlookCap(spot, outlook, flatCap);
@@ -3468,10 +3475,10 @@ void main(){
     let card = $("#spotview-card");
     if (!card) { card = document.createElement("div"); card.id = "spotview-card"; document.body.appendChild(card); }
     const L = Math.round(1.56 * mo.tp_s * mo.tp_s);
-    const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : rainMissing(d, new Date()) ? " · No rain data" : "";
+    const capTxt = d.cap && Date.now() < d.cap.until.getTime() ? ` · ${esc(d.cap.reason)}` : [skipWord(d, d, new Date()), gapNote(d, d, new Date())].filter(Boolean).map(w => " · " + w).join("");
     card.innerHTML = `<div class="sv-k">${esc(spot.name)}</div>
       <div class="sv-v">${esc(d.verdict)}${capTxt}</div>
-      <div class="sv-m">Model <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}°${mo.proxy ? " · proxy" : ""}${mo.t ? ` · ${ageTxt(mo.t)}` : ""}</div>
+      <div class="sv-m">Nearshore wave model <b>${fmtFt(mo.hs_m * M2FT)} ft</b> · ${Math.round(mo.tp_s)} s · ${compass(mo.dp_deg)} ${Math.round(mo.dp_deg)}°${mo.proxy ? " · proxy" : ""}${mo.t ? ` · ${ageTxt(mo.t)}` : ""}</div>
       <button type="button" class="sv-exit" aria-label="Exit spot view">Exit</button>`;
     card.hidden = false;
     $(".sv-exit", card).onclick = () => exitSpotView();
@@ -3624,6 +3631,16 @@ void main(){
   function rainMissing(x, when) {
     return !!(x.runoff && x.runoff.state === "unknown" && !capWord(x, when) && when - Date.now() < 72 * 3600000);
   }
+  // Why it is a "Skip it" when the water is not the reason. Water always
+  // comes first (capWord). v is the call being shown, x its spot.
+  const skipWord = (x, v, when) => (v.verdict === "Skip it" && v.skip && !capWord(x, when) ? v.skip : "");
+  // Data the call had to do without. A missing wind reading is said, but
+  // it does not lower the call (Kevin's call, Dec 30, 2026).
+  const windMissing = v => !v.wind && v.verdict !== "No data" && v.verdict !== "Loading";
+  function gapNote(x, v, when) {
+    const rain = rainMissing(x, when), wind = windMissing(v) && !capWord(x, when);
+    return rain && wind ? "No rain or wind data" : rain ? "No rain data" : wind ? "No wind data" : "";
+  }
   // A chip has room for one name: "Blackies / Newport Pier" goes by its
   // first, the card has both. Names up to 20 letters widen the chip
   // rather than lose their end; longer ones still shorten.
@@ -3645,7 +3662,7 @@ void main(){
     const when = selIdx == null ? new Date() : selDate();
     const view = x => {
       const v = selIdx != null ? hourView(x, selIdx) : null;
-      return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score };
+      return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score, wind: (v || x).wind, skip: (v || x).skip };
     };
     // Three or more: the water temperature stays on the cards, so the
     // third chip shows its edge instead of hiding past the screen's.
@@ -3655,13 +3672,13 @@ void main(){
     const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${many || x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
     const chip = x => {
       const v = view(x);
-      const cw = capWord(x, when);
+      const cw = capWord(x, when), sk = skipWord(x, v, when), gap = gapNote(x, v, when);
       // When the water cap is the story, it leads the line and the
       // size drops off (audit H-1): the cap reason used to be the
       // part the ellipsis cut.
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
-        : `<span class="hs-dot ${v.cls}"></span>${esc(v.verdict)}${rainMissing(x, when) ? " · No rain data" : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${many || x.buoyWtmp == null || rainMissing(x, when) ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
+        : `<span class="hs-dot ${v.cls}"></span>${sk ? sk + " · " : ""}${esc(v.verdict)}${gap ? " · " + gap : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${many || x.buoyWtmp == null || gap ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
       return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
@@ -3680,40 +3697,53 @@ void main(){
     positionHomeStrip();
     maybeShowCiCard();
   }
-  // County status (OC Health postings) for creek and river-mouth
-  // spots, from our own server's /api/county.
-  let countyPromise = null;
-  let countyPosted = new Set();
+  // County status (OC Health postings) for every break, from our own
+  // server's /api/county. The server matches each posting to its breaks
+  // (_county_breaks in coast.py) and sends the county's own words; the
+  // OUTLETS names are a second check on the page text. Creek and
+  // river-mouth spots always show a county line. The others show one
+  // when they are posted or when the page could not be read.
+  let countyPromise = null, countyDoc = null;
   function fetchCounty() {
     if (!window.SOCAL_API) return Promise.resolve(null);
     if (!countyPromise) countyPromise = fetch(window.SOCAL_API + "/api/county").then(r => (r.ok ? r.json() : null)).catch(() => null);
     return countyPromise;
+  }
+  // The postings at a spot: null when there are none, else a list of the
+  // county's words (empty when only the page text named the place). A
+  // spot the user dropped takes the break it sits on.
+  function countyWords(c, spot) {
+    if (!c || !c.ok) return null;
+    const all = c.breaks || {}, o = OUTLETS[spot.name];
+    if (all[spot.name]) return all[spot.name];
+    if (o) return o.match.some(m => (c.postings || "").toLowerCase().includes(m)) ? [] : null;
+    if (SPOT_LIBRARY.some(b => b.name === spot.name)) return null;
+    const km = b => Math.hypot((b.lat - spot.lat) * 111, (b.lon - spot.lon) * 92);
+    const near = SPOT_LIBRARY.filter(b => km(b) < 0.6).sort((a, b) => km(a) - km(b))[0];
+    return (near && all[near.name]) || null;
   }
   function fillCountyLines(root) {
     const els = $$("[data-county]", root || document);
     if (!els.length) return;
     fetchCounty().then(c => {
       for (const el of els) {
-        const o = OUTLETS[el.dataset.county]; if (!o) continue;
+        const spot = { name: el.dataset.county, lat: +el.dataset.lat, lon: +el.dataset.lon };
         const link = ` <a href="https://ocbeachinfo.com" target="_blank" rel="noopener">ocbeachinfo.com</a>`;
-        if (!c || !c.ok) { el.innerHTML = `County status unavailable.${link}`; continue; }
-        const hit = o.match.some(m => (c.postings || "").toLowerCase().includes(m));
-        if (hit) { el.classList.add("posted"); el.innerHTML = `<b>County posted.</b>${link}`; }
-        else el.innerHTML = `Not county-posted.${link}`;
+        const words = countyWords(c, spot);
+        el.hidden = !!(c && c.ok) && !words && !OUTLETS[spot.name];
+        if (!c || !c.ok) el.innerHTML = `County status unavailable.${link}`;
+        else if (words) {
+          el.classList.add("posted");
+          el.innerHTML = `<b>County posted.</b>${words.map(w => ` ${esc(w)}.`).join("")}${link}`;
+        } else el.innerHTML = `Not county-posted.${link}`;
       }
     });
   }
   async function refreshCountyPosted() {
-    // Which outlet spots the county currently has posted, for the
-    // verdict cap. Bounded wait: a slow county endpoint never blocks
-    // the app; the cap just falls back to the runoff state alone.
-    const c = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
-    const set = new Set();
-    if (c && c.ok) {
-      const hay = (c.postings || "").toLowerCase();
-      for (const name of Object.keys(OUTLETS)) if (OUTLETS[name].match.some(m => hay.includes(m))) set.add(name);
-    }
-    countyPosted = set;
+    // What the county has posted, for the verdict cap. Bounded wait: a
+    // slow county endpoint never blocks the app; the cap just falls
+    // back to the runoff state alone.
+    countyDoc = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
   }
   // Verdict feedback: one tap per spot per hour the verdict describes.
   // Kept on the device (localStorage "socal-feedback") in the exact
@@ -3793,9 +3823,9 @@ void main(){
       const nt = tideNextAt(selDate());
       return {
         big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
-        windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : "—",
+        windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : windMissing(fc) ? "No data" : "—",
         tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${ptStr(nt.when, { hour: "numeric", minute: "2-digit" })}` : "—",
-        verdict: fc.verdict, cls: fc.cls, why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)", from: `Forecast · ${selLabel()}`,
+        verdict: fc.verdict, cls: fc.cls, skip: skipWord(d, fc, selDate()), why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)", from: `Forecast · ${selLabel()}`,
         timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
         dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
         dialW: fc.wind ? { deg: (fc.wind.dir + 180) % 360, mph: fc.wind.mph, label: fc.wind.label } : null,
@@ -3806,12 +3836,12 @@ void main(){
       buoyOld: d.buoyOld,
       stale: !!(!d.buoyOld && d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > BUOY_MAX_AGE_H * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
-      windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : "—",
+      windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : windMissing(d) ? "No data" : "—",
       tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : "—",
-      verdict: d.verdict, cls: d.cls, why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
+      verdict: d.verdict, cls: d.cls, skip: skipWord(d, d, new Date()), why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
       // Now is measured and the bars are forecast, so the two can differ
       // for the same hour: the card says which one it is showing.
-      from: d.verdict === "Loading" || d.totalFt == null ? "Now" : d.buoyObs && !d.buoyOld ? "Buoy now" : "Model now",
+      from: d.verdict === "Loading" || d.totalFt == null ? "Now" : d.buoyObs && !d.buoyOld ? "Offshore buoy now" : "Offshore model now",
       timeline: d.timeline, bestWin: d.bestWin, selHour: ptParts(Date.now()).h,
       dialS: d.swellDir != null ? { deg: (d.swellDir + 180) % 360, ft: d.swellFt } : (degFromLabel(d.swellDirLabel) != null ? { deg: (degFromLabel(d.swellDirLabel) + 180) % 360, ft: d.swellFt } : null),
       dialW: d.wind ? { deg: (d.wind.dir + 180) % 360, mph: d.wind.mph, label: d.wind.label } : null,
@@ -3879,7 +3909,7 @@ void main(){
       const temp = d.buoyWtmp != null
         ? `<div class="w-line">${Math.round(d.buoyWtmp)}° water</div>`
         : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">${esc(nwsCache.temp.replace(/ degrees/i, "°"))} water</div>` : "");
-      const county = outlet ? `<div class="w-line county" data-county="${esc(d.spot.name)}">County: checking…</div>` : "";
+      const county = `<div class="w-line county" data-county="${esc(d.spot.name)}" data-lat="${+d.spot.lat}" data-lon="${+d.spot.lon}"${outlet ? "" : " hidden"}>County: checking…</div>`;
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
       water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
     }
@@ -3922,7 +3952,7 @@ void main(){
     }
     const wait = d.verdict === "Loading"; // nothing to check in against yet
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
-      <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span><span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
+      <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span>${view.skip ? `<span class="v-why">${view.skip}</span>` : ""}<span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
       ${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}
       <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
@@ -3940,11 +3970,21 @@ void main(){
   // The sheet's headline. "Best" is only said when one spot is ahead
   // and worth going to: spots on one buoy often tie, and naming the
   // first of a tie would be sort order dressed up as advice.
-  // rows: [{ name, ft, per, score, verdict, word, noRain }], word = capWord.
+  // rows: [{ name, ft, per, score, verdict, word, skip, noRain, noWind }],
+  // word = capWord, skip = skipWord.
   function headline(rows) {
     const h = headlineCall(rows), k = rows.filter(x => x.noRain).length;
     const gap = !k ? "" : k === rows.length ? "No rain data. Runoff unknown." : `No rain data at ${k} of ${rows.length} spots`;
-    return { ...h, s: [h.s, gap].filter(Boolean).join(" · ") };
+    const w = rows.filter(x => x.noWind).length;
+    const calm = !w ? "" : w === rows.length ? "No wind data" : `No wind data at ${w} of ${rows.length} spots`;
+    return { ...h, s: [h.s, gap, calm].filter(Boolean).join(" · ") };
+  }
+  // "Big", or "Big at 3, windy at 2" when the spots differ.
+  function skipCounts(rows) {
+    const k = {};
+    for (const x of rows) if (x.skip) k[x.skip] = (k[x.skip] || 0) + 1;
+    const w = Object.keys(k).sort((a, b) => k[b] - k[a]);
+    return w.length === 1 && k[w[0]] === rows.length ? w[0] : w.map((x, i) => `${i ? x.toLowerCase() : x} at ${k[x]}`).join(", ");
   }
   function headlineCall(rows) {
     const n = rows.length, known = rows.filter(x => x.verdict !== "No data");
@@ -3956,7 +3996,7 @@ void main(){
     if (n > 1 && rows.every(x => x.verdict === "Skip it")) {
       const wet = rows.filter(x => x.word), words = [...new Set(wet.map(x => x.word))];
       const w = words.length === 1 ? words[0] : "water flagged";
-      return { t: `Skip it at ${where(n)}`, s: wet.length ? `${w.charAt(0).toUpperCase() + w.slice(1)}${wet.length < n ? ` at ${where(wet.length)}` : ""}` : "", one: null };
+      return { t: `Skip it at ${where(n)}`, s: wet.length ? `${w.charAt(0).toUpperCase() + w.slice(1)}${wet.length < n ? ` at ${where(wet.length)}` : ""}` : skipCounts(rows), one: null };
     }
     if (lead.length > 1) return { t: `${lead[0].verdict} at ${where(lead.length)}`, s: lead.length < n ? lead.map(x => x.name).join(", ") : "", one: null };
     const b = lead[0];
@@ -3989,7 +4029,7 @@ void main(){
     if (g && all.length && selIdx != null) {
       const when = selDate();
       const rows = all.map(d => ({ d, fc: scoreForHour(d, selIdx) })).filter(x => x.fc)
-        .map(({ d, fc }) => ({ d, name: d.spot.name, ft: fc.tot, per: fc.per, score: fc.score, verdict: fc.verdict, word: capWord(d, when), noRain: rainMissing(d, when) }));
+        .map(({ d, fc }) => ({ d, name: d.spot.name, ft: fc.tot, per: fc.per, score: fc.score, verdict: fc.verdict, word: capWord(d, when), skip: skipWord(d, fc, when), noRain: rainMissing(d, when), noWind: windMissing(fc) && !capWord(d, when) }));
       if (!rows.length) g.innerHTML = ""; // every spot has a hole at this hour
       else {
         const h = headline(rows), one = h.one && rows.find(x => x.name === h.one).d;
@@ -3999,7 +4039,7 @@ void main(){
       }
     } else if (g && all.length) {
       const now = new Date();
-      const h = headline(all.map(d => ({ name: d.spot.name, ft: d.totalFt, per: d.period, score: d.score, verdict: d.verdict, word: capWord(d, now), noRain: rainMissing(d, now) })));
+      const h = headline(all.map(d => ({ name: d.spot.name, ft: d.totalFt, per: d.period, score: d.score, verdict: d.verdict, word: capWord(d, now), skip: skipWord(d, d, now), noRain: rainMissing(d, now), noWind: windMissing(d) && !capWord(d, now) })));
       const near = userPos ? [...all].sort((a, b) => distMi(userPos.lat, userPos.lon, a.spot.lat, a.spot.lon) - distMi(userPos.lat, userPos.lon, b.spot.lat, b.spot.lon))[0] : null;
       const one = h.one && all.find(d => d.spot.name === h.one);
       const bwTxt = one && one.bestWin ? `<div class="g-s">Best ${hrLabel(one.bestWin.start)} to ${hrLabel(one.bestWin.end)}</div>` : "";
@@ -4091,7 +4131,7 @@ void main(){
       surfLoaded = false;
     }
   }
-  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; mopPromise = null; loadSurf(); } }, 30 * 60 * 1000);
+  setInterval(() => { if (!document.hidden) { gaugesCache = null; tideCache = null; nwsCache = null; serverTried = false; outlookPromise = null; countyPromise = null; mopPromise = null; loadSurf(); } }, 30 * 60 * 1000);
 
   // ---------------- map-first chrome: chip, spot sheet, search -------
   // The map is the product now. Dots open a spot sheet with the full
@@ -4466,8 +4506,8 @@ void main(){
         const v = selIdx != null ? hourView(x, selIdx) : null;
         const cls = v ? v.cls : x.cls, vd = v ? v.verdict : x.verdict, tot = v ? v.tot : x.totalFt;
         const when = selIdx == null ? new Date() : selDate();
-        const cw = capWord(x, when);
-        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}${rainMissing(x, when) ? `<small class="a-gap">No rain data</small>` : ""}</span><span class="a-v">${esc(vd)} · ${cw ? esc(cw) : tot == null ? "—" : fmtFt(tot) + " ft"}</span></button>`;
+        const cw = capWord(x, when), sk = skipWord(x, v || x, when), gap = gapNote(x, v || x, when);
+        return `<button type="button" class="arow${x.spot.name === sheetName ? " on" : ""}" data-arow="${esc(x.spot.name)}"><span class="a-dot ${cls}"></span><span class="a-name">${esc(x.spot.name)}${gap ? `<small class="a-gap">${gap}</small>` : ""}</span><span class="a-v">${esc(vd)} · ${cw ? esc(cw) : sk ? `${sk.toLowerCase()} · ${fmtFt(tot)} ft` : tot == null ? "—" : fmtFt(tot) + " ft"}</span></button>`;
       }).join("");
       allBox.innerHTML = `<div class="all-k">All spots${selIdx != null ? " · " + esc(selLabel()) : ""}</div>${rows}`;
       $$("[data-arow]", allBox).forEach(b => b.onclick = () => openSpotSheet(b.dataset.arow));
@@ -4679,7 +4719,9 @@ void main(){
         const v = x && selIdx != null ? hourView(x, selIdx) : null;
         const verdict = x ? (v ? v.verdict : x.verdict) : "";
         const sw = x ? (v ? v.tot : x.totalFt) : null;
-        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${x && rainMissing(x, selIdx == null ? new Date() : selDate()) ? " · No rain data" : ""}${sw != null ? ` · ${fmtFt(sw)} ft` : ""}</button>`;
+        const when = selIdx == null ? new Date() : selDate();
+        const cw = x ? capWord(x, when) || skipWord(x, v || x, when).toLowerCase() : "", gap = x ? gapNote(x, v || x, when) : "";
+        return `<button type="button" data-favrow="${esc(n)}"><b>★ ${esc(n)}</b>${verdict ? ` · ${esc(verdict)}` : ""}${cw ? ` · ${cw}` : ""}${gap ? ` · ${gap}` : ""}${sw != null ? ` · ${fmtFt(sw)} ft` : ""}</button>`;
       }).join("");
       if (rows) {
         msg.textContent = "Your favorites";

@@ -26,9 +26,12 @@ and river-mouth spots against it. Cached 30 minutes.
 
 `/api/feedback` collects verdict feedback ("Was it? Better / Right /
 Worse") from the app. POST appends the record as a line to
-`data/feedback/feedback.jsonl` in the GitHub repo, which needs a
-fine-grained token in the `SOCAL_FEEDBACK_GITHUB_TOKEN` env var
-(contents: write, this repo only). Until that is set, GET reports
+`data/feedback/feedback.jsonl` in a private GitHub repo, never this
+one. `/api/checkin` does the same with `data/checkins/checkins.jsonl`.
+Both need `SOCAL_PRIVATE_REPO` (owner/name) and
+`SOCAL_PRIVATE_GITHUB_TOKEN` (contents: write, that repo only).
+`SOCAL_FEEDBACK_GITHUB_TOKEN` still writes the storm ledger and the
+open counts here. Until the private pair is set, GET reports
 `configured: false` and taps live only on users' devices.
 
 Responses are cached for 10 minutes. If an upstream source fails, the

@@ -2,9 +2,8 @@
 
 POST a verdict feedback record (shape defined by fbRate in
 docs/surf.js). Records append as lines to data/feedback/feedback.jsonl
-in the GitHub repo, through the GitHub contents API. That needs a
-fine-grained token in the SOCAL_FEEDBACK_GITHUB_TOKEN env var
-(contents: write, this repo only). Without it, GET reports
+in the private repo, exactly as api/checkin.py does (SOCAL_PRIVATE_REPO
+and SOCAL_PRIVATE_GITHUB_TOKEN). Without both, GET reports
 configured: false and POST stores nothing; the client keeps its
 on-device copy either way, so no tap is ever lost on the device.
 """
@@ -16,7 +15,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
-REPO = "LincolnBeard/socal-coast"
+PUBLIC_REPO = "LincolnBeard/socal-coast"
 PATH = "data/feedback/feedback.jsonl"
 RATINGS = {"better", "right", "worse"}
 KEEP = ("v", "ts", "device", "spot", "bucket", "rating",
@@ -35,14 +34,25 @@ def _gh(method, url, token, payload=None):
         return json.loads(r.read().decode())
 
 
+def store():
+    """(repo, token) of the private store, or None. The public repo is
+    refused even if it is named: records never go there."""
+    repo = (os.environ.get("SOCAL_PRIVATE_REPO") or "").strip()
+    token = os.environ.get("SOCAL_PRIVATE_GITHUB_TOKEN")
+    if not repo or not token or repo.lower() == PUBLIC_REPO.lower():
+        return None
+    return repo, token
+
+
 def append_record(rec):
-    token = os.environ.get("SOCAL_FEEDBACK_GITHUB_TOKEN")
-    if not token:
+    where = store()
+    if not where:
         return False
-    url = f"https://api.github.com/repos/{REPO}/contents/{PATH}"
+    repo, token = where
+    url = f"https://api.github.com/repos/{repo}/contents/{PATH}"
     sha, existing = None, ""
     try:
-        cur = _gh("GET", url + "?ref=main", token)
+        cur = _gh("GET", url, token)
         sha = cur.get("sha")
         existing = base64.b64decode(cur["content"]).decode()
     except urllib.error.HTTPError as e:
@@ -50,8 +60,7 @@ def append_record(rec):
             raise
     body = existing + json.dumps(rec, separators=(",", ":")) + "\n"
     payload = {"message": f"feedback: {rec.get('spot')} {rec.get('rating')}",
-               "content": base64.b64encode(body.encode()).decode(),
-               "branch": "main"}
+               "content": base64.b64encode(body.encode()).decode()}
     if sha:
         payload["sha"] = sha
     _gh("PUT", url, token, payload)
@@ -102,7 +111,7 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._send(200, {"ok": True,
-                         "configured": bool(os.environ.get("SOCAL_FEEDBACK_GITHUB_TOKEN"))})
+                         "configured": bool(store())})
 
     def do_POST(self):
         try:

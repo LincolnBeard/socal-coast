@@ -979,3 +979,40 @@ lists them as heading misses.
 **Restatement.** No published number changes. The committed `scores.json`
 covers 2026-12-03 to 2026-12-18, and every one of those days has a
 readable county page. The new category is zero throughout.
+
+## System change note (2026-12-30): not a rule change
+
+No scoring rule, matcher or published number changes here. The system
+being scored does, from the first archive day after this code is
+deployed:
+
+- A county posting forces the outlook to "high". The live matcher now
+  also reads Seal Beach postings and Newport's numbered streets. At those
+  breaks Rule 3 will show "flagged" on posted days by construction. Read
+  any rise in agreement as our copy of the county's page getting better,
+  never as skill. `county_posted` in the archive marks those rows.
+- The outlook remembers storms at all three nearby gauges. Expect more
+  flagged days after rain.
+- The frozen v3 matcher still misses "between 15 th and 16 th Streets".
+  Changing it needs a new dated version, so it stays as it is.
+
+## Rules v3.2 (2026-12-30): the 30-day county count starts again
+
+This changes one thing: which days count toward the ledger audit's
+30-day pass. Everything else in v3 and v3.1 stands, the matcher
+included.
+
+**What happened.** The count began on 2026-12-19. That day, 2026-12-25
+and 2026-12-28 were archived with an empty county page. Counting them
+would credit days on which nothing could have been missed because
+nothing was read.
+
+**The rule.** The count starts again on 2026-12-30, the first morning
+after the collector learned to retry an empty page. Only days with a
+readable county page (v3.1) count. An unreadable day is listed in
+`no_county_data_days`. It is not a pass day and not a miss, so the pass
+takes 30 readable days however long that needs. The earliest possible
+date is 2027-01-28.
+
+**Restatement.** No published number changes. The audit had not passed,
+and no result from it was ever published.

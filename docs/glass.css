@@ -135,6 +135,7 @@
 .spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .grid b { color: var(--text); font-weight: 600; }
 .verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
+.v-why { font-size: 0.8125rem; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .verdict.wait { background: rgba(140,150,170,.22); color: var(--text); }
 .verdict.good { background: var(--vp-good); }
 .verdict.ok { background: var(--vp-ok); }

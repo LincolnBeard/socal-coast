@@ -39,7 +39,7 @@ import county_ledger  # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 M2FT = 3.28084
-RULES_VERSION = "v3.1 (2026-12-29)"
+RULES_VERSION = "v3.2 (2026-12-30)"
 MIN_DAYS = 30
 BOOT_SEED = 20261205
 BOOT_N = 2000
@@ -1619,7 +1619,9 @@ def rule7_face(root):
         except Exception:
             verified = False
     base["archive_verified"] = verified
-    checkin_path = os.path.join(root, "data", "checkins", "checkins.jsonl")
+    # Check-ins live in the private store; point this at a local copy.
+    checkin_path = os.environ.get("SOCAL_CHECKINS_FILE") or os.path.join(
+        root, "data", "checkins", "checkins.jsonl")
     records = []
     if os.path.exists(checkin_path):
         with open(checkin_path, encoding="utf-8") as f:
