@@ -1619,7 +1619,9 @@ def rule7_face(root):
         except Exception:
             verified = False
     base["archive_verified"] = verified
-    checkin_path = os.path.join(root, "data", "checkins", "checkins.jsonl")
+    # Check-ins live in the private store; point this at a local copy.
+    checkin_path = os.environ.get("SOCAL_CHECKINS_FILE") or os.path.join(
+        root, "data", "checkins", "checkins.jsonl")
     records = []
     if os.path.exists(checkin_path):
         with open(checkin_path, encoding="utf-8") as f:

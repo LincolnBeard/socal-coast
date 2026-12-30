@@ -2,11 +2,13 @@
 
 POST a post-session check-in record (shape defined by the check-in
 module in docs/surf.js; spec in research/checkin-build-spec.md).
-Records append as lines to data/checkins/checkins.jsonl in the GitHub
-repo, through the GitHub contents API, gated on the same fine-grained
-token as feedback (SOCAL_FEEDBACK_GITHUB_TOKEN, contents: write, this
-repo only). Without it, GET reports configured: false and POST stores
-nothing; the client keeps its on-device logbook either way.
+Records append as lines to data/checkins/checkins.jsonl in a PRIVATE
+GitHub repo (Kevin's call, Dec 30, 2026; they carry a device id and
+used to go to the public one). SOCAL_PRIVATE_REPO names it as
+owner/name and SOCAL_PRIVATE_GITHUB_TOKEN is a fine-grained token with
+contents: write on that repo only. Without both, GET reports
+configured: false and POST stores nothing; the client keeps its
+on-device logbook either way.
 """
 
 import base64
@@ -16,7 +18,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
-REPO = "LincolnBeard/socal-coast"
+PUBLIC_REPO = "LincolnBeard/socal-coast"
 PATH = "data/checkins/checkins.jsonl"
 RATINGS = {"better", "right", "worse"}
 WATER = {"normal", "clear", "murky", "smell", "trash"}
@@ -36,14 +38,25 @@ def _gh(method, url, token, payload=None):
         return json.loads(r.read().decode())
 
 
+def store():
+    """(repo, token) of the private store, or None. The public repo is
+    refused even if it is named: records never go there."""
+    repo = (os.environ.get("SOCAL_PRIVATE_REPO") or "").strip()
+    token = os.environ.get("SOCAL_PRIVATE_GITHUB_TOKEN")
+    if not repo or not token or repo.lower() == PUBLIC_REPO.lower():
+        return None
+    return repo, token
+
+
 def append_record(rec):
-    token = os.environ.get("SOCAL_FEEDBACK_GITHUB_TOKEN")
-    if not token:
+    where = store()
+    if not where:
         return False
-    url = f"https://api.github.com/repos/{REPO}/contents/{PATH}"
+    repo, token = where
+    url = f"https://api.github.com/repos/{repo}/contents/{PATH}"
     sha, existing = None, ""
     try:
-        cur = _gh("GET", url + "?ref=main", token)
+        cur = _gh("GET", url, token)
         sha = cur.get("sha")
         existing = base64.b64decode(cur["content"]).decode()
     except urllib.error.HTTPError as e:
@@ -51,8 +64,7 @@ def append_record(rec):
             raise
     body = existing + json.dumps(rec, separators=(",", ":")) + "\n"
     payload = {"message": f"checkin: {rec.get('spot')} {rec.get('rating')}",
-               "content": base64.b64encode(body.encode()).decode(),
-               "branch": "main"}
+               "content": base64.b64encode(body.encode()).decode()}
     if sha:
         payload["sha"] = sha
     _gh("PUT", url, token, payload)
@@ -120,7 +132,7 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._send(200, {"ok": True,
-                         "configured": bool(os.environ.get("SOCAL_FEEDBACK_GITHUB_TOKEN"))})
+                         "configured": bool(store())})
 
     def do_POST(self):
         try:
