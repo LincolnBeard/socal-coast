@@ -373,13 +373,15 @@
   // actively washing it in, or the county has the beach posted, no
   // score may call the spot good. Returns {until, reason} or null.
   // Mirrored in server/coast.py (apply_water_cap).
-  const WATER_CAP_SCORE = 20, COUNTY_REASON = "County posting in effect.";
+  const WATER_CAP_SCORE = 20;
   function waterCap(rs, posted) {
     if (!rs) return null;
     const cands = [];
     if (rs.state === "dirty") cands.push({ until: rs.clears, reason: "Dirty water from rain." });
     if (rs.state === "raining") cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "Rain washing runoff in." });
-    if (posted) { cands.push({ until: ptEndOf(ptYmd(Date.now())), reason: COUNTY_REASON }); }
+    // 72 h at every break (Kevin's call, Dec 30): the county lifts a
+    // posting on a passing sample, so tomorrow is not clear by default.
+    if (posted) cands.push({ until: new Date(Date.now() + 72 * 3600000), reason: "County posting in effect." });
     if (!cands.length) return null;
     cands.sort((a, b) => b.until - a.until);
     return cands[0];
@@ -903,11 +905,8 @@
     const flatCap = waterCap(runoff, posted);
     const outlook = (srv && srv.outlook) || outlookForSpot(spot);
     const mop = (srv && srv.mop) || mopForSpot(spot);
-    // Away from the creeks a posted outlook holds for 72 h, past the
-    // county cap's midnight. It keeps that reach and names the county.
-    const oc = outlookCap(spot, outlook, OUTLETS[spot.name] ? flatCap : waterCap(runoff, false));
-    const cap = oc && (!flatCap || oc.until > flatCap.until)
-      ? (posted && !OUTLETS[spot.name] && !outlook.window ? { ...oc, reason: COUNTY_REASON } : oc) : flatCap;
+    const oc = outlookCap(spot, outlook, flatCap);
+    const cap = oc && (!flatCap || oc.until > flatCap.until) ? oc : flatCap;
     if (cap && Date.now() < cap.until.getTime()) {
       scored.score = Math.min(scored.score, WATER_CAP_SCORE);
       scored.verdict = "Skip it"; scored.cls = "bad";
