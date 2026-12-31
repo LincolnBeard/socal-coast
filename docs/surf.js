@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v136 · shell v118";
+  const SURF_BUILD = "surf.js v137 · shell v119";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1277,7 +1277,10 @@
     let drawerWasOpen = !document.body.classList.contains("panel-hidden");
     new MutationObserver(() => {
       const open = !document.body.classList.contains("panel-hidden");
-      if (open && !drawerWasOpen) stopPlay();
+      if (open && !drawerWasOpen) {
+        if (!deskMQ.matches) stopPlay();
+        else if (document.body.classList.contains("sheet-open")) closeSheet();
+      }
       drawerWasOpen = open;
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
@@ -1316,12 +1319,18 @@
     // position the bubble now that the card is in the document and has
     // layout; before this it sat at its static top-left corner
     syncScrub();
-    window.addEventListener("resize", () => syncScrub());
+    // The lever also narrows beside an open panel, so watch its own width.
+    if (window.ResizeObserver) new ResizeObserver(() => syncScrub()).observe(el);
+    else window.addEventListener("resize", () => syncScrub());
   }
   // ---------------- map tap: the surf touchpoint ----------------
   // The rain cell popup is gone (popupPoint is a no-op in app.js). A tap
   // on the map now offers the surf action: make this your spot.
   let tapPopup = null;
+  // Wider than a phone, the drawer and the spot sheet share one panel
+  // docked on the left. The map and the lever stay in view and in use,
+  // so nothing pauses, and only one of the two is open at a time.
+  const deskMQ = matchMedia("(min-width: 761px)");
   // Drawer (Layers/Sources) up: a map tap closes the drawer only.
   // It must not fire pin/spot selection or the pin-my-spot popup;
   // those only happen with the drawer closed (Kevin 2026-12-18).
@@ -1396,7 +1405,7 @@
       if (!mk) {
         const el = document.createElement("button");
         el.type = "button"; el.className = kind; el.title = s.name;
-        el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } open(); };
+        el.onclick = () => { if (drawerOpen()) { closeDrawer(); if (!deskMQ.matches) return; } open(); };
         mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(s.lon, s.lat)).addTo(m);
         pinMarkers.set(key, mk);
       }
@@ -1736,7 +1745,7 @@
     // frame; closeSheet resumes it.
     let last = 0;
     const step = ts => {
-      if (document.body.classList.contains("sheet-open")) { flowRAF = null; flowPaused = true; return; }
+      if (!deskMQ.matches && document.body.classList.contains("sheet-open")) { flowRAF = null; flowPaused = true; return; }
       flowRAF = requestAnimationFrame(step);
       if (last && ts - last < 30) return;
       const k = last ? Math.min(3, (ts - last) / (1000 / 60)) : 1;
@@ -4117,6 +4126,7 @@ void main(){
         if (e.key !== "Escape") return;
         const wrap = $("#so-inwrap");
         if (wrap && !wrap.hidden) { closeSearch(true); return; }
+        if (spotCam) { exitSpotView(); return; }
         if (document.body.classList.contains("sheet-open")) { closeSheet(); return; }
         if (drawerOpen()) { closeDrawer(); $("#btn-panel").focus({ preventScroll: true }); }
       });
@@ -4210,9 +4220,11 @@ void main(){
       document.body.appendChild(scrim);
       const el = document.createElement("section");
       el.id = "sheet";
-      el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><h2 class="sheet-t"></h2><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-top"></div><div id="sheet-all"></div>`;
+      el.innerHTML = `<div class="sheet-head"><div class="sheet-handle"></div><h2 class="sheet-t"></h2><button class="sheet-x" type="button" aria-label="Close">×</button></div><div id="sheet-body"><div id="sheet-card"></div><div id="sheet-save"></div><div id="sheet-top"></div><div id="sheet-all"></div></div>`;
       document.body.appendChild(el);
       $(".sheet-x", el).onclick = () => closeSheet();
+      // Replaying, a press on the card would land on a redrawn button.
+      el.addEventListener("pointerdown", () => { if (playTimer) stopPlay(); });
       buildSheetSurface(el);
     }
     if (!$("#maplegend")) {
@@ -4287,6 +4299,11 @@ void main(){
       setTimeout(() => { chipIdx = (chipIdx + 1) % chipSpots.length; chip.textContent = chipText(); chip.classList.remove("fade"); }, 360);
     }, 4200);
   }
+  function showSheet() {
+    if (deskMQ.matches) closeDrawer();
+    document.body.classList.add("sheet-open");
+    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+  }
   function openSpotSheet(name) {
     if (spotCam) exitSpotView(true); // a pin tap in spot view leaves the mode first
     stopPlay(); // the sheet covers the play button (audit finding 3)
@@ -4296,8 +4313,7 @@ void main(){
     sheetName = name; previewData = null;
     try { localStorage.setItem("socal-last-spot", name); } catch (e) { } // pitched cold open target
     fetchPartitions().then(() => { if (sheetName === name && lastAll) { const dd = lastAll.find(x => x.spot.name === name); if (dd) meshTileMount(dd); } });
-    document.body.classList.add("sheet-open");
-    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    showSheet();
     renderSheet(); sheetToTop();
     const s = allSpots().find(x => x.name === name);
     if (s) sheetCamera(s.lon, s.lat);
@@ -4310,8 +4326,7 @@ void main(){
     previewData = d; sheetName = null;
     try { localStorage.setItem("socal-last-spot", d.spot.name); } catch (e) { }
     fetchPartitions().then(() => { if (previewData === d) meshTileMount(d); });
-    document.body.classList.add("sheet-open");
-    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    showSheet();
     renderSheet();
     sheetCamera(d.spot.lon, d.spot.lat);
   }
@@ -4325,6 +4340,8 @@ void main(){
     const m = window.__socalMap; if (!m) return;
     const box = m.getContainer().getBoundingClientRect();
     const sh = $("#sheet"), brand = $("#brand");
+    // Docked: the middle of the map right of the panel.
+    if (deskMQ.matches) { camEase(m, { center: [lon, lat], offset: [sh ? Math.round((sh.offsetLeft + sh.offsetWidth) / 2) : 0, 0] }); return; }
     const sheetTop = window.innerHeight - (sh ? sh.offsetHeight - UNDER : 0) - box.top;
     const minY = (brand ? brand.getBoundingClientRect().bottom - box.top : 0) + 28;
     const y = Math.max(minY, sheetTop / 2);
@@ -4457,12 +4474,14 @@ void main(){
   function buildSheetSurface(el) {
     const head = $(".sheet-head", el);
     makeSurface({
-      el, head, own: true, scrim: () => $("#sheet-scrim"), drags: () => true,
+      el, head, own: true, scrim: () => $("#sheet-scrim"), drags: () => !deskMQ.matches, fades: () => deskMQ.matches,
       open: () => el.classList.contains("open") && !document.body.classList.contains("spotview-on"),
-      far: () => el.offsetHeight * 1.06, move: y => `translate(-50%, ${y}px)`, close: () => closeSheet(),
+      far: () => deskMQ.matches ? el.offsetWidth + 24 : el.offsetHeight * 1.06,
+      move: y => deskMQ.matches ? `translateX(${-y}px)` : `translate(-50%, ${y}px)`, close: () => closeSheet(),
     });
-    // The title bar's lower edge softens only while something is under it.
-    el.addEventListener("scroll", () => head.classList.toggle("over", el.scrollTop > 6), { passive: true });
+    // Content fades out under the title bar only once it has scrolled.
+    const body = $("#sheet-body", el);
+    body.addEventListener("scroll", () => body.classList.toggle("over", body.scrollTop > 6), { passive: true });
   }
   function buildDrawerSurface() {
     const el = $("#panel"), phone = matchMedia("(max-width: 760px)");
@@ -4471,7 +4490,7 @@ void main(){
     makeSurface({
       el, head, drags: () => phone.matches, fades: () => !phone.matches,
       open: () => !document.body.classList.contains("panel-hidden"),
-      far: () => phone.matches ? el.offsetHeight * 1.02 : 370,
+      far: () => phone.matches ? el.offsetHeight * 1.02 : el.offsetWidth + 24,
       move: y => phone.matches ? `translateY(${y}px)` : `translateX(${-y}px)`,
       close: () => document.body.classList.add("panel-hidden"),
     });
@@ -4494,7 +4513,7 @@ void main(){
   // whatever they gained, so the next bar is still under the thumb; if
   // they lost height with nothing left to scroll, keep the room on top.
   function holdHours(draw) {
-    const sh = $("#sheet"), top = $("#sheet-card"), y = () => { const e = $("#sheet-card .dl-strip"); return e ? e.getBoundingClientRect().top : null; };
+    const sh = $("#sheet-body"), top = $("#sheet-card"), y = () => { const e = $("#sheet-card .dl-strip"); return e ? e.getBoundingClientRect().top : null; };
     const y0 = y(); draw();
     if (!sh || !top || y0 == null) return;
     top.style.paddingTop = "";
@@ -4504,7 +4523,7 @@ void main(){
     if (short > 0) top.style.paddingTop = short + "px";
   }
   // A new spot or form starts at its top, not where the last one was left.
-  const sheetToTop = () => { const sh = $("#sheet"); if (sh) sh.scrollTop = 0; };
+  const sheetToTop = () => { const sh = $("#sheet-body"); if (sh) sh.scrollTop = 0; };
   function sheetRegions(show) {
     const card = $("#sheet-card"); if (card) card.style.paddingTop = "";
     for (const id of ["#sheet-top", "#sheet-save", "#sheet-all"]) { const n = $(id); if (n) n.style.display = show ? "" : "none"; }
@@ -4673,8 +4692,7 @@ void main(){
     buildChrome();
     ciCount("logbook");
     lbMode = true; ciMode = false;
-    document.body.classList.add("sheet-open");
-    $("#sheet").classList.add("open"); $("#sheet-scrim").classList.add("on");
+    showSheet();
     sheetRegions(false);
     renderLogbook();
     sheetToTop();
