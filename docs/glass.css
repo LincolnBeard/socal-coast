@@ -626,6 +626,9 @@ body.sheet-open #homestrip { opacity: 0; pointer-events: none; transform: transl
 .hs-room { height: 0; overflow: hidden; visibility: hidden; font-size: 0.8125rem; white-space: nowrap; margin-top: -2px; }
 .hs-chip.fit .hs-l1 { width: auto; }
 div.hs-chip { cursor: default; }
+/* The chip itself takes the tap: its text is replaced as the forecast
+   plays, and a press on a replaced node is lost. */
+.hs-chip > * { pointer-events: none; }
 .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: -1px; }
 .hs-dot.good { background: var(--v-good); }
 .hs-dot.ok { background: var(--v-ok); }

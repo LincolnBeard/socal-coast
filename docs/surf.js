@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v134 · shell v116";
+  const SURF_BUILD = "surf.js v135 · shell v117";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -207,7 +207,7 @@
   $$("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
   // tapping the Surf tab directly must load the cards too, not only the capsule
   const surfTabBtn = $('.tabs button[data-tab="surf"]');
-  if (surfTabBtn) surfTabBtn.addEventListener("click", () => { if (!surfLoaded) { surfLoaded = true; loadSurf(); } });
+  if (surfTabBtn) surfTabBtn.addEventListener("click", () => { if (!surfLoaded) { surfLoaded = true; loadSurf(); } else if (lastAll) paintSpots(lastAll); });
 
   // ---------------- raindrops: on by default when it is raining ----------------
   // The falling-raindrops layer follows the weather, not a fixed default:
@@ -1292,7 +1292,12 @@
     el.innerHTML = `<div class="lv-main"><button id="sc-play" type="button" aria-label="Play the forecast"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="#fff"/></svg></button><div class="lv-slider"><div id="sc-label">Now</div><input id="sc-range" type="range" min="0" max="143" step="1" value="${nowIdx()}" aria-label="Forecast time, next five days"><div class="lv-ticks">${ticks}</div></div><button id="sc-now" type="button">Now</button></div><div class="lv-data"><div class="lv-tide2"><div class="td-gauge"><div class="td-fillv"></div><div class="td-tick" id="td-tick-hi"></div><div class="td-tick" id="td-tick-lo"></div><div id="td-dot"></div></div><div class="td-side"><div class="lv-h"><span>Tide</span></div><div id="td-text"></div></div></div><div class="lv-scale"><div class="lv-h"><span>Waves</span><span id="sw-text"></span></div><div class="lv-grad"><div id="sw-marker"></div></div><div class="lv-slabels"><span style="left:18.75%">1½</span><span style="left:37.5%">3</span><span style="left:56.25%">4½</span><span style="left:81.25%">6½</span></div></div></div>`;
     document.body.appendChild(el);
     const range = $("#sc-range", el);
-    range.addEventListener("input", () => { stopPlay(); selIdx = +range.value; syncScrub(); if (lastAll) paintSpots(lastAll); });
+    // A drag can fire faster than the screen draws: paint once a frame.
+    let dragRAF = 0;
+    range.addEventListener("input", () => {
+      stopPlay(); selIdx = +range.value;
+      if (!dragRAF) dragRAF = requestAnimationFrame(() => { dragRAF = 0; syncScrub(); if (lastAll) paintSpots(lastAll); });
+    });
     $("#sc-now", el).onclick = () => { stopPlay(); selIdx = null; range.value = nowIdx(); syncScrub(); if (lastAll) paintSpots(lastAll); };
     // on mobile the Now button is hidden to save width; the label itself
     // becomes the way back to live
@@ -1344,7 +1349,10 @@
     });
   }
   // ---------------- spot pins on the map ----------------
-  let pinMarkers = [];
+  // Kept across repaints and updated in place. Rebuilding them on every
+  // lever step cost frames, and lost a tap whose dot was replaced
+  // while the finger was down.
+  const pinMarkers = new Map(); // spot key -> marker
   // Pin display position snapped to the nearest point on the
   // SURF_COAST beach line (Natural Earth + detailed OC trace).
   // Spot lat/lon stay the data coordinates; only the marker
@@ -1374,8 +1382,22 @@
   function paintPins() {
     const m = window.__socalMap;
     if (!m || !window.maplibregl) return;
-    pinMarkers.forEach(mk => mk.remove()); pinMarkers = [];
-    if (!pinsOn) return;
+    const keep = new Set();
+    const pin = (kind, s, open) => {
+      const key = [kind, s.name, s.lat, s.lon].join("|");
+      keep.add(key);
+      let mk = pinMarkers.get(key);
+      if (!mk) {
+        const el = document.createElement("button");
+        el.type = "button"; el.className = kind; el.title = s.name;
+        el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } open(); };
+        mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(s.lon, s.lat)).addTo(m);
+        pinMarkers.set(key, mk);
+      }
+      return mk.getElement();
+    };
+    const sweep = () => { for (const [key, mk] of pinMarkers) if (!keep.has(key)) { mk.remove(); pinMarkers.delete(key); } };
+    if (!pinsOn) { sweep(); return; }
     // Dots are earned: a spot gets one only if it is saved (favorite or
     // your own) or recommended (best right now, or scoring 60+). The dot
     // is colored by verdict, so the map itself says where it is good.
@@ -1384,13 +1406,13 @@
       const fav = favs.includes(s.name);
       const sc = scoreByName[s.name];
       const dim = !fav && !s.custom && !recNames.has(s.name);
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "pin" + (fav ? " fav" : "") + (dim ? " dim" : "") + (sc ? " " + sc.cls : "");
-      el.title = s.name; el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
-      el.textContent = fav ? "★" : "";
-      el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } openSpotSheet(s.name); };
-      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(s.lon, s.lat)).addTo(m));
+      const el = pin("pin", s, () => openSpotSheet(s.name));
+      // Class by class: MapLibre keeps its own classes on the element.
+      el.classList.toggle("fav", fav); el.classList.toggle("dim", dim);
+      for (const c of ["good", "ok", "bad"]) el.classList.toggle(c, !!sc && sc.cls === c);
+      el.setAttribute("aria-label", sc ? `${s.name}, surf score ${sc.score} of 100` : s.name);
+      const star = fav ? "★" : "";
+      if (el.textContent !== star) el.textContent = star;
     }
     // The library: every named break on the coast gets a small pale dot
     // on load, so the map reads as a coastline of spots. Tapping one
@@ -1399,13 +1421,11 @@
     // favorited library spot carries the gold ring.
     for (const sp of SPOT_LIBRARY) {
       if (allSpots().some(x => Math.abs(x.lat - sp.lat) * 111 + Math.abs(x.lon - sp.lon) * 92 < 0.3)) continue;
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "lpin" + (favs.includes(sp.name) ? " fav" : "");
-      el.title = sp.name; el.setAttribute("aria-label", `${sp.name}, surf spot`);
-      el.onclick = () => { if (drawerOpen()) { closeDrawer(); return; } openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3); };
-      pinMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(pinDisplayLngLat(sp.lon, sp.lat)).addTo(m));
+      const el = pin("lpin", sp, () => openFoundSpot({ name: sp.name, lat: sp.lat, lon: sp.lon }, 0.3));
+      el.classList.toggle("fav", favs.includes(sp.name));
+      el.setAttribute("aria-label", `${sp.name}, surf spot`);
     }
+    sweep();
   }
   // ---------------- custom spots ----------------
   // A user's own spot is often not a named break: a beach access, a street
@@ -3571,6 +3591,12 @@ void main(){
     const el = document.createElement("div");
     el.id = "homestrip";
     el.style.display = "none";
+    el.innerHTML = '<div class="hs-row"></div>';
+    // A tap opens the spot named when the finger landed, even if the
+    // forecast moved on under it. The keyboard (detail 0) has no finger.
+    let down = null;
+    el.addEventListener("pointerdown", e => { const b = e.target.closest("[data-hs]"); down = b && b.dataset.hs; });
+    el.addEventListener("click", e => { const b = e.target.closest("[data-hs]"); if (b) openSpotSheet(e.detail && down || b.dataset.hs); down = null; });
     document.body.appendChild(el);
     window.addEventListener("resize", positionHomeStrip);
     // The strip's dock is computed from the lever's rect, so any later
@@ -3646,6 +3672,26 @@ void main(){
   // rather than lose their end; longer ones still shorten.
   const chipName = n => n.split(" / ")[0];
   const fit = n => chipName(n).length <= 20 ? " fit" : "";
+  // Chips are updated in place: a repaint must not swap one out from
+  // under a finger, or send a swiped row back to its start.
+  function setChips(el, chips) {
+    const row = $(".hs-row", el);
+    chips.forEach((html, i) => {
+      const old = row.children[i];
+      if (old && old._html === html) return;
+      const t = document.createElement("template"); t.innerHTML = html;
+      const chip = t.content.firstElementChild;
+      if (old && old.tagName === chip.tagName) {
+        old.className = chip.className;
+        if (chip.dataset.hs) old.dataset.hs = chip.dataset.hs;
+        old.innerHTML = chip.innerHTML; old._html = html;
+      } else {
+        chip._html = html;
+        if (old) old.replaceWith(chip); else row.appendChild(chip);
+      }
+    });
+    while (row.children.length > chips.length) row.lastElementChild.remove();
+  }
   function renderHomeStrip() {
     buildHomeStrip();
     const el = $("#homestrip"); if (!el) return;
@@ -3653,9 +3699,9 @@ void main(){
       // Same chips, same height, before the first load lands, so the map
       // credit above it settles once. A favorite opens its loading card.
       const wait = "Loading…", known = favs.filter(n => allSpots().some(s => s.name === n));
-      el.innerHTML = `<div class="hs-row">${known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">${wait}</span></button>`).join("") || `<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`}</div>`;
+      const chips = known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">${wait}</span></button>`); // or, with none saved, the best spot
+      setChips(el, chips.length ? chips : [`<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`]);
       el.style.display = "";
-      $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
       positionHomeStrip();
       return;
     }
@@ -3682,18 +3728,17 @@ void main(){
       return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
-    let html = "";
+    let chips;
     // Just saved, its data still on the way.
     const waiting = favs.filter(n => !lastAll.some(x => x.spot.name === n) && allSpots().some(s => s.name === n));
     if (favData.length || waiting.length) {
-      html = favData.map(chip).join("") + waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span></button>`).join("");
+      chips = favData.map(chip).concat(waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span></button>`));
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
-      html = chip(best);
+      chips = [chip(best)];
     }
-    el.innerHTML = `<div class="hs-row">${html}</div>`;
+    setChips(el, chips);
     el.style.display = "";
-    $$("[data-hs]", el).forEach(b => b.onclick = () => openSpotSheet(b.dataset.hs));
     positionHomeStrip();
     maybeShowCiCard();
   }
@@ -4019,12 +4064,14 @@ void main(){
         scoreByName[d.spot.name] = v ? { score: v.score, cls: v.cls } : { score: d.score, cls: d.cls };
       }
     }
-    updateChip(all); renderSheet(); renderTide(); renderHomeStrip();
+    updateChip(all); renderSheet(); renderTide(); renderHomeStrip(); paintPins();
+    // The rest fills the Surf tab, which is hidden. Building it on every
+    // lever step cost more than everything else; opening the tab paints it.
+    if (!box.offsetParent) return;
     box.innerHTML = sorted.map((d, i) => `<div style="animation-delay:${i * 45}ms" class="spot-wrap">${renderSpot(d, d.spot.name === nearest, spotView(d))}</div>`).join("");
     fillCountyLines(box);
     $$("[data-fav]", box).forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
     $$("[data-del]", box).forEach(b => b.onclick = () => removeCustomSpot(b.dataset.del));
-    paintPins();
     const g = $("#glance");
     if (g && all.length && selIdx != null) {
       const when = selDate();
