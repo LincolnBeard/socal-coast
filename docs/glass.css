@@ -132,9 +132,19 @@
 .spot .name { font-size: 0.90625rem; font-weight: 700; letter-spacing: -.01em; }
 .spot .big { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
 .spot .big small { display: block; font-size: 0.8125rem; font-weight: 550; letter-spacing: 0; line-height: 1.4; color: var(--text-2); text-wrap: balance; }
-.spot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
+/* Two sizes side by side: offshore sets the call and is the larger. */
+.sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+.sizes > :only-child { grid-column: 1 / -1; }
+.sz.near { border-left: 1px solid var(--line); padding-left: 16px; }
+.sizes .big { font-size: 2.125rem; line-height: 1.1; }
+.sz-n { font-size: 1.375rem; line-height: 1.7; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.sizes .big small, .sz-s { margin-top: 3px; font-size: 0.8125rem; font-weight: 450; line-height: 1.4; color: var(--text-2); }
+.cond { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cond .dial { order: 1; margin-left: auto; }
+.spot .grid { display: grid; gap: 4px; font-size: 0.8125rem; color: var(--text-2); }
+.spot .grid span { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); }
 .spot .grid b { color: var(--text); font-weight: 600; }
-.verdict { font-size: 0.75rem; font-weight: 750; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: #fff; }
+.verdict { font-size: 0.8125rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; color: #fff; }
 .v-why { font-size: 0.8125rem; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .verdict.wait { background: rgba(140,150,170,.22); color: var(--text); }
 .verdict.good { background: var(--vp-good); }
@@ -143,6 +153,7 @@
 .spot .why { font-size: 0.71875rem; color: var(--text-2); margin-top: 7px; line-height: 1.45; }
 .spot .src-line { font-size: 0.75rem; color: var(--text-2); margin-top: 6px; }
 .spot .src-line b { font-weight: 600; }
+.spot .big small span { display: block; }
 .spot .big.stale { opacity: .55; }
 .spot .stale-buoy { color: var(--text); }
 .spot .src-line a, .spot .w-line a { color: var(--link); }
@@ -276,6 +287,7 @@ body.zoom-low .lm .e { font-size: 0.6875rem; }
 /* The bars are 32px tall; each hour takes a tap from 10px above its bar
    down through its time label. */
 .dl-strip { display: flex; align-items: flex-end; gap: 0; height: 64px; }
+.dayline.flat .dl-strip { height: 40px; }
 .dl-c { flex: 1; height: 100%; background: transparent; position: relative; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .dl-c::before { content: ""; position: absolute; left: 1px; right: 1px; bottom: 22px; height: max(3px, calc(var(--s) * .3px)); border-radius: 2px 2px 0 0; background: var(--text-2); opacity: .55; }
 .dl-c.good::before { background: var(--v-good); }
@@ -398,7 +410,6 @@ body.sheet-open #cicard { opacity: 0; pointer-events: none; transform: translate
 .tappop .tp-add { width: 100%; padding: 8px; border-radius: 9px; border: 0; background: #338ce9; color: #fff; font-weight: 650; cursor: pointer; }
 
 /* card compass dial */
-.bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dial { width: 46px; height: 53px; flex: none; overflow: visible; }
 .dial-r { fill: none; stroke: var(--text-2); stroke-opacity: .6; stroke-width: 1; }
 .dial-n { fill: var(--text-2); font-size: 0.6875rem; font-weight: 700; text-anchor: middle; }
@@ -520,6 +531,8 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
   padding: 6px 14px calc(18px + env(safe-area-inset-bottom) + var(--under));
   box-shadow: var(--sheet-edge), 0 -12px 44px rgba(0,0,0,.45);
 }
+/* Desktop: a slim bar on the glass, so the corner stays round. */
+@media (hover: hover) and (pointer: fine) { #sheet { scrollbar-width: thin; scrollbar-color: rgba(140,150,170,.5) transparent; } }
 /* On its way out it lets taps through to the map and the chips. */
 #sheet:not(.open), body.spotview-on #sheet { pointer-events: none; }
 #sheet.open { transform: translate(-50%, 0); visibility: visible; }
@@ -551,7 +564,8 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 #sheet .nws-slot .glance-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; margin: 10px 0 0; }
 #sheet .spot .top { align-items: center; }
 #sheet .spot .top-r { margin-left: auto; }
-.spot .from { font-size: 0.6875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin-top: 8px; }
+.spot .from { font-size: 0.75rem; font-weight: 500; color: var(--text-2); }
+#sheet .g-k, #sheet .w-k, #sheet .all-k { font-size: 0.75rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
 .save-btn { width: 100%; padding: 12px; margin: 10px 0 2px; border: 0; border-radius: 13px; background: var(--accent, #2f7fe0); color: #fff; font: 600 0.90625rem -apple-system, system-ui, sans-serif; cursor: pointer; }
 .all-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); margin: 14px 2px 6px; }
 .arow { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 10px; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 11px; background: transparent; color: var(--text); font: 500 0.84375rem -apple-system, system-ui, sans-serif; cursor: pointer; text-align: left; }
@@ -1010,8 +1024,10 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
    sheet's corners during a drag in Chrome. */
 .mt-stage { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
 .mt-stage { position: relative; background: #0b0f14; }
-.mt-gl { display: block; width: 100%; aspect-ratio: 780 / 430; }
-.mt-gauge { position: absolute; top: 8px; right: 8px; background: rgba(10,15,20,.82); border: 1px solid rgba(140,150,170,.35); border-radius: 8px; padding: 5px 8px; font-size: 0.6875rem; line-height: 1.35; text-align: right; color: #cfe3f2; }
+/* The canvas is taller than the water it draws: show the water. */
+.mt-stage { aspect-ratio: 780 / 330; overflow: hidden; }
+.mt-gl { display: block; width: 100%; aspect-ratio: 780 / 430; margin-top: -5.5%; }
+.mt-gauge { position: absolute; bottom: 8px; right: 8px; background: rgba(10,15,20,.82); border: 1px solid rgba(140,150,170,.35); border-radius: 8px; padding: 5px 8px; font-size: 0.6875rem; line-height: 1.35; text-align: right; color: #cfe3f2; }
 .mt-shore { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.625rem; letter-spacing: .18em; color: #cfe3f2; text-shadow: 0 1px 4px #000; pointer-events: none; }
 .mt-legend { padding: 10px 12px 12px; font-size: 0.8125rem; }
 .mt-k { font-size: 0.6875rem; letter-spacing: .09em; text-transform: uppercase; color: var(--text-2); font-weight: 700; margin-bottom: 4px; }

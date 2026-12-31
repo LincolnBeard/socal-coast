@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v135 · shell v117";
+  const SURF_BUILD = "surf.js v136 · shell v118";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -503,12 +503,14 @@
       const s0 = m.hs_m / (1.56 * m.tp_s * m.tp_s);
       parts.push(s0 < 0.010 ? "Pitching" : "Spilling");
     }
-    return parts.length ? `<br><span class="mop-shape">${glyph}${parts.join(" · ")}</span>` : "";
+    return parts.length ? parts.map((t, i) => `<br><span class="mop-shape">${i ? "" : glyph}${t}</span>`).join("") : "";
   }
-  function mopLine(m, fc) {
+  // The second size on the card, beside the offshore one that sets the
+  // call: a model in 10 m of water, not the breaking height.
+  function mopCol(m) {
     if (!m || m.hs_m == null) return "";
-    const age = m.t ? ageTxt(m.t) : "";
-    return `<div class="src-line">Nearshore wave model <b>${fmtFt(m.hs_m * 3.28084)} ft</b>${m.tp_s != null ? ` · ${Math.round(m.tp_s)} s` : ""}${m.proxy ? " · proxy" : ""}${age ? ` · ${age}` : ""}${mopShape(m)}</div>`;
+    const bits = [m.tp_s != null ? `${Math.round(m.tp_s)} s` : "", m.proxy ? "proxy" : "", m.t ? ageTxt(m.t) : ""].filter(Boolean);
+    return `<div class="sz near"><div class="from">Nearshore wave model</div><div class="sz-n">${fmtFt(m.hs_m * 3.28084)} ft</div><div class="sz-s">${bits.join(" · ")}${mopShape(m)}</div></div>`;
   }
   // ---------------- wave mesh tile (brief: research/PARTITION_TILE_BRIEF.md)
   // Superposition surface in the spot sheet: the served /api/partitions
@@ -678,10 +680,8 @@
       const L = Math.round(1.56 * c.tp_s * c.tp_s);
       return `<div class="mt-row"><span>${kindName[c.kind] || esc(c.kind)}</span><strong>${(c.hs_m * M2FT).toFixed(1)} ft · ${Math.round(c.tp_s)} s · ${compass16(c.dp_deg)} ${Math.round(c.dp_deg)}°</strong></div>`;
     }).join("");
-    const t = entry && entry.t ? entry.t : (d.mop && d.mop.t);
-    const age = t ? ageTxt(t) : "";
     tile.el.querySelector(".mt-legend").innerHTML =
-      `${rows}<div class="mt-note">CDIP MOP model${age ? ` · ${age}` : ""}</div>`;
+      `${rows}<div class="mt-note">CDIP MOP model</div>`;
   }
   // Mount into the sheet placeholder for break d, or stop if the
   // sheet closed / mode changed. Called at the end of renderSheet
@@ -840,15 +840,21 @@
       return map;
     } catch (e) { return null; }
   }
-  let tideCache = null;
-  async function nextTide() {
+  let tideCache = null, tidePromise = null;
+  // Every spot asks at once on load: they share one request, and a
+  // failed one is cleared so the next load tries again.
+  function nextTide() {
+    if (!tidePromise) tidePromise = loadTide().finally(() => { tidePromise = null; });
+    return tidePromise;
+  }
+  async function loadTide() {
     try {
       if (!tideCache) {
         // Begin yesterday, in Pacific date parts: toISOString is UTC, and
         // from 4 PM PT on it named tomorrow, leaving no past prediction
         // to interpolate from and blanking the tide readout all evening.
         const begin = ptYmd(Date.now() - 86400000).replace(/-/g, "");
-        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${begin}&range=180&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || [];
+        tideCache = (await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=socal-coast&begin_date=${begin}&range=180&datum=MLLW&station=9410580&time_zone=lst_ldt&units=english&interval=hilo&format=json`)).predictions || null;
         for (const p of tideCache) p.ms = ptStamp(p.t);
       }
       const now = Date.now();
@@ -3869,7 +3875,7 @@ void main(){
       return {
         big: fc.tot, subSwell: fc.sw, subWw: fc.ww, per: fc.per, dirTxt: fc.sd != null ? ` ${compass(fc.sd)}` : "",
         windTxt: fc.wind ? `${Math.round(fc.wind.mph)} mph ${compass(fc.wind.dir)} (${fc.wind.label.toLowerCase()})` : windMissing(fc) ? "No data" : "—",
-        tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${ptStr(nt.when, { hour: "numeric", minute: "2-digit" })}` : "—",
+        tideTxt: nt ? `${nt.kind} ${nt.ft.toFixed(1)} ft · ${ptStr(nt.when, { hour: "numeric", minute: "2-digit" })}` : "No data",
         verdict: fc.verdict, cls: fc.cls, skip: skipWord(d, fc, selDate()), why: fc.capped || fc.verdict === "No data" ? fc.why.slice(0, 1) : [], source: "Offshore model (forecast)", from: `Forecast · ${selLabel()}`,
         timeline: tl, bestWin: tl ? bestWinFor(tl, dayIdx === 0) : null, selHour: hour,
         dialS: fc.sd != null ? { deg: (fc.sd + 180) % 360, ft: fc.sw } : null,
@@ -3882,7 +3888,7 @@ void main(){
       stale: !!(!d.buoyOld && d.buoyObs && Date.now() - new Date(d.buoyObs).getTime() > BUOY_MAX_AGE_H * 3600000),
       dirTxt: d.swellDirLabel ? ` ${esc(d.swellDirLabel)}` : (d.swellDir != null ? ` ${compass(d.swellDir)}` : ""),
       windTxt: d.wind ? `${Math.round(d.wind.mph)} mph ${compass(d.wind.dir)} (${d.wind.label.toLowerCase()})` : windMissing(d) ? "No data" : "—",
-      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : "—",
+      tideTxt: d.tide ? `${d.tide.kind} ${d.tide.ft.toFixed(1)} ft · ${ptStr(d.tide.when, { hour: "numeric", minute: "2-digit" })}` : d.verdict === "Loading" ? "—" : "No data",
       verdict: d.verdict, cls: d.cls, skip: skipWord(d, d, new Date()), why: (d.cap && Date.now() < d.cap.until.getTime()) || d.verdict === "No data" ? d.why.slice(0, 1) : [], source: d.source,
       // Now is measured and the bars are forecast, so the two can differ
       // for the same hour: the card says which one it is showing.
@@ -3919,10 +3925,15 @@ void main(){
     if (view.subSwell != null) subBits.push(`${fmtFt(view.subSwell)} ft swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}`);
     else if (view.per) subBits.push(`@ ${Math.round(view.per)}s${view.dirTxt}`);
     if (view.subWw != null && view.subWw >= 0.5) subBits.push(`${fmtFt(view.subWw)} ft wind waves`);
-    const subLine = subBits.length ? ` <small>${subBits.join("&nbsp;· ")}</small>` : "";
+    const subLine = subBits.length ? ` <small>${subBits.map(b => `<span>${b}</span>`).join(" ")}</small>` : "";
     const tideTxt = view.tideTxt;
     const windTxt = view.windTxt;
-    const distTxt = userPos ? `<span><b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi</b>${isNearest ? " · nearest" : ""}</span>` : "";
+    // Water temperature: the buoy's own WTMP is the live source (the
+    // NWS zone text carried it until Dec 2026, when the SRF dropped
+    // the field; the NWS line stays as a fallback if it returns).
+    const temp = d.buoyWtmp != null ? `${Math.round(d.buoyWtmp)}°`
+      : nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? esc(nwsCache.temp.replace(/ degrees/i, "°")) : "";
+    const distTxt = userPos ? `<span>Distance <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " (nearest)" : ""}</b></span>` : "";
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
     // While the water rule holds the verdict, the water block moves to
@@ -3948,15 +3959,9 @@ void main(){
       // Silent when the outlook or a cap does flag the water. Rounded
       // down, so a total under the threshold never prints as 0.20.
       else line = waterLeads || (d.outlook && d.outlook.level !== "low") ? "" : `No runoff flag. ${(Math.floor(rs.g72 * 100 + 1e-6) / 100).toFixed(2)} in of rain in ${stormWindow(d.gauge.in)}, under the 0.20 in threshold.`;
-      // Water temperature: the buoy's own WTMP is the live source (the
-      // NWS zone text carried it until Dec 2026, when the SRF dropped
-      // the field; the NWS line stays as a fallback if it returns).
-      const temp = d.buoyWtmp != null
-        ? `<div class="w-line">${Math.round(d.buoyWtmp)}° water</div>`
-        : (nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? `<div class="w-line">${esc(nwsCache.temp.replace(/ degrees/i, "°"))} water</div>` : "");
       const county = `<div class="w-line county" data-county="${esc(d.spot.name)}" data-lat="${+d.spot.lat}" data-lon="${+d.spot.lon}"${outlet ? "" : " hidden"}>County: checking…</div>`;
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
-      water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${temp}${outlookLine(d.outlook, d.cap)}</div>`;
+      water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${outlookLine(d.outlook, d.cap)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -3980,7 +3985,10 @@ void main(){
         const r = capIs(d.cap, "county") ? "county posting" : capIs(d.cap, "outlook") ? "dirty water outlook" : "dirty water";
         bestTxt = `No window: ${r}`;
       } else bestTxt = "Best was earlier";
-      dayline = `<div class="dayline"><div class="dl-head"><span>${dayWord} · forecast</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
+      // Every hour capped: the bars are one flat line, so they get no
+      // room to rise.
+      const flat = view.timeline.every(c => c.score <= 20);
+      dayline = `<div class="dayline${flat ? " flat" : ""}"><div class="dl-head"><span>${dayWord} · forecast</span><span class="dl-best">${bestTxt}</span></div><div class="dl-strip">${cells}</div><div class="dl-hours"><span>5 AM</span><span>8 AM</span><span>11 AM</span><span>2 PM</span><span>5 PM</span><span>8 PM</span></div></div>`;
     }
     const fav = favs.includes(d.spot.name);
     let sv = "";
@@ -3999,11 +4007,9 @@ void main(){
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
       <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span>${view.skip ? `<span class="v-why">${view.skip}</span>` : ""}<span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
-      ${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}
-      <div class="bigrow"><div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div>${dialSVG(view)}</div>
-      <div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${distTxt}</div>
+      <div class="sizes"><div class="sz">${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}<div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div></div>${mopCol(d.mop)}</div>
       ${view.buoyOld ? `<div class="src-line stale-buoy">Last buoy reading ${ageTxt(d.buoyObs)}. Using the offshore model.</div>` : view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
-      ${mopLine(d.mop, selIdx != null)}
+      <div class="cond">${dialSVG(view)}<div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${temp ? `<span>Water <b>${temp}</b></span>` : ""}${distTxt}</div></div>
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
       ${inSheet ? '<div class="nws-slot"></div>' : ""}
       ${dayline}
