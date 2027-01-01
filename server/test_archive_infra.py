@@ -368,7 +368,7 @@ class CollectorSalvageTests(unittest.TestCase):
                 doc = ca._assemble("2026-12-19", started, window)
             results.append((doc["pier_wind"]["status"],
                             ah.day_completeness(doc),
-                            ah.provenance_assertions(doc)))
+                            ah.provenance_assertions(doc)["failures"]))
         self.assertEqual([r[0] for r in results], ["ok", "error"])
         self.assertEqual(results[0][1:], results[1][1:])
         self.assertNotIn("pier_wind", results[1][1]["missing_or_failed"])
