@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v139 · shell v121";
+  const SURF_BUILD = "surf.js v140 · shell v122";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -3751,6 +3751,31 @@ void main(){
     if (!countyPromise) countyPromise = fetch(window.SOCAL_API + "/api/county").then(r => (r.ok ? r.json() : null)).catch(() => null);
     return countyPromise;
   }
+  // How often the county had a break posted, counted from our own morning
+  // archive (server/county_history.py). Only breaks that were posted at
+  // least once are in the file, and only they get the line: "0 of 26"
+  // would read as an all-clear. History, never a water call.
+  let countyHist = null, histPromise = null;
+  function fetchCountyHist() {
+    if (!histPromise) histPromise = fetch("county-history.json").then(r => (r.ok ? r.json() : null)).catch(() => null).then(h => { countyHist = h && h.v === 1 ? h : null; });
+    return histPromise;
+  }
+  fetchCountyHist(); // small and first, so even a card opened while loading has room for it
+  function historyLine(spot) {
+    const h = countyHist, n = h && h.breaks && h.breaks[SPOTS.some(c => c.name === spot.name) ? spot.name : libraryName(spot)];
+    if (!n || !(h.read > 0)) return "";
+    const day = d => new Date(d + "T12:00:00Z"), far = day(h.last) - day(h.first) > 300 * 86400000;
+    const f = d => ptStr(day(d), { month: "short", day: "numeric", ...(far ? { year: "numeric" } : {}) });
+    const mornings = k => `${k} morning${k === 1 ? "" : "s"}`;
+    return `<div class="w-line w-hist">County history: posted on ${n} of the ${mornings(h.read)} we could read, ${f(h.first)} to ${f(h.last)}.${h.unread ? ` ${mornings(h.unread)} unread.` : ""} Not every beach is sampled.</div>`;
+  }
+  // A spot the user dropped takes the break it sits on.
+  function libraryName(spot) {
+    if (OUTLETS[spot.name] || SPOT_LIBRARY.some(b => b.name === spot.name)) return spot.name;
+    const km = b => Math.hypot((b.lat - spot.lat) * 111, (b.lon - spot.lon) * 92);
+    const near = SPOT_LIBRARY.filter(b => km(b) < 0.6).sort((a, b) => km(a) - km(b))[0];
+    return near ? near.name : spot.name;
+  }
   // The postings at a spot: null when there are none, else a list of the
   // county's words (empty when only the page text named the place). A
   // spot the user dropped takes the break it sits on.
@@ -3759,10 +3784,7 @@ void main(){
     const all = c.breaks || {}, o = OUTLETS[spot.name];
     if (all[spot.name]) return all[spot.name];
     if (o) return o.match.some(m => (c.postings || "").toLowerCase().includes(m)) ? [] : null;
-    if (SPOT_LIBRARY.some(b => b.name === spot.name)) return null;
-    const km = b => Math.hypot((b.lat - spot.lat) * 111, (b.lon - spot.lon) * 92);
-    const near = SPOT_LIBRARY.filter(b => km(b) < 0.6).sort((a, b) => km(a) - km(b))[0];
-    return (near && all[near.name]) || null;
+    return all[libraryName(spot)] || null;
   }
   function fillCountyLines(root) {
     const els = $$("[data-county]", root || document);
@@ -3784,8 +3806,10 @@ void main(){
   async function refreshCountyPosted() {
     // What the county has posted, for the verdict cap. Bounded wait: a
     // slow county endpoint never blocks the app; the cap just falls
-    // back to the runoff state alone.
-    countyDoc = await Promise.race([fetchCounty(), new Promise(r => setTimeout(() => r(null), 2500))]);
+    // back to the runoff state alone. The history comes along so the card
+    // has its line from the start and does not grow later.
+    const soon = p => Promise.race([p, new Promise(r => setTimeout(() => r(null), 2500))]);
+    [countyDoc] = await Promise.all([soon(fetchCounty()), soon(fetchCountyHist())]);
   }
   // Verdict feedback: one tap per spot per hour the verdict describes.
   // Kept on the device (localStorage "socal-feedback") in the exact
@@ -3958,7 +3982,7 @@ void main(){
       else line = waterLeads || (d.outlook && d.outlook.level !== "low") ? "" : `No runoff flag. ${(Math.floor(rs.g72 * 100 + 1e-6) / 100).toFixed(2)} in of rain in ${stormWindow(d.gauge.in)}, under the 0.20 in threshold.`;
       const county = `<div class="w-line county" data-county="${esc(d.spot.name)}" data-lat="${+d.spot.lat}" data-lon="${+d.spot.lon}"${outlet ? "" : " hidden"}>County: checking…</div>`;
       const stay = outlet && d.cap && Date.now() < d.cap.until.getTime() ? `<div class="w-line w-stay"><b>Stay out.</b></div>` : "";
-      water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${outlookLine(d.outlook, d.cap)}</div>`;
+      water = `<div class="water${waterLeads ? " lead" : ""}">${waterLeads ? `<div class="w-lead">${esc(view.why[0])}</div>` : `<div class="w-k">Water</div>`}${county}${stay}${line ? `<div class="w-line">${line}</div>` : ""}${outlookLine(d.outlook, d.cap)}${historyLine(d.spot)}</div>`;
     }
     let dayline = "";
     if (view.timeline) {
@@ -4011,7 +4035,7 @@ void main(){
       ${dayline}
       ${waterLeads ? "" : water}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
-      ${wait ? `<div class="skel sk-day"></div><div class="skel sk-water"></div>${inSheet && model ? '<div class="skel sk-tile"></div>' : ""}<div class="skel sk-row"></div>` : ci}
+      ${wait ? `<div class="skel sk-day"></div><div class="skel sk-water"></div>${historyLine(d.spot)}${inSheet && model ? '<div class="skel sk-tile"></div>' : ""}<div class="skel sk-row"></div>` : ci}
     </div>`;
   }
   // The sheet's headline. "Best" is only said when one spot is ahead
