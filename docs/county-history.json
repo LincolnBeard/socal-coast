@@ -1,0 +1,14 @@
+{
+ "v": 1,
+ "first": "2026-12-03",
+ "last": "2026-12-31",
+ "read": 26,
+ "unread": 3,
+ "breaks": {
+  "15th Street": 1,
+  "Aliso Beach": 12,
+  "Doheny State Beach": 11,
+  "Seal Beach Pier": 7,
+  "The Wedge": 1
+ }
+}

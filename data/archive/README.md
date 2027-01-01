@@ -77,3 +77,7 @@ Scoring itself lives in `server/score_archive.py` and follows
 scores existed). It reads only these files, writes `scores.json` here,
 and prints a scoreboard draft. `scores.json` is a generated summary,
 not a day snapshot; the day files remain the evidence.
+
+`server/county_history.py` counts the county postings per break from
+these files and writes `docs/county-history.json`, which the spot card
+shows. Run it after the collector each morning and commit both.
