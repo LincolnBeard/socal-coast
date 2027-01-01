@@ -554,9 +554,12 @@ body.spotview-on #tiltbtn { opacity: 0; pointer-events: none; }
 /* Waiting for data: full height, with the forecast line and the card at
    their final sizes. */
 #sheet.wait { min-height: calc(84dvh + var(--under)); }
-#sheet.wait .nws-slot #nws:empty { min-height: 53px; }
-#sheet .spot.wait { min-height: 84dvh; }
-#sheet .spot.wait .skel { margin-top: 14px; }
+#sheet.wait .nws-slot #nws:empty { min-height: 43px; margin-top: 10px; }
+.spot .skel { margin: 10px 0 0; }
+.sk-day { height: 82px; }
+.sk-water { height: 61px; }
+.spot .sk-tile { height: 213px; margin-top: 12px; }
+.sk-row { height: 55px; }
 /* The coast-wide headline opens the All spots section: plain text, no box.
    The list's own label carries the hour. */
 #sheet-top .glance-card { background: none; border: 0; padding: 0 2px; margin: 0; }
@@ -1101,6 +1104,7 @@ html[data-theme="light"] .sv-label { color: #10233c; text-shadow: 0 1px 4px rgba
   #sheet { overflow: hidden; transform: translateX(calc(-100% - 24px)); }
   #sheet.open { transform: none; }
   #sheet.wait { min-height: 0; height: calc(100dvh - var(--dock-top) - 16px); }
+  .spot .sk-tile { height: 218px; }
   body.panel-hidden #panel, body.spotview-on #sheet { transform: translateX(calc(-100% - 24px)); }
   #sheet-scrim, .sheet-handle { display: none; }
   .sheet-head { cursor: default; touch-action: auto; }

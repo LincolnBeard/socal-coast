@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v137 · shell v119";
+  const SURF_BUILD = "surf.js v138 · shell v120";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -507,6 +507,7 @@
   }
   // The second size on the card, beside the offshore one that sets the
   // call: a model in 10 m of water, not the breaking height.
+  const MOP_WAIT = '<div class="sz near"><div class="from">Nearshore wave model</div><div class="sz-n">— ft</div><div class="sz-s">&nbsp;<br>&nbsp;<br>&nbsp;</div></div>';
   function mopCol(m) {
     if (!m || m.hs_m == null) return "";
     const bits = [m.tp_s != null ? `${Math.round(m.tp_s)} s` : "", m.proxy ? "proxy" : "", m.t ? ageTxt(m.t) : ""].filter(Boolean);
@@ -3687,6 +3688,11 @@ void main(){
   // rather than lose their end; longer ones still shorten.
   const chipName = n => n.split(" / ")[0];
   const fit = n => chipName(n).length <= 20 ? " fit" : "";
+  // Side by side, an unseen copy of the longest usual line holds each
+  // chip's width from the first paint, so the data landing or the hour
+  // changing never slides a neighbor out from under a finger.
+  const chipRoom = (many, noRain) => many ? `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${noRain ? " · No rain data" : ""} · 8.5 ft</span>` : "";
+  const waitChip = (n, many) => `<button type="button" class="hs-chip wait${fit(n)}" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span>${chipRoom(many)}</button>`;
   // Chips are updated in place: a repaint must not swap one out from
   // under a finger, or send a swiped row back to its start.
   function setChips(el, chips) {
@@ -3713,9 +3719,9 @@ void main(){
     if (!lastAll || !lastAll.length) {
       // Same chips, same height, before the first load lands, so the map
       // credit above it settles once. A favorite opens its loading card.
-      const wait = "Loading…", known = favs.filter(n => allSpots().some(s => s.name === n));
-      const chips = known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">${wait}</span></button>`); // or, with none saved, the best spot
-      setChips(el, chips.length ? chips : [`<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`]);
+      const known = favs.filter(n => allSpots().some(s => s.name === n));
+      const chips = known.map(n => waitChip(n, known.length > 1)); // or, with none saved, the best spot
+      setChips(el, chips.length ? chips : [`<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">Loading…</span></div>`]);
       el.style.display = "";
       positionHomeStrip();
       return;
@@ -3725,12 +3731,9 @@ void main(){
       const v = selIdx != null ? hourView(x, selIdx) : null;
       return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score, wind: (v || x).wind, skip: (v || x).skip };
     };
-    // Three or more: the water temperature stays on the cards, so the
-    // third chip shows its edge instead of hiding past the screen's.
-    const many = favs.length > 2;
-    // Off Now the verdict changes hour by hour: an unseen copy of the
-    // longest line holds each chip's width so its neighbors stay put.
-    const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${many || x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
+    // Two or more: the water temperature stays on the cards, so the
+    // next chip's verdict fits beside the first on a phone.
+    const many = favs.length > 1;
     const chip = x => {
       const v = view(x);
       const cw = capWord(x, when), sk = skipWord(x, v, when), gap = gapNote(x, v, when);
@@ -3740,14 +3743,14 @@ void main(){
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
         : `<span class="hs-dot ${v.cls}"></span>${sk ? sk + " · " : ""}${esc(v.verdict)}${gap ? " · " + gap : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${many || x.buoyWtmp == null || gap ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
-      return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
+      return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${chipRoom(many, rainMissing(x, new Date()))}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let chips;
     // Just saved, its data still on the way.
     const waiting = favs.filter(n => !lastAll.some(x => x.spot.name === n) && allSpots().some(s => s.name === n));
     if (favData.length || waiting.length) {
-      chips = favData.map(chip).concat(waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span></button>`));
+      chips = favData.map(chip).concat(waiting.map(n => waitChip(n, many)));
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
       chips = [chip(best)];
@@ -3914,6 +3917,7 @@ void main(){
     // verdict palette (audit D-1: its green/red collided with the
     // pill on the same card). Arrows point the way the water and air
     // actually move; length grows with size.
+    if (view.verdict === "Loading") return '<svg class="dial" viewBox="0 -7 46 53" aria-hidden="true"><circle cx="23" cy="23" r="20.5" class="dial-r"/></svg>';
     if (!view.dialS && !view.dialW) return "";
     const arrow = (a, color, maxLen, dash) => {
       if (!a) return "";
@@ -3930,7 +3934,12 @@ void main(){
     // (audit C-1). The swell component and wind waves ride as the
     // subline, labeled, so the big number and the verdict agree.
     const swell = fmtFt(view.big);
-    const subBits = [];
+    // Still loading: the same rows as the finished card, empty, so the
+    // data fills them in place. Listed breaks also get the nearshore
+    // column and the wave tile; the five main spots a water temperature.
+    const wait = d.verdict === "Loading", named = L => L.some(x => x.name === d.spot.name);
+    const core = named(SPOTS), model = core || named(SPOT_LIBRARY);
+    const subBits = wait ? ["&nbsp;", "&nbsp;"] : [];
     if (view.subSwell != null) subBits.push(`${fmtFt(view.subSwell)} ft swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}`);
     else if (view.per) subBits.push(`@ ${Math.round(view.per)}s${view.dirTxt}`);
     if (view.subWw != null && view.subWw >= 0.5) subBits.push(`${fmtFt(view.subWw)} ft wind waves`);
@@ -3941,7 +3950,7 @@ void main(){
     // NWS zone text carried it until Dec 2026, when the SRF dropped
     // the field; the NWS line stays as a fallback if it returns).
     const temp = d.buoyWtmp != null ? `${Math.round(d.buoyWtmp)}°`
-      : nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? esc(nwsCache.temp.replace(/ degrees/i, "°")) : "";
+      : nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? esc(nwsCache.temp.replace(/ degrees/i, "°")) : wait && core ? "—" : "";
     const distTxt = userPos ? `<span>Distance <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " (nearest)" : ""}</b></span>` : "";
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
@@ -4012,11 +4021,10 @@ void main(){
       const del = d.spot.custom ? `<button type="button" class="rm-spot" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}">Remove</button>` : "";
       ci = `<div class="cirow">${sv}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button>${exCi ? `<span class="ci-done">Checked in</span>` : ""}${del}</div>`;
     }
-    const wait = d.verdict === "Loading"; // nothing to check in against yet
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
       <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span>${view.skip ? `<span class="v-why">${view.skip}</span>` : ""}<span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
-      <div class="sizes"><div class="sz">${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}<div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div></div>${mopCol(d.mop)}</div>
+      <div class="sizes"><div class="sz">${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}<div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div></div>${wait && model ? MOP_WAIT : mopCol(d.mop)}</div>
       ${view.buoyOld ? `<div class="src-line stale-buoy">Last buoy reading ${ageTxt(d.buoyObs)}. Using the offshore model.</div>` : view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
       <div class="cond">${dialSVG(view)}<div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${temp ? `<span>Water <b>${temp}</b></span>` : ""}${distTxt}</div></div>
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
@@ -4024,7 +4032,7 @@ void main(){
       ${dayline}
       ${waterLeads ? "" : water}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
-      ${wait ? `<div class="skel"></div><div class="skel"></div>` : ci}
+      ${wait ? `<div class="skel sk-day"></div><div class="skel sk-water"></div>${inSheet && model ? '<div class="skel sk-tile"></div>' : ""}<div class="skel sk-row"></div>` : ci}
     </div>`;
   }
   // The sheet's headline. "Best" is only said when one spot is ahead
