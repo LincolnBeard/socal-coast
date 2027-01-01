@@ -81,6 +81,9 @@
   const posting = "Ocean and bay waters are posted with warning signs. Santa Ana River mouth, 300 feet upcoast to 300 feet downcoast. Doheny State Beach at San Juan Creek.";
   // &rain=0.198: that much in 72 h at every gauge (&window=96h for another window). &outlook=elevated: a flagged outlook on a dry day.
   if (Q.has("rain")) for (const g of gauges.gauges) g.in = { "1h": 0, "24h": 0, [Q.get("window") || "72h"]: +Q.get("rain") };
+  // &olhigh=1: listed breaks get a high outlook on a day the rain rule says nothing.
+  // &ft=3.8: the buoys read that much.
+  if (Q.has("ft")) for (const x of spots.spots) x.buoy.wvht_ft = +Q.get("ft");
   if (Q.has("outlook")) Object.assign(ol, { level: Q.get("outlook"), window: { from: day(now + 86400000), to: day(now + 86400000 * 3) } });
   const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json" } });
   const real = window.fetch.bind(window);
@@ -104,8 +107,8 @@
     // &wind=1: a full wind and swell field, so the arrows on the map run.
     if (p === "/api/grid" && Q.has("wind")) { const n = 200, H = 144, f = v => Array(H).fill(v); return J({ mar: Array.from({ length: n }, () => ({ hourly: { wave_height: f(1.1), swell_wave_height: f(0.9), swell_wave_period: f(13), swell_wave_direction: f(260) } })), wx: Array.from({ length: n }, () => ({ hourly: { wind_speed_10m: f(9), wind_direction_10m: f(290) } })) }); }
     if (p === "/api/county") return J({ ok: true, postings: worst || posted ? posting : "" });
-    if (p === "/api/outlooks") return J({ breaks: worst ? [["River Jetties", 33.629, -117.957], ["Lower Trestles", 33.3853, -117.5937]].map(([name, a, b]) => ({ name, pin: [a, b], outlook: ol })) : [] });
-    if (p === "/api/mop") return J({ breaks: [{ name: "River Jetties", mop: mop("OC463", 268) }] });
+    if (p === "/api/outlooks") return J({ breaks: worst || Q.has("olhigh") ? [["River Jetties", 33.629, -117.957], ["Lower Trestles", 33.3853, -117.5937]].map(([name, a, b]) => ({ name, pin: [a, b], outlook: Q.has("olhigh") ? { level: "high", window: { from: day(now + 86400000 * 2), to: day(now + 86400000 * 6) }, reason: "Storm runoff." } : ol })) : [] });
+    if (p === "/api/mop") return J({ breaks: [{ name: "River Jetties", mop: mop("OC463", 268) }].concat(Q.has("nomop") ? [] : [{ name: "Seal Beach Pier", mop: mop("OC660", 250) }]) });
     return J({}, 404);
   };
   if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => { });

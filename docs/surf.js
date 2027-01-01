@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v137 · shell v119";
+  const SURF_BUILD = "surf.js v139 · shell v121";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -113,7 +113,12 @@
     // since opened for another spot; the sequence token decides.
     const seq = ++previewSeq;
     openPreviewSheet(loadingCard(spot));
-    loadSpot(spot).then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
+    // Tapped before the coast has loaded, it waits for the same water and
+    // nearshore feeds the saved spots do: without them the card missed
+    // its outlook cap, and never caught up.
+    const soon = p => Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
+    Promise.all([countyDoc || refreshCountyPosted(), soon(fetchOutlooks()), soon(fetchMop())]).then(() => loadSpot(spot))
+      .then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
   }
   const $ = (s, r) => (r || document).querySelector(s);
   // A pinch on the map zooms the map. Anywhere else it may zoom the page.
@@ -507,6 +512,7 @@
   }
   // The second size on the card, beside the offshore one that sets the
   // call: a model in 10 m of water, not the breaking height.
+  const MOP_WAIT = '<div class="sz near"><div class="from">Nearshore wave model</div><div class="sz-n">— ft</div><div class="sz-s">&nbsp;<br>&nbsp;<br>&nbsp;</div></div>';
   function mopCol(m) {
     if (!m || m.hs_m == null) return "";
     const bits = [m.tp_s != null ? `${Math.round(m.tp_s)} s` : "", m.proxy ? "proxy" : "", m.t ? ageTxt(m.t) : ""].filter(Boolean);
@@ -1099,72 +1105,46 @@
     else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
   }
   // ---------------- cold-open intro (research/LOAD_INTRO_BRIEF.md) ----------------
-  // A short brand beat over the app, which keeps booting underneath on
-  // its normal path. index.html decided cold open before first paint and
-  // painted the bare gradient; this fills it with clones of the capsule's
-  // own mark and wordmark (his outlined paths, no webfont), plays the
-  // beats, or under REDUCED (the live flag above, read here at play
-  // time) holds them still for about 600 ms, then fades it out and
-  // removes it. Its clock is its own: it never waits on data. A tap
-  // anywhere skips straight to the fade.
+  // A short brand beat over the app, which boots underneath. index.html
+  // holds the lockup and glass.css plays it from the first paint; this only
+  // decides when it leaves: every beat done, the finished lockup held 400 ms,
+  // and the map drawn (Kevin's call, Jan 1, 2027; it used to leave on a timer).
+  // The CSS cap ends it at 6 s regardless. A tap skips straight to the fade.
+  let introAt = () => 0; // ms into the intro, 0 when it is not up
+  let introHold = false; // the app is about to reload itself: do not leave yet
   (function intro() {
     const el = document.getElementById("intro"), root = document.documentElement;
     if (!el) return;
-    const done = () => { el.remove(); root.classList.remove("intro"); };
+    const done = () => { el.remove(); root.classList.remove("intro"); introAt = () => 0; };
     if (!root.classList.contains("intro")) { done(); return; } // not a cold open: it was never shown
-    const cs = getComputedStyle(root), tok = v => parseFloat(cs.getPropertyValue(v)) || 0;
-    const d3 = tok("--dur-3");
-    let out = false, timer = 0;
+    const anims = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
+    const cap = anims.find(a => a.animationName === "in-cap");
+    if (cap && cap.playState === "finished") { done(); return; } // scripts came after the cap
+    el.addEventListener("animationend", e => { if (e.animationName === "in-cap") done(); });
+    const from = parseFloat(root.style.getPropertyValue("--in-at")) || 0;
+    // From its start time, not currentTime, which stands still whenever the
+    // booting map holds up a frame. Not started yet counts as 1.
+    introAt = () => from + Math.max(1, cap && cap.startTime != null ? performance.now() - cap.startTime : 0);
+    let out = false;
     function exit() {
-      if (out) return; out = true; clearTimeout(timer);
+      if (out || introHold) return; out = true; introAt = () => 0;
       el.classList.add("in-out"); // the --dur-3 fade; it keeps taking taps until it is removed
-      setTimeout(done, d3);
+      setTimeout(done, parseFloat(getComputedStyle(root).getPropertyValue("--dur-3")) || 0);
     }
-    // Scripts that arrive late (slow network) find the bare gradient has
-    // already stood a while: no beats, just the fade. 1.8 s leaves the
-    // full intro (about 2.1 s) room to end before the 4 s CSS failsafe.
-    if (performance.now() > 1800) { exit(); return; }
-    const stack = el.querySelector(".in-stack");
-    const mark = document.querySelector("#brand .logo .mark");
-    if (mark) {
-      const m = mark.cloneNode(true);
-      m.setAttribute("class", "in-mark"); m.removeAttribute("width"); m.removeAttribute("height");
-      stack.appendChild(m);
-    }
-    // Beat 2: the wordmark's outlined paths rise in left to right, 60 ms
-    // apart. Their order in the file is not left to right, so --i comes
-    // from each path's measured left edge.
-    const word = document.querySelector("#brand .logo .word");
-    let letters = 0;
-    if (word) {
-      const w = word.cloneNode(true);
-      w.setAttribute("class", "in-word"); w.removeAttribute("height");
-      stack.appendChild(w);
-      const ps = [...w.querySelectorAll("path")];
-      const x = p => { try { return p.getBBox().x; } catch (e) { return 0; } };
-      ps.map((p, i) => ({ p, x: x(p), i })).sort((a, b) => a.x - b.x || a.i - b.i).forEach((o, k) => o.p.style.setProperty("--i", k));
-      letters = ps.length;
-    }
-    const d2 = tok("--dur-2");
-    const wordEnd = letters ? d2 + (letters - 1) * 60 + d3 : 0; // last path: starts at --dur-2 + 5 x 60, runs --dur-3
-    // Beat 3: one thin swell line under the wordmark draws across once
-    // (a stroke draw, the wave-front lines' gesture on the map). It starts
-    // as the last letter is landing, --dur-2 after that letter starts.
-    const swell = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    swell.setAttribute("class", "in-swell"); swell.setAttribute("viewBox", "0 0 260 16"); swell.setAttribute("aria-hidden", "true");
-    swell.innerHTML = '<path d="M3 10 C 38 3, 72 3, 108 9 S 176 15, 214 8 S 250 4, 257 6" pathLength="1"/>';
-    swell.style.setProperty("--in-lag", (letters ? (letters - 1) * 60 : 0) + "ms");
-    stack.appendChild(swell);
-    const swellEnd = d2 + (letters ? (letters - 1) * 60 : 0) + d2 + (d2 + d3); // starts 2 x --dur-2 + 5 x 60 = 780, draws --dur-2 + --dur-3 = 580
-    const beatsEnd = Math.max(d3 * 1.5, wordEnd, swellEnd); // the mark's rise, the word's last path, the swell line
-    // Beat 4: hold the finished lockup about 400 ms, then the --dur-3
-    // fade reveals the map in whatever state the app has reached.
-    // Timeline: beats done 1360 ms, fade at 1760, gone at 2100 (about 2.2 s).
-    const HOLD = 400;
     el.addEventListener("pointerdown", exit);
-    if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade
-    el.classList.add("in-play");
-    timer = setTimeout(exit, beatsEnd + HOLD);
+    const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+    const beats = anims.filter(a => /^in-(mark|letter|wipe)$/.test(a.animationName)).map(a => a.finished);
+    // Lockup complete at 1360 ms, held to 1760. Under Reduce Motion there
+    // are no beats: the still lockup stands 600 ms.
+    const played = Promise.all(beats).then(() => wait((beats.length ? 1760 : 600) - introAt()));
+    const m = window.__socalMap;
+    // "load" may already have fired before this script arrived, so any
+    // later frame with everything in also counts.
+    const drawn = !m || m.loaded() ? null : new Promise(r => {
+      const look = () => { if (m.loaded()) { m.off("render", look); r(); } };
+      m.on("render", look); m.once("load", r);
+    });
+    Promise.all([played, drawn]).then(exit, exit);
   })();
   const nowIdx = () => ptParts(Date.now()).h;
   const selDate = () => new Date(ptMidnight().getTime() + selIdx * 3600000);
@@ -3687,6 +3667,11 @@ void main(){
   // rather than lose their end; longer ones still shorten.
   const chipName = n => n.split(" / ")[0];
   const fit = n => chipName(n).length <= 20 ? " fit" : "";
+  // Side by side, an unseen copy of the longest usual line holds each
+  // chip's width from the first paint, so the data landing or the hour
+  // changing never slides a neighbor out from under a finger.
+  const chipRoom = (many, noRain) => many ? `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${noRain ? " · No rain data" : ""} · 8.5 ft</span>` : "";
+  const waitChip = (n, many) => `<button type="button" class="hs-chip wait${fit(n)}" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span>${chipRoom(many)}</button>`;
   // Chips are updated in place: a repaint must not swap one out from
   // under a finger, or send a swiped row back to its start.
   function setChips(el, chips) {
@@ -3713,9 +3698,9 @@ void main(){
     if (!lastAll || !lastAll.length) {
       // Same chips, same height, before the first load lands, so the map
       // credit above it settles once. A favorite opens its loading card.
-      const wait = "Loading…", known = favs.filter(n => allSpots().some(s => s.name === n));
-      const chips = known.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">${wait}</span></button>`); // or, with none saved, the best spot
-      setChips(el, chips.length ? chips : [`<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">${wait}</span></div>`]);
+      const known = favs.filter(n => allSpots().some(s => s.name === n));
+      const chips = known.map(n => waitChip(n, known.length > 1)); // or, with none saved, the best spot
+      setChips(el, chips.length ? chips : [`<div class="hs-chip wait"><span class="hs-l1">Best spot right now</span><span class="hs-l2">Loading…</span></div>`]);
       el.style.display = "";
       positionHomeStrip();
       return;
@@ -3725,12 +3710,9 @@ void main(){
       const v = selIdx != null ? hourView(x, selIdx) : null;
       return { cls: v ? v.cls : x.cls, verdict: v ? v.verdict : x.verdict, tot: v ? v.tot : x.totalFt, score: v ? v.score : x.score, wind: (v || x).wind, skip: (v || x).skip };
     };
-    // Three or more: the water temperature stays on the cards, so the
-    // third chip shows its edge instead of hiding past the screen's.
-    const many = favs.length > 2;
-    // Off Now the verdict changes hour by hour: an unseen copy of the
-    // longest line holds each chip's width so its neighbors stay put.
-    const room = x => selIdx == null ? "" : `<span class="hs-room" aria-hidden="true"><span class="hs-dot"></span>Pick your window${rainMissing(x, new Date()) ? " · No rain data" : ""} · 8.5 ft${many || x.buoyWtmp == null || rainMissing(x, new Date()) ? "" : " · 63°"}</span>`;
+    // Two or more: the water temperature stays on the cards, so the
+    // next chip's verdict fits beside the first on a phone.
+    const many = favs.length > 1;
     const chip = x => {
       const v = view(x);
       const cw = capWord(x, when), sk = skipWord(x, v, when), gap = gapNote(x, v, when);
@@ -3740,14 +3722,14 @@ void main(){
       const l2 = cw
         ? `<span class="hs-dot ${v.cls}"></span>${esc(cw.charAt(0).toUpperCase() + cw.slice(1))} · ${esc(v.verdict)}`
         : `<span class="hs-dot ${v.cls}"></span>${sk ? sk + " · " : ""}${esc(v.verdict)}${gap ? " · " + gap : ""}${v.tot == null ? "" : " · " + fmtFt(v.tot) + " ft"}${many || x.buoyWtmp == null || gap ? "" : " · " + Math.round(x.buoyWtmp) + "°"}`;
-      return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${room(x)}</button>`;
+      return `<button type="button" class="hs-chip${fit(x.spot.name)}" data-hs="${esc(x.spot.name)}"><span class="hs-l1">${favs.includes(x.spot.name) ? "★ " : ""}${esc(chipName(x.spot.name))}</span><span class="hs-l2">${l2}</span>${chipRoom(many, rainMissing(x, new Date()))}</button>`;
     };
     const favData = favs.map(n => lastAll.find(x => x.spot.name === n)).filter(Boolean);
     let chips;
     // Just saved, its data still on the way.
     const waiting = favs.filter(n => !lastAll.some(x => x.spot.name === n) && allSpots().some(s => s.name === n));
     if (favData.length || waiting.length) {
-      chips = favData.map(chip).concat(waiting.map(n => `<button type="button" class="hs-chip wait" data-hs="${esc(n)}"><span class="hs-l1">★ ${esc(chipName(n))}</span><span class="hs-l2">Loading…</span></button>`));
+      chips = favData.map(chip).concat(waiting.map(n => waitChip(n, many)));
     } else {
       const best = [...lastAll].sort((a, b) => view(b).score - view(a).score)[0];
       chips = [chip(best)];
@@ -3914,6 +3896,7 @@ void main(){
     // verdict palette (audit D-1: its green/red collided with the
     // pill on the same card). Arrows point the way the water and air
     // actually move; length grows with size.
+    if (view.verdict === "Loading") return '<svg class="dial" viewBox="0 -7 46 53" aria-hidden="true"><circle cx="23" cy="23" r="20.5" class="dial-r"/></svg>';
     if (!view.dialS && !view.dialW) return "";
     const arrow = (a, color, maxLen, dash) => {
       if (!a) return "";
@@ -3930,7 +3913,12 @@ void main(){
     // (audit C-1). The swell component and wind waves ride as the
     // subline, labeled, so the big number and the verdict agree.
     const swell = fmtFt(view.big);
-    const subBits = [];
+    // Still loading: the same rows as the finished card, empty, so the
+    // data fills them in place. Listed breaks also get the nearshore
+    // column and the wave tile; the five main spots a water temperature.
+    const wait = d.verdict === "Loading", named = L => L.some(x => x.name === d.spot.name);
+    const core = named(SPOTS), model = core || named(SPOT_LIBRARY);
+    const subBits = wait ? ["&nbsp;", "&nbsp;"] : [];
     if (view.subSwell != null) subBits.push(`${fmtFt(view.subSwell)} ft swell${view.per ? ` @ ${Math.round(view.per)}s` : ""}${view.dirTxt}`);
     else if (view.per) subBits.push(`@ ${Math.round(view.per)}s${view.dirTxt}`);
     if (view.subWw != null && view.subWw >= 0.5) subBits.push(`${fmtFt(view.subWw)} ft wind waves`);
@@ -3941,7 +3929,7 @@ void main(){
     // NWS zone text carried it until Dec 2026, when the SRF dropped
     // the field; the NWS line stays as a fallback if it returns).
     const temp = d.buoyWtmp != null ? `${Math.round(d.buoyWtmp)}°`
-      : nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? esc(nwsCache.temp.replace(/ degrees/i, "°")) : "";
+      : nwsCache && nwsCache.temp && nwsTempPlausible(nwsCache.temp) ? esc(nwsCache.temp.replace(/ degrees/i, "°")) : wait && core ? "—" : "";
     const distTxt = userPos ? `<span>Distance <b>${distMi(userPos.lat, userPos.lon, d.spot.lat, d.spot.lon).toFixed(1)} mi${isNearest ? " (nearest)" : ""}</b></span>` : "";
     // Water conditions: the rain story, told as what it means for getting
     // in. Runoff state, the rain behind it, and the water temperature.
@@ -4012,11 +4000,10 @@ void main(){
       const del = d.spot.custom ? `<button type="button" class="rm-spot" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}">Remove</button>` : "";
       ci = `<div class="cirow">${sv}<button type="button" class="ci-open" data-ci="${esc(d.spot.name)}">${exCi ? "Edit check-in" : "Check in"}</button>${exCi ? `<span class="ci-done">Checked in</span>` : ""}${del}</div>`;
     }
-    const wait = d.verdict === "Loading"; // nothing to check in against yet
     return `<div class="spot${fav ? " fav" : ""}${wait ? " wait" : ""}">
       <div class="top">${inSheet ? "" : `<span class="name">${esc(d.spot.name)}</span>`}<span class="verdict ${view.cls}">${esc(view.verdict)}</span>${view.skip ? `<span class="v-why">${view.skip}</span>` : ""}<span class="top-r">${d.spot.custom && !inSheet ? `<button class="del" data-del="${esc(d.spot.name)}" aria-label="Remove ${esc(d.spot.name)}" title="Remove this spot">×</button>` : ""}<button class="star${fav ? " on" : ""}" data-fav="${esc(d.spot.name)}" aria-label="Save ${esc(d.spot.name)} as a favorite" title="Save as favorite">${fav ? "★" : "☆"}</button></span></div>
       ${waterLeads ? water : ""}
-      <div class="sizes"><div class="sz">${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}<div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div></div>${mopCol(d.mop)}</div>
+      <div class="sizes"><div class="sz">${inSheet ? `<div class="from">${esc(view.from)}</div>` : ""}<div class="big${view.stale ? " stale" : ""}">${swell} ft${subLine}</div></div>${wait && model ? MOP_WAIT : mopCol(d.mop)}</div>
       ${view.buoyOld ? `<div class="src-line stale-buoy">Last buoy reading ${ageTxt(d.buoyObs)}. Using the offshore model.</div>` : view.stale ? `<div class="src-line stale-buoy">Buoy reading is old: ${ageTxt(d.buoyObs)}</div>` : ""}
       <div class="cond">${dialSVG(view)}<div class="grid"><span>Wind <b>${windTxt}</b></span><span>Tide <b>${tideTxt}</b></span>${temp ? `<span>Water <b>${temp}</b></span>` : ""}${distTxt}</div></div>
       ${view.why.length && !(waterLeads && water) ? `<div class="why">${esc(view.why[0])}</div>` : ""}
@@ -4024,7 +4011,7 @@ void main(){
       ${dayline}
       ${waterLeads ? "" : water}
       ${inSheet && d.mop && d.mop.hs_m != null ? '<div data-meshtile></div>' : ""}
-      ${wait ? `<div class="skel"></div><div class="skel"></div>` : ci}
+      ${wait ? `<div class="skel sk-day"></div><div class="skel sk-water"></div>${inSheet && model ? '<div class="skel sk-tile"></div>' : ""}<div class="skel sk-row"></div>` : ci}
     </div>`;
   }
   // The sheet's headline. "Best" is only said when one spot is ahead
@@ -4165,6 +4152,10 @@ void main(){
             sessionStorage.setItem("socal-sw-reload", String(Date.now()));
           } catch (e) { }
           swReloading = true;
+          // Mid-intro, it stays up until this page goes (the reload can take
+          // a second to land) and the next page picks it up right there.
+          introHold = true;
+          addEventListener("pagehide", () => { const at = introAt(); if (at) try { sessionStorage.setItem("socal-intro-at", String(Math.round(at))); } catch (e) { } });
           location.reload();
         });
         navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

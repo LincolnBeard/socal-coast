@@ -51,6 +51,13 @@ Each day file holds:
   46224 (SGX) and 46222 (LOX) as derived partitions plus the raw
   file hash. Verification-only until its cycle and paired gates
   pass; not a scored source yet.
+- `pier_wind` (from collector v8): measured wind at San Clemente Pier
+  from volunteer station FW1327, through the National Weather Service
+  API. Each file holds the three full local days before its date, so
+  days overlap on purpose and a missed morning loses nothing. Speeds
+  are in km/h as returned. Optional: if the station goes quiet the
+  section records an error and the day's health is unaffected. Used
+  for grading the wind forecast only, never by the app.
 - `health` (from collector v7): provenance assertions and primary
   completeness for the day. Empty outlooks are a labeled hole that
   fails, never a quiet ok. Late captures live in a separate

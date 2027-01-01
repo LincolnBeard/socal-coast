@@ -12,6 +12,8 @@ const FLOWS = {
   "home-worst": { q: "data=worst" },
   "home-down": { q: "data=down" },
   "home-empty": { q: "data=empty" },
+  "home-so-so": { q: "data=demo&ft=3.8", run: async p => { for (const v of [4, 40, 90]) { await p.locator("#sc-range").fill(String(v)); await wait(p, 900); } await p.locator("#sc-now").click(); await wait(p, 900); } },
+  "home-many": { q: "data=many" },
   "terms": { page: "/terms.html" },
   "sheet-spot": { q: "data=demo", run: async p => { await chip(p, "Blackies"); await wait(p, 3500); } },
   "sheet-outlet": { q: "data=worst", run: async p => { await chip(p, "River Jetties"); await wait(p, 3500); } },
@@ -24,6 +26,9 @@ const FLOWS = {
   "search": { q: "data=demo", run: async p => { await p.locator("#btn-search:visible, #searchfield:visible").first().click(); await wait(p, 900); await p.locator(".so-in").fill("1400"); await p.locator(".so-in").press("Enter"); await wait(p, 3000); } },
   "checkin": { q: "data=demo", run: async p => { await chip(p, "Huntington"); await wait(p, 2500); await p.locator("[data-ci]").first().click(); await wait(p, 1200); await p.locator("[data-ci-rate=right]").click(); await wait(p, 1200); await p.locator("[data-ci-size='2']").click(); await wait(p, 900); await p.locator("[data-ci-water]").first().click(); await wait(p, 900); await p.locator("#sheet-card .ci-save").last().click(); await wait(p, 1500); } },
   "drawer": { q: "data=demo", run: async p => { await p.locator("#btn-panel, .hdr-buttons button").last().click(); await wait(p, 1500); for (const t of await p.locator("#panel [role=tab], .tabs button, #tabs button").all()) { if (await t.isVisible()) { await t.click(); await wait(p, 900); } } } },
+  "sheet-switch": { q: "data=demo", run: async p => { for (const s of ["Blackies", "Huntington", "Blackies"]) { if (p.viewportSize().width < 761 && await p.locator(".sheet-x").isVisible()) { await p.locator(".sheet-x").click(); await wait(p, 900); } await chip(p, s); await wait(p, 2500); } } },
+  "sheet-all": { q: "data=demo", run: async p => { await chip(p, "Blackies"); await wait(p, 2500); await p.evaluate(() => { const e = document.querySelector("#sheet-body"); e.scrollTop = e.scrollHeight; }); await wait(p, 2500); } },
+  "drawer-to-sheet": { q: "data=demo", run: async p => { if (p.viewportSize().width < 761) return; await p.locator("#btn-panel, .hdr-buttons button").last().click(); await wait(p, 1500); await chip(p, "Blackies"); await wait(p, 2500); await p.locator("#btn-panel, .hdr-buttons button").last().click(); await wait(p, 1500); } },
   "theme": { q: "data=demo", run: async p => { await p.locator("#btn-theme").click(); await wait(p, 1500); } },
 };
 const observe = () => {

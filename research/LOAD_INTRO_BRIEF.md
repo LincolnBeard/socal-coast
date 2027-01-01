@@ -66,3 +66,18 @@ the other side)
 - No sound, no haptics (the web app has none), no progress bar or
   percentage: the intro is timed, not a loading indicator, and it
   must never claim the app is still loading when it is not.
+
+## Changed Jan 1, 2027 (Kevin's call: the intro plays in full before the app shows)
+
+- The splash now waits for the map. It leaves when every beat is done, the
+  lockup has held 400 ms and the map has drawn, or at 6 s at the latest.
+  This replaces "the splash never gates the app" and "exits on its own
+  schedule" above. It still does not wait for forecast data.
+- The lockup sits in index.html and plays from the first paint in CSS, so a
+  slow connection no longer shows a bare gradient and skips the beats.
+- While the map is still loading after the hold, the swell line rides gently.
+- The app's own reload after a deploy keeps the splash up and the next page
+  resumes it where it stopped.
+- The swell line is uncovered by a sliding box, not a stroke draw, so every
+  beat is transform and opacity.
+- Check with shots/intro/run.js.

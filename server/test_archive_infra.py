@@ -323,7 +323,7 @@ class CollectorSalvageTests(unittest.TestCase):
 
     def test_assemble_late_moves_payload_to_late_arm(self):
         fns = {name: (lambda: {"spots": {"A": {}}})
-               for name in ca.EXPECTED_SECTIONS}
+               for name in ca.EXPECTED_SECTIONS + ca.OPTIONAL_SECTIONS}
         started = datetime(2026, 12, 19, 20, 0, tzinfo=timezone.utc)
         window = ca._primary_window("2026-12-19", started)
         self.assertFalse(window["primary_eligible"])
@@ -337,15 +337,82 @@ class CollectorSalvageTests(unittest.TestCase):
 
     def test_assemble_primary_keeps_payload(self):
         fns = {name: (lambda: {"spots": {"A": {}}})
-               for name in ca.EXPECTED_SECTIONS}
+               for name in ca.EXPECTED_SECTIONS + ca.OPTIONAL_SECTIONS}
         started = datetime(2026, 12, 19, 14, 12, tzinfo=timezone.utc)
         window = ca._primary_window("2026-12-19", started)
         self.assertTrue(window["primary_eligible"])
+        # The deadline is checked against the real clock.
+        window["deadline"] = (datetime.now(timezone.utc)
+                              + timedelta(minutes=5)).isoformat()
         with mock.patch.object(ca, "_section_fns", lambda day: fns):
             doc = ca._assemble("2026-12-19", started, window)
         self.assertNotIn("late_arm", doc)
         self.assertEqual(doc["openmeteo"]["capture"]["arm"], "primary")
         self.assertIn("started_at", doc["openmeteo"]["capture"])
+
+
+    def test_quiet_pier_station_never_counts(self):
+        def dead():
+            raise ValueError("no wind readings from the pier station")
+        fns = {name: (lambda: {"spots": {"A": {}}})
+               for name in ca.EXPECTED_SECTIONS}
+        started = datetime(2026, 12, 19, 14, 12, tzinfo=timezone.utc)
+        window = ca._primary_window("2026-12-19", started)
+        # The deadline is checked against the real clock.
+        window["deadline"] = (datetime.now(timezone.utc)
+                              + timedelta(minutes=5)).isoformat()
+        results = []
+        for pier in (lambda: {"rows": []}, dead):
+            with mock.patch.object(ca, "_section_fns",
+                                   lambda day: {**fns, "pier_wind": pier}):
+                doc = ca._assemble("2026-12-19", started, window)
+            results.append((doc["pier_wind"]["status"],
+                            ah.day_completeness(doc),
+                            ah.provenance_assertions(doc)["failures"]))
+        self.assertEqual([r[0] for r in results], ["ok", "error"])
+        self.assertEqual(results[0][1:], results[1][1:])
+        self.assertNotIn("pier_wind", results[1][1]["missing_or_failed"])
+
+
+class PierWindTests(unittest.TestCase):
+    @staticmethod
+    def _obs(t, speed, unit="wmoUnit:km_h-1"):
+        return {"properties": {
+            "timestamp": t,
+            "windSpeed": {"value": speed, "unitCode": unit,
+                          "qualityControl": "V"},
+            "windDirection": {"value": 280},
+            "windGust": {"value": None, "unitCode": unit}}}
+
+    def _run(self, *obs):
+        with mock.patch.object(ca, "get_json",
+                               return_value={"features": list(obs)}) as g:
+            out = ca.section(lambda: ca.pier_wind("2026-12-31"))
+        self.url = g.call_args[0][0]
+        return out
+
+    def test_three_local_days_sorted_and_counted(self):
+        out = self._run(
+            self._obs("2026-12-31T07:45:00+00:00", 10.0),  # Dec 30, 11:45 PM PT
+            self._obs("2026-12-28T08:00:00+00:00", 5.0),   # Dec 28, midnight PT
+            self._obs("2026-12-28T07:45:00+00:00", 5.0),   # Dec 27: outside
+            self._obs("2026-12-31T08:00:00+00:00", 5.0),   # Dec 31: outside
+            self._obs("2026-12-29T20:00:00+00:00", None))  # kept, not counted
+        self.assertEqual(out["status"], "ok")
+        self.assertIn("start=2026-12-28T08:00:00Z&end=2026-12-31T08:00:00Z",
+                      self.url)
+        self.assertEqual(len(out["rows"]), 3)
+        self.assertEqual(out["rows"][0][1], 5.0)
+        self.assertEqual(out["readings_by_local_day"], {
+            "2026-12-28": 1, "2026-12-29": 0, "2026-12-30": 1})
+
+    def test_silence_and_changed_unit_are_errors(self):
+        self.assertEqual(self._run()["status"], "error")
+        self.assertEqual(self._run(self._obs(
+            "2026-12-29T20:00:00+00:00", None))["status"], "error")
+        out = self._run(self._obs("2026-12-29T20:00:00+00:00", 3.0,
+                                  "wmoUnit:m_s-1"))
+        self.assertIn("unexpected wind unit", out["error"])
 
 
 class ScaleGapTests(unittest.TestCase):
