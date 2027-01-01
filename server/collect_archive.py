@@ -65,6 +65,10 @@ owns the only record; this script is the archive. It stores:
              the raw file hash, never the raw spectra.
              Verification-only until the 14-cycle and 30-day
              paired gates pass (swarm item 11).
+  pier_wind  From v8: measured wind at San Clemente Pier (volunteer
+             station FW1327, via the NWS API), the three full local
+             days before the archive date. Optional: an outage is
+             recorded but never fails the day.
 
 From v7 (Batch A archive infra, swarm items 5 and 8-12): every
 section carries per-part capture times and an arm label. The
@@ -116,8 +120,11 @@ import spectral_partitions  # noqa: E402
 
 UA = {"User-Agent": "socal-coast-archive/1.0 (daily verification snapshot)"}
 PT = ZoneInfo("America/Los_Angeles")
-COLLECTOR_VERSION = "v7"
+COLLECTOR_VERSION = "v8"
 EXPECTED_SECTIONS = list(archive_health.EXPECTED_SECTIONS_V7)
+# Captured after the expected sections, and never counted in
+# completeness or health: a volunteer station can go quiet.
+OPTIONAL_SECTIONS = ["pier_wind"]
 SCHEDULED_HOUR, SCHEDULED_MINUTE = 6, 12
 PRIMARY_WINDOW_MIN = 60
 PRIMARY_START_TOLERANCE_MIN = 30
@@ -699,6 +706,55 @@ def usgs(day):
             "day_local": start.strftime("%Y-%m-%d"), "gauges": out}
 
 
+PIER_WIND_STATION = "F1327"
+PIER_WIND_DAYS = 3
+
+
+def pier_wind(day):
+    # Measured wind for grading the wind start time
+    # (San Clemente Pier, a volunteer station shared through the NWS).
+    # The API keeps about 7 days, so each file holds the 3 full local
+    # days before the archive date; the overlap is deliberate, so one
+    # or two missed mornings lose nothing. Values as returned (km/h).
+    # Sensor height and placement are unknown.
+    end = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=PT)
+    start = end - timedelta(days=PIER_WIND_DAYS)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    doc = get_json(f"https://api.weather.gov/stations/{PIER_WIND_STATION}"
+                   f"/observations?start={start.astimezone(timezone.utc).strftime(fmt)}"
+                   f"&end={end.astimezone(timezone.utc).strftime(fmt)}&limit=500")
+    rows, days = [], {}
+    for i in range(PIER_WIND_DAYS):
+        days[(start + timedelta(days=i)).strftime("%Y-%m-%d")] = 0
+    for f in doc.get("features") or []:
+        p = f.get("properties") or {}
+        speed, direction, gust = (p.get(k) or {} for k in
+                                  ("windSpeed", "windDirection", "windGust"))
+        try:
+            local = datetime.fromisoformat(p["timestamp"]).astimezone(PT)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not start <= local < end:
+            continue
+        for q in (speed, gust):
+            if q.get("value") is not None and q.get("unitCode") != "wmoUnit:km_h-1":
+                raise ValueError(f"unexpected wind unit {q.get('unitCode')!r}")
+        rows.append([p["timestamp"], speed.get("value"),
+                     direction.get("value"), gust.get("value"),
+                     speed.get("qualityControl")])
+        if speed.get("value") is not None:
+            days[local.strftime("%Y-%m-%d")] += 1
+    if not any(days.values()):
+        raise ValueError("no wind readings from the pier station")
+    rows.sort(key=lambda r: datetime.fromisoformat(r[0]))
+    return {"source": "FW1327 San Clemente Pier, volunteer station via "
+                      "api.weather.gov (APRSWXNET)",
+            "station": PIER_WIND_STATION, "lat": 33.4192, "lon": -117.621,
+            "columns": ["time", "speed_kmh", "direction_deg", "gust_kmh",
+                        "speed_qc"],
+            "readings_by_local_day": days, "rows": rows}
+
+
 def _parse_county(html_doc):
     """County page to (plain text, sections)."""
     t = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html_doc)
@@ -1002,6 +1058,7 @@ def _section_fns(day):
         "ochca": lambda: ochca(day),
         "cdip_mop": lambda: cdip_mop(day),
         "nwps": nwps,
+        "pier_wind": lambda: pier_wind(day),
     }
 
 
@@ -1030,7 +1087,7 @@ def _assemble(day, started, window, only_sections=None):
     deadline = datetime.fromisoformat(window["deadline"])
     eligible = window["primary_eligible"]
     fns = _section_fns(day)
-    names = only_sections or EXPECTED_SECTIONS
+    names = only_sections or EXPECTED_SECTIONS + OPTIONAL_SECTIONS
     doc = {"meta": {
         "date": day,
         "captured_at": started.isoformat(),
@@ -1043,7 +1100,8 @@ def _assemble(day, started, window, only_sections=None):
                 "derived partitions + driver attrs, county ledger, "
                 "outlook provenance + explicit outlook_status, "
                 "per-part capture times with primary/late arms, "
-                "NWPS derived partitions. See "
+                "NWPS derived partitions. v8 adds pier_wind, "
+                "optional and outside completeness. See "
                 "research/ARCHIVE_INFRA_BATCH_A.md.",
     }}
     late_arm = {}
