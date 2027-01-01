@@ -113,7 +113,12 @@
     // since opened for another spot; the sequence token decides.
     const seq = ++previewSeq;
     openPreviewSheet(loadingCard(spot));
-    loadSpot(spot).then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
+    // Tapped before the coast has loaded, it waits for the same water and
+    // nearshore feeds the saved spots do: without them the card missed
+    // its outlook cap, and never caught up.
+    const soon = p => Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
+    Promise.all([countyDoc || refreshCountyPosted(), soon(fetchOutlooks()), soon(fetchMop())]).then(() => loadSpot(spot))
+      .then(d => { if (seq === previewSeq) openPreviewSheet(d); }).catch(() => { if (seq === previewSeq) closeSheet(); });
   }
   const $ = (s, r) => (r || document).querySelector(s);
   // A pinch on the map zooms the map. Anywhere else it may zoom the page.
