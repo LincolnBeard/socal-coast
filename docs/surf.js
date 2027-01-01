@@ -15,7 +15,7 @@
   // Build stamp shown in Sources for on-device diagnosis
   // (Kevin 2026-12-18). Keep in step with the surf.js ?v= in
   // index.html and CACHE in sw.js on every version bump.
-  const SURF_BUILD = "surf.js v138 · shell v120";
+  const SURF_BUILD = "surf.js v139 · shell v121";
   const SPOTS = [
     { name: "Blackies / Newport Pier", lat: 33.607, lon: -117.929 },
     { name: "Newport, low 30s", lat: 33.618, lon: -117.945 },
@@ -1105,72 +1105,46 @@
     else if (reducedMQ.addListener) reducedMQ.addListener(onReducedChange);
   }
   // ---------------- cold-open intro (research/LOAD_INTRO_BRIEF.md) ----------------
-  // A short brand beat over the app, which keeps booting underneath on
-  // its normal path. index.html decided cold open before first paint and
-  // painted the bare gradient; this fills it with clones of the capsule's
-  // own mark and wordmark (his outlined paths, no webfont), plays the
-  // beats, or under REDUCED (the live flag above, read here at play
-  // time) holds them still for about 600 ms, then fades it out and
-  // removes it. Its clock is its own: it never waits on data. A tap
-  // anywhere skips straight to the fade.
+  // A short brand beat over the app, which boots underneath. index.html
+  // holds the lockup and glass.css plays it from the first paint; this only
+  // decides when it leaves: every beat done, the finished lockup held 400 ms,
+  // and the map drawn (Kevin's call, Jan 1, 2027; it used to leave on a timer).
+  // The CSS cap ends it at 6 s regardless. A tap skips straight to the fade.
+  let introAt = () => 0; // ms into the intro, 0 when it is not up
+  let introHold = false; // the app is about to reload itself: do not leave yet
   (function intro() {
     const el = document.getElementById("intro"), root = document.documentElement;
     if (!el) return;
-    const done = () => { el.remove(); root.classList.remove("intro"); };
+    const done = () => { el.remove(); root.classList.remove("intro"); introAt = () => 0; };
     if (!root.classList.contains("intro")) { done(); return; } // not a cold open: it was never shown
-    const cs = getComputedStyle(root), tok = v => parseFloat(cs.getPropertyValue(v)) || 0;
-    const d3 = tok("--dur-3");
-    let out = false, timer = 0;
+    const anims = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
+    const cap = anims.find(a => a.animationName === "in-cap");
+    if (cap && cap.playState === "finished") { done(); return; } // scripts came after the cap
+    el.addEventListener("animationend", e => { if (e.animationName === "in-cap") done(); });
+    const from = parseFloat(root.style.getPropertyValue("--in-at")) || 0;
+    // From its start time, not currentTime, which stands still whenever the
+    // booting map holds up a frame. Not started yet counts as 1.
+    introAt = () => from + Math.max(1, cap && cap.startTime != null ? performance.now() - cap.startTime : 0);
+    let out = false;
     function exit() {
-      if (out) return; out = true; clearTimeout(timer);
+      if (out || introHold) return; out = true; introAt = () => 0;
       el.classList.add("in-out"); // the --dur-3 fade; it keeps taking taps until it is removed
-      setTimeout(done, d3);
+      setTimeout(done, parseFloat(getComputedStyle(root).getPropertyValue("--dur-3")) || 0);
     }
-    // Scripts that arrive late (slow network) find the bare gradient has
-    // already stood a while: no beats, just the fade. 1.8 s leaves the
-    // full intro (about 2.1 s) room to end before the 4 s CSS failsafe.
-    if (performance.now() > 1800) { exit(); return; }
-    const stack = el.querySelector(".in-stack");
-    const mark = document.querySelector("#brand .logo .mark");
-    if (mark) {
-      const m = mark.cloneNode(true);
-      m.setAttribute("class", "in-mark"); m.removeAttribute("width"); m.removeAttribute("height");
-      stack.appendChild(m);
-    }
-    // Beat 2: the wordmark's outlined paths rise in left to right, 60 ms
-    // apart. Their order in the file is not left to right, so --i comes
-    // from each path's measured left edge.
-    const word = document.querySelector("#brand .logo .word");
-    let letters = 0;
-    if (word) {
-      const w = word.cloneNode(true);
-      w.setAttribute("class", "in-word"); w.removeAttribute("height");
-      stack.appendChild(w);
-      const ps = [...w.querySelectorAll("path")];
-      const x = p => { try { return p.getBBox().x; } catch (e) { return 0; } };
-      ps.map((p, i) => ({ p, x: x(p), i })).sort((a, b) => a.x - b.x || a.i - b.i).forEach((o, k) => o.p.style.setProperty("--i", k));
-      letters = ps.length;
-    }
-    const d2 = tok("--dur-2");
-    const wordEnd = letters ? d2 + (letters - 1) * 60 + d3 : 0; // last path: starts at --dur-2 + 5 x 60, runs --dur-3
-    // Beat 3: one thin swell line under the wordmark draws across once
-    // (a stroke draw, the wave-front lines' gesture on the map). It starts
-    // as the last letter is landing, --dur-2 after that letter starts.
-    const swell = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    swell.setAttribute("class", "in-swell"); swell.setAttribute("viewBox", "0 0 260 16"); swell.setAttribute("aria-hidden", "true");
-    swell.innerHTML = '<path d="M3 10 C 38 3, 72 3, 108 9 S 176 15, 214 8 S 250 4, 257 6" pathLength="1"/>';
-    swell.style.setProperty("--in-lag", (letters ? (letters - 1) * 60 : 0) + "ms");
-    stack.appendChild(swell);
-    const swellEnd = d2 + (letters ? (letters - 1) * 60 : 0) + d2 + (d2 + d3); // starts 2 x --dur-2 + 5 x 60 = 780, draws --dur-2 + --dur-3 = 580
-    const beatsEnd = Math.max(d3 * 1.5, wordEnd, swellEnd); // the mark's rise, the word's last path, the swell line
-    // Beat 4: hold the finished lockup about 400 ms, then the --dur-3
-    // fade reveals the map in whatever state the app has reached.
-    // Timeline: beats done 1360 ms, fade at 1760, gone at 2100 (about 2.2 s).
-    const HOLD = 400;
     el.addEventListener("pointerdown", exit);
-    if (REDUCED) { timer = setTimeout(exit, 600); return; } // no beats: the still lockup, then the same fade
-    el.classList.add("in-play");
-    timer = setTimeout(exit, beatsEnd + HOLD);
+    const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+    const beats = anims.filter(a => /^in-(mark|letter|wipe)$/.test(a.animationName)).map(a => a.finished);
+    // Lockup complete at 1360 ms, held to 1760. Under Reduce Motion there
+    // are no beats: the still lockup stands 600 ms.
+    const played = Promise.all(beats).then(() => wait((beats.length ? 1760 : 600) - introAt()));
+    const m = window.__socalMap;
+    // "load" may already have fired before this script arrived, so any
+    // later frame with everything in also counts.
+    const drawn = !m || m.loaded() ? null : new Promise(r => {
+      const look = () => { if (m.loaded()) { m.off("render", look); r(); } };
+      m.on("render", look); m.once("load", r);
+    });
+    Promise.all([played, drawn]).then(exit, exit);
   })();
   const nowIdx = () => ptParts(Date.now()).h;
   const selDate = () => new Date(ptMidnight().getTime() + selIdx * 3600000);
@@ -4178,6 +4152,10 @@ void main(){
             sessionStorage.setItem("socal-sw-reload", String(Date.now()));
           } catch (e) { }
           swReloading = true;
+          // Mid-intro, it stays up until this page goes (the reload can take
+          // a second to land) and the next page picks it up right there.
+          introHold = true;
+          addEventListener("pagehide", () => { const at = introAt(); if (at) try { sessionStorage.setItem("socal-intro-at", String(Math.round(at))); } catch (e) { } });
           location.reload();
         });
         navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
